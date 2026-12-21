@@ -61,7 +61,7 @@
     d.close(); pk().schreibenOeffnen({ an });
   });
   $('#adb-tb').addEventListener('click', async (e) => {
-    const knopf = e.currentTarget; knopf.disabled = true; $('#adb-stand').textContent = 'Lese das Adressbuch von Thunderbird …';
+    const knopf = e.currentTarget; knopf.disabled = true; $('#adb-stand').textContent = 'Lese das Adressbuch von Thunderbird …'; if (window.zahnradLader) $('#adb-stand').prepend(window.zahnradLader());
     try {
       const r = await pk().api.kontakte({ art: 'thunderbird' });
       await liste();

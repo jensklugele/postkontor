@@ -20,6 +20,9 @@
     return d.join(' ') + ' Z';
   };
 
+  /* Zahnrad als Ladezeichen fürs ganze Programm: window.zahnradLader() liefert ein kleines drehendes Rad */
+  const ladePfad = zahnrad(10, 9);
+  window.zahnradLader = () => { const s = mk('svg', { viewBox: '-11 -11 22 22', class: 'zahnrad-lader', 'aria-hidden': 'true' }); s.append(mk('path', { d: ladePfad }), mk('circle', { r: 3.2 })); return s; };
   const B = 214, H = 32, R = 7.6, ABST = 13.4, X0 = 14;
   const svg = mk('svg', { viewBox: `0 0 ${B} ${H}`, class: 'ms-bild', 'aria-hidden': 'true' });
   svg.append(mk('line', { x1: 2, y1: 16, x2: X0 + ABST * (RAEDER - 1), y2: 16, class: 'ms-achse' }));
@@ -38,8 +41,20 @@
   box.append(svg, Object.assign(document.createElement('span'), { className: 'ms-name', textContent: 'Googol-Maschine' }));
 
   const zahl = (x) => x.toLocaleString('de-DE', { maximumSignificantDigits: 3 });
+  /* Beim Abholen legt die Maschine zu: schneller, leuchtend in der Farbe des Postfachs, das gerade geholt wird */
+  let extra = 0, tempo = 1, ziel = 1, letzt = performance.now();
+  const p = window.post;
+  if (p && p.beimStart) {
+    p.beimStart(() => { ziel = 9; box.classList.add('arbeitet'); });
+    p.beimFortschritt((f) => { if (f && f.farbe) box.style.setProperty('--ms-glut', f.farbe); });
+    p.beimEnde(() => { ziel = 1; box.classList.remove('arbeitet'); box.classList.add('fertig'); setTimeout(() => box.classList.remove('fertig'), 1600); });
+  }
+  window.postkontorMaschine = { schnell: (an) => { ziel = an ? 9 : 1; box.classList.toggle('arbeitet', !!an); } };
   function stellen() {
-    const runden = (Date.now() - START) / RUNDE_MS;          // Umdrehungen des ersten Rads seit dem Start
+    const jetzt = performance.now(), dt = Math.min(200, jetzt - letzt); letzt = jetzt;
+    tempo += (ziel - tempo) * Math.min(1, dt / 600);           // sanft hoch- und herunterfahren
+    extra += (tempo - 1) * dt / RUNDE_MS;
+    const runden = (Date.now() - START) / RUNDE_MS + extra;   // Umdrehungen des ersten Rads seit dem Start
     raeder.forEach((rad, i) => {
       const u = runden / Math.pow(STUFE, i);
       const w = ((u % 1) * 360 * (i % 2 ? -1 : 1));          // benachbarte Räder drehen gegenläufig

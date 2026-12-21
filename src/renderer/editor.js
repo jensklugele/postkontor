@@ -143,7 +143,7 @@
     sync();
     const t = form.text.value.replace(ZITAT, '').trim();
     if (!t) { melden('Erst ein paar Worte oder Stichworte schreiben, dann hilft Mistral weiter.'); ed.focus(); return; }
-    laeuft = true; kiBox.classList.add('arbeitet'); $('#sw-ki-stand').textContent = 'Mistral schreibt …'; melden('');
+    laeuft = true; kiBox.classList.add('arbeitet'); const st = $('#sw-ki-stand'); st.textContent = 'Mistral schreibt …'; if (window.zahnradLader) st.prepend(window.zahnradLader()); melden('');
     const zitat = ed.querySelector('.pk-zitat');
     try {
       const r = await api().kiSchreiben({ art: b.dataset.ki, text: t, betreff: form.betreff.value, an: form.an.value });

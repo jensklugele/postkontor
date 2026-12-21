@@ -358,7 +358,7 @@ function textAusHtml(html) {
 /* ---------- Abholen ---------- */
 async function abholen() { await api.abholen(); }
 function laser(an, farbe) { const l = $('#laser'); if (farbe) l.style.setProperty('--lf', farbe); l.classList.toggle('an', !!an); }
-api.beimStart(() => { $('#abholen').classList.add('laeuft'); $('#abholen .txt').textContent = 'Hole …'; laser(true); });
+api.beimStart(() => { $('#abholen').classList.add('laeuft'); const t = $('#abholen .txt'); t.textContent = 'Hole …'; if (window.zahnradLader) t.prepend(window.zahnradLader()); laser(true); });
 api.beimFortschritt((f) => { laser(true, f.farbe); $('#stand').textContent = f.gesamt ? `${f.konto}: ${f.geholt} von ${f.gesamt}` : `${f.konto}: wird abgeholt …`; });
 api.beimEnde(async (erg) => {
   $('#abholen').classList.remove('laeuft'); $('#abholen .txt').textContent = 'Abholen'; laser(false);

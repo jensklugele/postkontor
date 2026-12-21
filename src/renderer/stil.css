@@ -735,3 +735,18 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .sw-anhaenge li.zu-gross { color: #fca5a5; }
 
 .um-mark { color: var(--lila-hell); margin-right: 5px; font-weight: 700; cursor: help; }
+.maschine { --ms-glut: #8b5cf6; transition: filter .6s; }
+.maschine .ms-motor { transition: fill .4s; }
+.maschine.arbeitet { filter: drop-shadow(0 0 6px var(--ms-glut)) drop-shadow(0 0 14px color-mix(in srgb, var(--ms-glut) 55%, transparent)); }
+.maschine.arbeitet .ms-motor { fill: var(--ms-glut); animation: ms-puls .5s ease-in-out infinite; }
+.maschine.arbeitet .ms-name { color: color-mix(in srgb, var(--ms-glut) 75%, #fff); }
+.maschine.fertig { animation: ms-fertig 1.6s ease-out; }
+@keyframes ms-puls { 50% { opacity: .45; } }
+@keyframes ms-fertig { 0% { filter: drop-shadow(0 0 12px #fff); } 100% { filter: none; } }
+/* Zahnrad als Ladezeichen im ganzen Programm */
+.zahnrad-lader { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: .35em; animation: zr-dreh 1.2s linear infinite; }
+.zahnrad-lader path { fill: currentColor; } .zahnrad-lader circle { fill: var(--grund, #000); }
+@keyframes zr-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .zahnrad-lader, .maschine.arbeitet .ms-motor { animation: none; } }
+#abholen.laeuft .ring { display: none; }
+.zahnrad-lader circle { fill: rgba(0,0,0,.4); }
