@@ -96,7 +96,7 @@ function pruefeKonto(k) {
 function melden(kanal, daten) { if (fenster && !fenster.isDestroyed()) fenster.webContents.send(kanal, daten); }
 
 /* Alle 5 Minuten abholen. Jedes Abholen (auch per Knopf) startet die Uhr neu; die Zeitleiste im Banner zeigt sie an. */
-const TAKT = Number(process.env.POSTKONTOR_TAKT_MS) || 5 * 60 * 1000;
+const TAKT = Number(process.env.POSTKONTOR_TAKT_MS) || 15 * 60 * 1000;
 let naechstes = 0, taktUhr = null;
 function planen() {
   clearTimeout(taktUhr); naechstes = Date.now() + TAKT;
