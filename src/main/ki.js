@@ -194,6 +194,7 @@ PRIVAT ist das persönliche Leben: Familie, Kinder, Freunde, „Hallo, wie geht'
 Shopping und Bestellungen für sich selbst, Hobbys, Auto privat, Newsletter und Werbung ohne Bezug zum Betrieb, Gesundheit, Vereine, Streaming.
 Firmen, GmbH, Immobilien, Verwaltungen, Vermietung, Makler, Notare, Versorger und Handwerksbetriebe sind fast immer GESCHÄFTLICH.
 Ein Handwerker kann auch privat sein (z. B. Glaser für die eigene Wohnung); entscheide nach dem Zusammenhang.
+Mails von Personen mit dem Nachnamen Kutzscher sind Familie und PRIVAT. Soziale Netzwerke (Facebook, Instagram), GitHub und Onlineshops sind PRIVAT.
 PRIVAT nur, wenn es klar ums persönliche Leben geht: Familie, Freunde, Urlaub, Spanien, Einkäufe, Hobbys, Werbung für Privatleute.
 Ist eine geschäftliche Mail vor allem eine Rechnung, Gutschrift, Mahnung, Zahlungserinnerung oder Zahlungsavis für den Betrieb, antworte mit "rechnung".
 Antworte NUR mit JSON: {"bereich":"geschaeftlich"|"rechnung"|"privat","grund":"wenige Worte"}`;

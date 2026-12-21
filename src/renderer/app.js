@@ -254,7 +254,7 @@ async function einordnen(n, bereich) {
     const r = await api.absender({ art: bereich, id: n.id }); if (!r) return;
     const wer = (r.regel || []).join(', ').replace(/^@/, 'alle von @');
     meldung(bereich === 'geschaeftlich' ? `Liegt jetzt im Geschäftlichen.${wer ? ' Neue Mails von ' + wer + ' kommen künftig auch dorthin.' : ''}`
-      : `Liegt jetzt im Privaten.${wer ? ' ' + wer + ' wird nicht mehr als geschäftlich behandelt.' : ''}`);
+      : `Liegt jetzt im Privaten.${wer ? ' Neue Mails von ' + wer + ' bleiben künftig auch privat.' : ''}`);
     await kontenLaden(); await listeLaden();
   } catch (x) { meldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'schlecht'); }
 }

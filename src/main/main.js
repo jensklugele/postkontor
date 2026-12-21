@@ -123,8 +123,13 @@ function protokoll(ergebnisse) {
   } catch { /* Protokoll ist nur zur Kontrolle */ }
 }
 
+/* Eigene Einordnungsregeln aus dem Datenordner (einordnung.txt) übernehmen */
+async function regelnLaden() {
+  try { const datei = path.join(datenOrdner(), 'einordnung.txt'); if (fs.existsSync(datei)) await db.regelnUebernehmen(fs.readFileSync(datei, 'utf8')); } catch {}
+}
 async function allesAbholen() {
   if (laeuft || umzug || !db) return { laeuft: true };
+  await regelnLaden();
   laeuft = true; planen(); melden('post:abholen-start', {});
   const ergebnisse = [];
   try {

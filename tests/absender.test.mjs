@@ -102,3 +102,19 @@ test('Bekannte Geschäftskontakte: wer schon ans Geschäftspostfach schrieb, lan
   const k = (await db.konten()).find(x => x.id === priv); assert.equal(k.ungelesen, 1, 'Zahl am privaten Konto zählt nur Privates');
   await db.schliessen();
 });
+
+test('Regeln aus einordnung.txt: Domain, Adresse und Name, privat schlägt bekannte Geschäftskontakte', async () => {
+  const db = await DB.oeffnen();
+  const info = await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.com', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const m = (id, von, name, betreff) => ({ messageId: `<r${id}@x>`, vonAdresse: von, vonName: name, an: 'x@y.example', betreff, datum: new Date(Date.now() - id * 600000), text: 'x' });
+  await db.nachrichtSpeichern(info, 'INBOX', 1, 1, m(1, 'noreply@github.com', 'GitHub', 'Team'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 2, m(2, 'notifications@github.com', 'GitHub', 'Pull Request'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 3, m(3, 'tk@firma.example', 'Tom Kutzscher', 'Hallo'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 4, m(4, 'x@verwaltung.example', 'Hausverwaltung', 'Auftrag'));
+  assert.equal(await db.regelnUebernehmen('privat: github.com\nprivat: Tom Kutzscher\ngeschäftlich: verwaltung.example\nunsinn'), 3);
+  const p = (await db.liste({ kontoId: priv })).map(x => x.betreff).sort();
+  assert.deepEqual(p, ['Hallo', 'Pull Request', 'Team'], 'GitHub bleibt privat, obwohl es auch ans Geschäftspostfach schrieb');
+  assert.deepEqual((await db.liste({ kontoId: info })).map(x => x.betreff), ['Auftrag']);
+  await db.schliessen();
+});

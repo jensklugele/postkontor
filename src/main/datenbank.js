@@ -63,7 +63,7 @@ create table if not exists absender (
 alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table absender drop constraint if exists absender_regel_check;
-alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich'));
+alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat'));
 create table if not exists kontakte (
   adresse text primary key,
   name text not null default '',
@@ -94,19 +94,23 @@ const EINORDNUNG = `
            (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
               and position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0 order by kb.reihenfolge, kb.id limit 1) as an_konto,
            (exists (select 1 from absender a where a.regel = 'geschaeftlich'
-              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt,
+              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)
+                   or (a.adresse like 'name:%' and lower(coalesce(n.von_name, '')) ~ ('\\m' || substr(a.adresse, 6) || '\\M'))))) as gemerkt,
+           (exists (select 1 from absender a where a.regel = 'privat'
+              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)
+                   or (a.adresse like 'name:%' and lower(coalesce(n.von_name, '')) ~ ('\\m' || substr(a.adresse, 6) || '\\M'))))) as privat_gemerkt,
            (exists (select 1 from gkontakt c where c.a = lower(n.von_adresse)
               or (c.d = split_part(lower(n.von_adresse), '@', 2) and c.d !~ '^(gmail\\.com|googlemail\\.com|web\\.de|gmx\\.(de|net|at|ch)|t-online\\.de|outlook\\.(com|de)|hotmail\\.(com|de)|live\\.(com|de)|yahoo\\.(com|de)|icloud\\.com|me\\.com|mail\\.de|freenet\\.de|aol\\.(com|de)|posteo\\.de|online\\.de|arcor\\.de|1und1\\.de|gmx\\.com)$'))) as bekannt
          from nachrichten n where exists (select 1 from fundorte f where f.nachricht_id = n.id)),
   einordnung as (select g0.id, g0.gemerkt, g0.ki_bereich, g0.bereich_hand, (g0.gesch_fund is not null) as im_konto,
            x.gesch,
-           case when g0.bereich_hand is not null then 'hand' when g0.gesch_fund is not null then 'konto' when g0.an_konto is not null then 'adresse'
+           case when g0.bereich_hand is not null then 'hand' when g0.privat_gemerkt then 'privat' when g0.gesch_fund is not null then 'konto' when g0.an_konto is not null then 'adresse'
                 when g0.gemerkt then 'absender' when g0.bekannt then 'bekannt' when g0.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
            case when x.gesch then coalesce(g0.gesch_fund, g0.an_konto,
                   case when g0.ki_bereich = 'rechnung' then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
                   (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), g0.priv_fund)
                 else coalesce(g0.priv_fund, (select kb.id from konten kb where kb.bereich = 'privat' order by kb.reihenfolge, kb.id limit 1), g0.gesch_fund) end as anzeige_id
-         from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand = 'geschaeftlich'
+         from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand = 'geschaeftlich' when g0.privat_gemerkt then false
                       else (g0.gesch_fund is not null or g0.an_konto is not null or g0.gemerkt or g0.bekannt or coalesce(g0.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch) x)`;
 
 /* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
@@ -285,8 +289,14 @@ async function oeffnen({ ordner } = {}) {
       const a = String(adresse || '').trim().toLowerCase(); if (!a.includes('@')) return null;
       const domain = '@' + a.split('@')[1];
       const FREI = /^@(gmail\.com|googlemail\.com|web\.de|gmx\.(de|net|at|ch)|t-online\.de|outlook\.(com|de)|hotmail\.(com|de)|live\.(com|de)|yahoo\.(com|de)|icloud\.com|me\.com|mail\.de|freenet\.de|aol\.(com|de)|posteo\.de|online\.de|arcor\.de|1und1\.de)$/;
-      if (!an) { const r = await q(`delete from absender where regel = 'geschaeftlich' and adresse = any($1::text[]) returning adresse`, [[a, domain]]); return { an: false, regel: r.map(x => x.adresse) }; }
+      /* Privat merken: gilt künftig vor allen Regeln und vor Mistral (z. B. GitHub, Steuerberater in Spanien) */
       const ziel = FREI.test(domain) ? a : domain;
+      if (!an) {
+        await q(`delete from absender where regel = 'geschaeftlich' and adresse = any($1::text[])`, [[a, domain]]);
+        await q(`insert into absender (adresse, regel) values ($1, 'privat') on conflict (adresse) do update set regel = 'privat', seit = now()`, [ziel]);
+        return { an: false, regel: [ziel] };
+      }
+      await q(`delete from absender where regel = 'privat' and adresse = any($1::text[])`, [[a, domain]]);
       await q(`insert into absender (adresse, regel) values ($1, 'geschaeftlich') on conflict (adresse) do update set regel = 'geschaeftlich', seit = now()`, [ziel]);
       return { an: true, regel: [ziel] };
     },
@@ -294,6 +304,21 @@ async function oeffnen({ ordner } = {}) {
       const a = String(adresse || '').trim().toLowerCase(); if (!a.includes('@')) return null;
       const da = await q(`select 1 from absender where regel = 'geschaeftlich' and adresse = any($1::text[])`, [[a, '@' + a.split('@')[1]]]);
       return this.geschaeftlichSetzen(a, !da.length);
+    },
+    /* Regeln aus der Datei einordnung.txt: „privat: github.com“, „geschäftlich: hv-nord.de“, „privat: Tom Kutzscher“ */
+    async regelnUebernehmen(text) {
+      let n = 0;
+      for (const zeile of String(text || '').split(/\r?\n/)) {
+        const m = /^\s*(privat|gesch(?:ä|ae)ftlich)\s*:\s*(.+?)\s*$/i.exec(zeile); if (!m) continue;
+        const regel = /^privat$/i.test(m[1]) ? 'privat' : 'geschaeftlich';
+        let w = m[2].toLowerCase();
+        if (w.includes('@')) w = w.startsWith('@') ? w : w;          // Adresse oder @domain
+        else if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(w)) w = '@' + w;     // Domain
+        else w = 'name:' + w.replace(/[^\p{L}\p{N} .'-]/gu, '').trim(); // Name
+        if (w === 'name:') continue;
+        await q(`insert into absender (adresse, regel) values ($1, $2) on conflict (adresse) do update set regel = excluded.regel`, [w, regel]); n++;
+      }
+      return n;
     },
     /* Von Hand eingeordnet: gilt vor allen Regeln und vor Mistral */
     async bereichHand(id, wert) { await q('update nachrichten set bereich_hand = $2 where id = $1', [id, wert === 'geschaeftlich' || wert === 'privat' ? wert : null]); },
