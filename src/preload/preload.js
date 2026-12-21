@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('post', {
   beimFortschritt: auf('post:fortschritt'),
   beimEnde: auf('post:abholen-ende'),
   beimOrdnerNeu: auf('post:ordner-neu'),
+  senden: (e) => ipcRenderer.invoke('post:senden', e),
   kiStatus: () => ipcRenderer.invoke('post:ki-status'),
   kiLaden: (k) => ipcRenderer.invoke('post:ki-laden', k),
   kiVorschlag: (k, id) => ipcRenderer.invoke('post:ki-vorschlag', { k, id }),

@@ -38,6 +38,7 @@
 
   <section class="liste" aria-label="Mails">
     <header class="kopf">
+      <button id="neu" class="knopf" title="Neue Mail schreiben" aria-label="Neue Mail">✎</button>
       <input id="suche" type="search" placeholder="Suchen: Absender, Betreff …" aria-label="Mails durchsuchen">
       <button id="abholen" class="knopf haupt"><span class="ring" aria-hidden="true"></span><span class="txt">Abholen</span></button>
     </header>
@@ -66,6 +67,11 @@
       <label>Benutzername<input name="benutzer" placeholder="meist die E-Mail-Adresse" autocomplete="off"></label>
       <label>Passwort<input name="passwort" type="password" autocomplete="new-password"></label>
     </div>
+    <div class="zwei">
+      <label>Absendername<input name="absendername" placeholder="z. B. Hausmeisterservice Muster" autocomplete="off"></label>
+      <label>Postausgang (SMTP)<input name="smtp_host" placeholder="wird aus dem Anbieter übernommen"></label>
+    </div>
+    <label>Signatur<textarea name="signatur" rows="4" placeholder="Name, Firma, Telefon …"></textarea></label>
     <div class="zwei server">
       <label>IMAP-Server<input name="imap_host"></label>
       <label>Port<input name="imap_port" type="number" min="1" max="65535"></label>
@@ -83,9 +89,32 @@
       <button type="button" id="kd-abbrechen" class="knopf leise">Abbrechen</button>
       <button type="submit" id="kd-speichern" class="knopf haupt">Speichern</button>
     </div>
-    <p class="klein">Das Passwort wird verschlüsselt auf diesem Rechner abgelegt (Schlüsselbund des Betriebssystems). Postkontor liest nur und ändert nichts im Postfach.</p>
+    <p class="klein">Das Passwort wird verschlüsselt auf diesem Rechner abgelegt (Schlüsselbund des Betriebssystems). Postkontor ändert nichts im Postfach. Gesendet wird nur, wenn du selbst auf „Senden“ klickst.</p>
   </form>
 </dialog>
+<dialog id="schreiben" aria-labelledby="sw-titel" class="schreiben">
+  <form method="dialog" id="sw-form">
+    <h2 id="sw-titel">Neue Mail</h2>
+    <label>Von<select name="kontoId" id="sw-von"></select></label>
+    <label>An<input name="an" autocomplete="off" placeholder="name@beispiel.de, weitere mit Komma"></label>
+    <label>Kopie<input name="cc" autocomplete="off"></label>
+    <label>Betreff<input name="betreff" autocomplete="off"></label>
+    <label class="sw-text">Text<textarea name="text" rows="14" spellcheck="true"></textarea></label>
+    <p class="sw-sig" id="sw-sig" title="Die Signatur wird beim Senden über dem zitierten Original eingesetzt."></p>
+    <p class="meldung" id="sw-meldung" role="status"></p>
+    <div class="knoepfe">
+      <span></span>
+      <button type="button" id="sw-abbrechen" class="knopf leise">Verwerfen</button>
+      <button type="submit" id="sw-senden" class="knopf haupt">Senden</button>
+    </div>
+  </form>
+</dialog>
+<div id="singularitaet" class="singularitaet" hidden aria-hidden="true">
+  <div class="sg-ring"></div>
+  <img src="assets/postkontor.svg" alt="" class="sg-zeichen">
+  <div class="sg-punkt"></div>
+</div>
+<div id="sg-ansage" class="sr-nur" aria-live="assertive"></div>
 <script src="vorfuehrung.js"></script>
 <script src="ki-oberflaeche.js"></script>
 <script src="app.js"></script>

@@ -9,6 +9,7 @@ const DB = require('./datenbank');
 const POST = require('./abholen');
 const ABLAGE = require('./ablage');
 const KI = require('./ki');
+const SENDEN = require('./senden');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
 const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
@@ -76,7 +77,9 @@ function pruefeKonto(k) {
   if (!['geschaeftlich', 'privat'].includes(k.bereich)) fehler.push('Bereich wählen');
   if (!/^#[0-9a-f]{6}$/i.test(k.farbe || '')) fehler.push('Farbe ungültig');
   if (fehler.length) throw new Error(fehler.join(', '));
-  return { ...k, name: k.name.trim(), benutzer: (k.benutzer || k.adresse).trim(), imap_port: Number(k.imap_port) || 993, smtp_port: Number(k.smtp_port) || 465 };
+  const smtp_host = (k.smtp_host || '').trim() || String(k.imap_host).replace(/^imap\./i, 'smtp.');
+  return { ...k, name: k.name.trim(), benutzer: (k.benutzer || k.adresse).trim(), imap_port: Number(k.imap_port) || 993, smtp_host, smtp_port: Number(k.smtp_port) || 465,
+    signatur: String(k.signatur || '').slice(0, 4000), absendername: String(k.absendername || '').trim().slice(0, 120) };
 }
 
 function melden(kanal, daten) { if (fenster && !fenster.isDestroyed()) fenster.webContents.send(kanal, daten); }
@@ -118,6 +121,13 @@ function ipc() {
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
+  ipcMain.handle('post:senden', async (_e, entwurf) => {
+    const k = await db.kontoMitPasswort(Number(entwurf && entwurf.kontoId));
+    if (!k) throw new Error('Bitte das Konto wählen, von dem gesendet wird.');
+    if (!k.smtp_host) throw new Error('Für dieses Konto ist kein Postausgangsserver eingetragen.');
+    if (!k.passwort) throw new Error('Für dieses Konto ist kein Passwort hinterlegt.');
+    return SENDEN.senden(k, entschluesseln(k.passwort), entwurf);
+  });
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));
   ipcMain.handle('post:ordner-waehlen', async () => {

@@ -60,6 +60,15 @@ Postkontor liest nur und ändert nichts im Postfach.
 
 Unter jeder Mail stehen drei Knöpfe. **Mistral** und **Qwen** laufen komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Sie lesen die Mail, sagen in einem Satz, worum es geht, und schreiben einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. **Claude** (Anthropic) ist als stärkerer Helfer dabei, aber nur auf ausdrücklichen Klick und nur geschwärzt: Namen, Adressen, Telefonnummern, Mailadressen und IBAN werden vorher durch Platzhalter ersetzt und erst auf dem Rechner wieder eingesetzt. Unten links sieht man jederzeit, welche Helfer bereitstehen.
 
+### Antworten und Senden
+
+<table><tr>
+<td width="65%"><img src="bilder/antworten.png" alt="Antworten mit übernommenem KI-Vorschlag, Zitat und Signatur"></td>
+<td width="35%" valign="top"><img src="bilder/singularitaet.png" alt="Singularität: das Postkontor-Zeichen schrumpft beim Senden zu einem leuchtenden Punkt"><br><sub>Beim Senden schrumpft das Postkontor-Zeichen zu einem leuchtenden Punkt.</sub></td>
+</tr></table>
+
+Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral, Qwen oder Claude. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

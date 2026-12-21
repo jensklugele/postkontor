@@ -3,7 +3,7 @@
 window.vorfuehrung = function vorfuehrung() {
   const jetzt = Date.now(), h = 3600e3, t = 24 * h;
   const konten = [
-    { id: 1, name: 'Info', adresse: 'info@musterbetrieb.de', farbe: '#8b5cf6', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'info@musterbetrieb.de', hat_passwort: true },
+    { id: 1, name: 'Info', adresse: 'info@musterbetrieb.de', farbe: '#8b5cf6', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'info@musterbetrieb.de', hat_passwort: true, signatur: 'Max Muster\nMusterbetrieb · Hausmeisterdienste\nTel. 0000 000000' },
     { id: 2, name: 'Rechnung', adresse: 'rechnung@musterbetrieb.de', farbe: '#f2c94c', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'rechnung@musterbetrieb.de', hat_passwort: true },
     { id: 3, name: 'Privat', adresse: 'max.muster@gmail.com', farbe: '#34d399', bereich: 'privat', imap_host: 'imap.gmail.com', imap_port: 993, benutzer: 'max.muster@gmail.com', hat_passwort: true }
   ];
@@ -29,7 +29,7 @@ window.vorfuehrung = function vorfuehrung() {
       .filter(x => kontoId ? x.konto_id === kontoId : (bereich === 'alle' || kontoVon(x.konto_id).bereich === bereich))
       .filter(x => !suche || (x.betreff + x.von_name).toLowerCase().includes(suche.toLowerCase()))
       .map(x => { const k = kontoVon(x.konto_id); return { ...x, konto: k.name, farbe: k.farbe, hat_anhang: x.anhaenge.length > 0 }; }),
-    nachricht: async (id) => { const x = mails.find(y => y.id === id); x.gelesen = true; const k = kontoVon(x.konto_id); return { ...x, wege: id === 2 ? [{ konto: k.name, farbe: k.farbe }, { konto: 'Privat', farbe: '#34d399' }] : [{ konto: k.name, farbe: k.farbe }] }; },
+    nachricht: async (id) => { const x = mails.find(y => y.id === id); x.gelesen = true; const k = kontoVon(x.konto_id); return { ...x, message_id: '<' + id + '@demo>', wege: id === 2 ? [{ konto: k.name, konto_id: k.id, farbe: k.farbe }, { konto: 'Privat', konto_id: 3, farbe: '#34d399' }] : [{ konto: k.name, konto_id: k.id, farbe: k.farbe }] }; },
     ungelesen: async (id) => { mails.find(y => y.id === id).gelesen = false; },
     zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
     abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
@@ -37,6 +37,7 @@ window.vorfuehrung = function vorfuehrung() {
     kiStatus: async () => ({ laeuft: true, modelle: { mistral: true, qwen: true }, profil: true,
       info: { mistral: { name: 'Mistral', farbe: '#ff8205', modell: 'mistral-nemo', herkunft: 'Mistral AI, Frankreich' }, qwen: { name: 'Qwen', farbe: '#7c6cff', modell: 'qwen2.5:7b', herkunft: 'Alibaba Qwen, offenes Modell' } },
       claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),
+    senden: async (e) => { await new Promise(r => setTimeout(r, 400)); return { ok: true, an: e.an, abgelegt: 'Gesendet' }; },
     kiLaden: async () => {}, kiAbbrechen: async () => {}, kiClaudeSchluessel: async () => true,
     _kiTeil: null, beimKiTeil(fn) { this._kiTeil = fn; return () => {}; }, beimKiLadenStand: () => () => {},
     async kiVorschlag(k, id) {

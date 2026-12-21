@@ -43,6 +43,8 @@ create table if not exists fundorte (
   primary key (konto_id, ordner, uidvalidity, uid)
 );
 create index if not exists fundorte_nachricht on fundorte (nachricht_id);
+alter table konten add column if not exists signatur text;
+alter table konten add column if not exists absendername text;
 `;
 
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
@@ -66,7 +68,7 @@ async function oeffnen({ ordner } = {}) {
 
     /* ---------- Konten ---------- */
     async konten() {
-      return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer,
+      return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.signatur, k.absendername,
                   (k.passwort is not null) as hat_passwort,
                   (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id
                      where f.konto_id = k.id and not n.gelesen) as ungelesen
@@ -76,13 +78,13 @@ async function oeffnen({ ordner } = {}) {
     async kontoSpeichern(k) {
       if (k.id) {
         await q(`update konten set name=$2, adresse=$3, farbe=$4, bereich=$5, imap_host=$6, imap_port=$7, smtp_host=$8, smtp_port=$9, benutzer=$10,
-                   passwort = coalesce($11, passwort) where id=$1`,
-          [k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null]);
+                   passwort = coalesce($11, passwort), signatur=$12, absendername=$13 where id=$1`,
+          [k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null, k.signatur || null, k.absendername || null]);
         return k.id;
       }
-      const r = await q(`insert into konten (name, adresse, farbe, bereich, imap_host, imap_port, smtp_host, smtp_port, benutzer, passwort, reihenfolge)
-                         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,(select coalesce(max(reihenfolge),0)+1 from konten)) returning id`,
-        [k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null]);
+      const r = await q(`insert into konten (name, adresse, farbe, bereich, imap_host, imap_port, smtp_host, smtp_port, benutzer, passwort, signatur, absendername, reihenfolge)
+                         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,(select coalesce(max(reihenfolge),0)+1 from konten)) returning id`,
+        [k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null, k.signatur || null, k.absendername || null]);
       return r[0].id;
     },
     async kontoLoeschen(id) {
@@ -132,7 +134,7 @@ async function oeffnen({ ordner } = {}) {
       return rows;
     },
     async nachricht(id) {
-      const r = await q(`select n.*, (select json_agg(json_build_object('konto', k.name, 'farbe', k.farbe, 'ordner', f.ordner))
+      const r = await q(`select n.*, (select json_agg(json_build_object('konto', k.name, 'konto_id', k.id, 'farbe', k.farbe, 'ordner', f.ordner) order by k.id)
                            from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id) as wege
                          from nachrichten n where n.id = $1`, [id]);
       return r[0] || null;

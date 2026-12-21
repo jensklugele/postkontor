@@ -107,6 +107,31 @@ button, input, select { font: inherit; color: inherit; }
 .ki-aktionen .klein { color: var(--leise); font-size: 12px; margin-left: auto; }
 .ki-fehler { color: var(--rot); }
 
+/* Schreiben */
+.schreiben { width: min(860px, 96vw); max-height: 94vh; overflow: auto; }
+.schreiben form { gap: 9px; }
+.schreiben textarea, dialog textarea { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 9px; padding: 10px 12px; color: var(--text); font: 15px/1.55 var(--schrift); resize: vertical; }
+.sw-text textarea { min-height: 200px; height: 34vh; }
+.sw-sig { margin: -4px 0 0; white-space: pre-wrap; color: var(--leise); font-size: 13px; border-left: 2px solid var(--linie); padding-left: 10px; }
+.sw-sig:empty { display: none; }
+.lese-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+.sr-nur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Singularität beim Senden: Postkontor-Zeichen schrumpft zu einem leuchtenden Punkt */
+.singularitaet { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at center, rgba(40,20,80,.55), rgba(5,3,10,.75)); animation: sgGrund 1.9s ease forwards; }
+.singularitaet[hidden] { display: none; }
+.sg-zeichen, .sg-punkt, .sg-ring { grid-area: 1 / 1; }
+.sg-zeichen { width: 150px; height: 150px; filter: drop-shadow(0 0 30px rgba(139,92,246,.9)); animation: sgZeichen 1.9s cubic-bezier(.6,0,.3,1) forwards; }
+.sg-punkt { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 20px 8px #c4b5fd, 0 0 60px 20px #8b5cf6; opacity: 0; animation: sgPunkt 1.9s ease forwards; }
+.sg-ring { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(196,181,253,.9); opacity: 0; animation: sgRing 1.9s ease-out forwards; }
+@keyframes sgGrund { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sgZeichen { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.06); opacity: 1; } 32% { transform: scale(1); }
+  70% { transform: scale(.02) rotate(200deg); opacity: 1; filter: brightness(3) drop-shadow(0 0 40px #fff); } 72%, 100% { transform: scale(0); opacity: 0; } }
+@keyframes sgPunkt { 0%, 66% { opacity: 0; transform: scale(.3); } 72% { opacity: 1; transform: scale(1.6); } 88% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(0); } }
+@keyframes sgRing { 0%, 70% { opacity: 0; transform: scale(1); } 74% { opacity: 1; } 100% { opacity: 0; transform: scale(40); } }
+@media (prefers-reduced-motion: reduce) { .singularitaet { animation-duration: .01s; } }
+
 /* Knöpfe */
 .knopf { border: 1px solid var(--linie); background: var(--flaeche); padding: 9px 16px; border-radius: 10px; cursor: pointer; transition: transform .15s var(--kurve), background .2s; }
 .knopf:hover { transform: translateY(-1px); }
@@ -120,7 +145,8 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Liste */
 .liste { border-right: 1px solid var(--linie); display: flex; flex-direction: column; min-height: 0; background: #111015; }
-.kopf { display: flex; gap: 10px; padding: 14px; }
+.kopf { display: flex; gap: 8px; padding: 14px; }
+#neu { padding: 8px 12px; font-size: 16px; }
 .kopf input { flex: 1; background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 10px; padding: 9px 12px; }
 /* Laserlinie beim Abholen – in der Farbe des Kontos, das gerade abgeholt wird */
 .laser { --lf: var(--lila); position: relative; height: 3px; margin: 0 14px 8px; border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity .4s; }

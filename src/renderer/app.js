@@ -80,7 +80,7 @@ async function oeffnen(id) {
       el('span', { text: 'Datum' }), el('span', { text: n.datum ? new Date(n.datum).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) : '' })),
     wege,
     (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: '📎 ' + a.name }))) : null,
-    el('div', { class: 'aktionen' }, el('button', { class: 'knopf leise', text: 'Als ungelesen markieren', onclick: async () => { await api.ungelesen(id); zustand.gewaehlt = null; ziel.replaceChildren(); await kontenLaden(); await listeLaden(); } })),
+    el('div', { class: 'aktionen' }, el('button', { class: 'knopf haupt', text: 'Antworten', onclick: () => antworten(n) }), el('button', { class: 'knopf leise', text: 'Als ungelesen markieren', onclick: async () => { await api.ungelesen(id); zustand.gewaehlt = null; ziel.replaceChildren(); await kontenLaden(); await listeLaden(); } })),
     ki.leiste(id, ziel),
     el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' })].filter(Boolean));
   await kontenLaden(); await listeLaden();
@@ -105,6 +105,74 @@ api.beimEnde(async (erg) => {
   const fehler = erg.filter(e => e.fehler).map(e => `${e.konto}: ${e.fehler}`);
   $('#stand').textContent = (neu ? `${neu} neue Mails. ` : 'Nichts Neues. ') + (fehler.length ? fehler.join(' · ') : $('#stand').textContent);
 });
+
+/* ---------- Schreiben und Senden ---------- */
+let swEntwurf = {};
+function sigZeigen() {
+  const k = zustand.konten.find(x => x.id === Number($('#sw-von').value));
+  $('#sw-sig').textContent = k && k.signatur ? '-- \n' + k.signatur : '';
+}
+function schreibenOeffnen(e = {}) {
+  if (!zustand.konten.length) { alert('Bitte zuerst ein Konto anlegen.'); return; }
+  swEntwurf = e; const f = $('#sw-form'); f.reset();
+  const sel = $('#sw-von'); sel.replaceChildren(...zustand.konten.map(k => el('option', { value: k.id, text: `${k.name} · ${k.adresse}` })));
+  sel.value = String(e.kontoId || zustand.kontoId || zustand.konten[0].id);
+  f.an.value = e.an || ''; f.cc.value = e.cc || ''; f.betreff.value = e.betreff || ''; f.text.value = e.text || '';
+  $('#sw-titel').textContent = e.inReplyTo ? 'Antworten' : 'Neue Mail';
+  $('#sw-meldung').textContent = ''; $('#sw-meldung').className = 'meldung';
+  sigZeigen(); senderKnopf();
+  $('#schreiben').showModal();
+  (e.an ? f.text : f.an).focus();
+}
+function senderKnopf() {
+  const an = $('#sw-form').an.value.split(/[,;]/)[0].trim();
+  $('#sw-senden').textContent = an ? `Senden an ${an.replace(/<.*>/, '').trim() || an}` : 'Senden';
+}
+function zitat(n) {
+  const wann = n.datum ? new Date(n.datum).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const von = n.von_name || n.von_adresse || '';
+  const text = (n.text || textAusHtml(n.html) || '').split('\n').slice(0, 200).map(z => '> ' + z).join('\n');
+  return `\n\nAm ${wann} schrieb ${von}:\n${text}`;
+}
+function antworten(n, vorschlag = '') {
+  const kontoId = n.wege && n.wege[0] && n.wege[0].konto_id;
+  const betreff = /^(re|aw):/i.test(n.betreff || '') ? n.betreff : 'Re: ' + (n.betreff || '');
+  schreibenOeffnen({ kontoId, an: n.von_name ? `${n.von_name} <${n.von_adresse}>` : n.von_adresse, betreff,
+    text: (vorschlag || '') + zitat(n), inReplyTo: n.message_id && !String(n.message_id).startsWith('ohne-id:') ? n.message_id : undefined });
+  if (!vorschlag) { const ta = $('#sw-form').text; ta.setSelectionRange(0, 0); }
+}
+window.postkontorAntworten = async (id, vorschlag) => { const n = await api.nachricht(id); if (n) antworten(n, vorschlag); };
+
+function singularitaet() {
+  const s = $('#singularitaet'); s.hidden = false;
+  const neu = s.cloneNode(true); s.replaceWith(neu); neu.hidden = false;   // Animation neu starten
+  return new Promise(r => setTimeout(() => { neu.hidden = true; r(); }, 1900));
+}
+$('#sw-von').addEventListener('change', sigZeigen);
+$('#sw-form').an.addEventListener('input', senderKnopf);
+$('#sw-abbrechen').addEventListener('click', () => {
+  const f = $('#sw-form');
+  if (f.text.value.trim() && !confirm('Diese Mail verwerfen?')) return;
+  $('#schreiben').close();
+});
+$('#sw-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = $('#sw-form');
+  const entwurf = { kontoId: Number(f.kontoId.value), an: f.an.value, cc: f.cc.value, betreff: f.betreff.value, text: f.text.value,
+    inReplyTo: swEntwurf.inReplyTo, references: swEntwurf.inReplyTo };
+  $('#sw-senden').disabled = true;
+  $('#schreiben').close();
+  const [erg] = await Promise.allSettled([api.senden(entwurf), singularitaet()]);
+  $('#sw-senden').disabled = false;
+  if (erg.status === 'fulfilled') {
+    $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.abgelegt ? ' · Kopie liegt in „Gesendet“.' : '.');
+    $('#sg-ansage').textContent = 'Mail gesendet.';
+  } else {
+    $('#schreiben').showModal();
+    const m = $('#sw-meldung'); m.textContent = String(erg.reason && erg.reason.message || erg.reason).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); m.className = 'meldung schlecht';
+  }
+});
+$('#neu').addEventListener('click', () => schreibenOeffnen({}));
 
 /* ---------- Konto-Dialog ---------- */
 let farbe = FARBEN[0], bearbeitet = null, farbeVonHand = false;
@@ -136,7 +204,8 @@ function formDaten() {
   const f = $('#konto-form'), v = zustand.vorlagen[f.vorlage.value] || {};
   return { id: bearbeitet && bearbeitet.id, name: f.name.value, adresse: f.adresse.value.trim(), benutzer: f.benutzer.value.trim() || f.adresse.value.trim(),
     passwort: f.passwort.value, imap_host: f.imap_host.value.trim(), imap_port: Number(f.imap_port.value) || 993,
-    smtp_host: v.smtp_host || null, smtp_port: v.smtp_port || 465, bereich: f.bereich.value, farbe };
+    smtp_host: f.smtp_host.value.trim() || v.smtp_host || null, smtp_port: v.smtp_port || (bearbeitet && bearbeitet.smtp_port) || 465, bereich: f.bereich.value, farbe,
+    signatur: f.signatur.value, absendername: f.absendername.value.trim() };
 }
 function kontoDialog(k = null) {
   bearbeitet = k; const f = $('#konto-form'); f.reset();
@@ -148,6 +217,7 @@ function kontoDialog(k = null) {
     f.vorlage.value = /ionos/.test(k.imap_host) ? 'ionos' : /gmail/.test(k.imap_host) ? 'gmail' : 'andere';
     f.name.value = k.name; f.adresse.value = k.adresse; f.benutzer.value = k.benutzer; f.imap_host.value = k.imap_host; f.imap_port.value = k.imap_port;
     f.bereich.value = k.bereich; f.passwort.placeholder = k.hat_passwort ? 'unverändert lassen' : '';
+    f.signatur.value = k.signatur || ''; f.absendername.value = k.absendername || ''; f.smtp_host.value = k.smtp_host || '';
   } else vorlageSetzen('ionos');
   farbwahl(); $('#konto-dialog').showModal();
 }

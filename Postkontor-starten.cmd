@@ -9,8 +9,10 @@ set "NPM=npm"
 set "NODE=node"
 if exist "C:\Program Files\nodejs\npm.cmd" set "NPM=C:\Program Files\nodejs\npm.cmd"
 if exist "C:\Program Files\nodejs\node.exe" set "NODE=C:\Program Files\nodejs\node.exe"
-if not exist "node_modules\electron\package.json" (
-  echo   Erster Start: Programmteile werden geladen. Das dauert ein paar Minuten.
+rem Fehlen Programmteile (erster Start oder neue Teile nach einem Update)? Dann nachladen.
+"%NODE%" -e "const fs=require('fs'),p=require('./package.json');for(const d of Object.keys(p.dependencies||{}))if(!fs.existsSync('node_modules/'+d+'/package.json'))process.exit(1)" >nul 2>&1
+if errorlevel 1 (
+  echo   Programmteile werden geladen. Das dauert einen Moment.
   call "%NPM%" install --no-audit --no-fund > installation-protokoll.txt 2>&1
   if errorlevel 1 goto fehler
 )

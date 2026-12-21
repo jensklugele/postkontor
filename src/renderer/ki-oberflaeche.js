@@ -78,9 +78,10 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
         r.kurz ? el('p', { class: 'ki-kurz', text: r.kurz }) : null,
         text,
         el('div', { class: 'ki-aktionen' },
-          el('button', { type: 'button', class: 'knopf haupt', text: 'Kopieren', onclick: async (e) => { await navigator.clipboard.writeText(text.value); e.target.textContent = 'Kopiert ✓'; setTimeout(() => e.target.textContent = 'Kopieren', 1800); } }),
+          el('button', { type: 'button', class: 'knopf haupt', text: 'Als Antwort übernehmen', onclick: () => window.postkontorAntworten && window.postkontorAntworten(mailId, text.value) }),
+          el('button', { type: 'button', class: 'knopf leise', text: 'Kopieren', onclick: async (e) => { await navigator.clipboard.writeText(text.value); e.target.textContent = 'Kopiert ✓'; setTimeout(() => e.target.textContent = 'Kopieren', 1800); } }),
           el('button', { type: 'button', class: 'knopf leise', text: 'Nochmal', onclick: () => vorschlag(k, mailId, ziel) }),
-          el('span', { class: 'klein', text: k === 'claude' ? `Geschwärzt gesendet (${r.geschwaerzt || 0} Angaben ersetzt). Senden kommt mit dem nächsten Schritt.` : 'Lief nur auf diesem Rechner. Senden kommt mit dem nächsten Schritt.' })));
+          el('span', { class: 'klein', text: k === 'claude' ? `Geschwärzt an Claude (${r.geschwaerzt || 0} Angaben ersetzt).` : 'Lief nur auf diesem Rechner.' })));
     } catch (e) {
       denkt.remove(); feld.querySelector('.wer').textContent = i.name;
       if (!/abort/i.test(String(e))) roh.replaceChildren(el('span', { class: 'ki-fehler', text: sauber(e) }));
