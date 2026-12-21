@@ -85,6 +85,7 @@ Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
 - **Mail:** `imapflow` (IMAP mit IDLE und CONDSTORE), `nodemailer` (SMTP), `mailparser`
 - **Datenbank:** SQLite, verschlüsselt (SQLCipher), Volltextsuche über FTS5, Schlüssel im Schlüsselbund des Betriebssystems
 - **Aufbau:** `konten`, `ordner`, `nachrichten` (mit Message-ID gegen Doppelte), `inhalte`, `anhaenge`, `themen`, `zeichen`
+- **Farben und Laserlinie:** Jedes Konto hat seine Farbe (Geschäftlich Lila, Rechnungen Goldgelb, Privat Grün, weitere frei wählbar). Beim Abholen zieht eine Laserlinie in dieser Farbe durch.
 - **Lokale KI:** Whisper für Sprache zu Text, ein offenes Sprachmodell (z. B. aus Europa) über eine lokale Laufzeit
 - **Sicherheit:** HTML-Mails nur in einem abgeschotteten Fenster, fremde Bilder erst auf Klick
 
@@ -92,9 +93,9 @@ Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
 
 1. Gerüst, Konten anlegen, Mails abholen und lokal speichern, ohne Doppelte
 2. Lesen: Ampel, sichere Anzeige, Anhänge, gelesen und ungelesen, Geschäftlich und Privat
-3. Schreiben: Editor mit Schrift, Farben, Signatur je Konto, Antworten und Weiterleiten
+3. Schreiben: Editor mit Schrift, Farben, Signatur je Konto, Antworten und Weiterleiten; großer Smiley- und Sticker-Baukasten mit eigenen Figuren, Monstern und kleinen Animationen (hüpfende Männchen)
 4. Ordnung: Themen mit Zeichen und Farben, Regeln, Werbung, Suche
-5. Lokale Helfer: Diktat, Übersetzung, Sprachmodell, Schwärzen
+5. Lokale Helfer: Diktat, Übersetzung, Sprachmodell, Schwärzen; Mistral als lokaler Helfer beim Lesen und Schreiben, mit eigener kleiner Animation unten, damit man jederzeit sieht, dass er mitläuft
 6. Kontor-Anbindung, Statistik „Wer schreibt am meisten“, Zähler, Glitzern bei neuer Post
 7. Offline-Ordner, Sicherung, Wiederherstellung, Installer für Windows und Mac
 
