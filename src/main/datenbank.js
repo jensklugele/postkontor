@@ -46,6 +46,7 @@ create index if not exists fundorte_nachricht on fundorte (nachricht_id);
 alter table konten add column if not exists signatur text;
 alter table konten add column if not exists absendername text;
 alter table nachrichten add column if not exists dringend boolean not null default false;
+alter table nachrichten add column if not exists ki_stand int not null default 0;
 update nachrichten set dringend = true where not dringend and gelesen = false and datum > now() - interval '30 days'
   and betreff ~* '(wasserschaden|rohrbruch|notfall|notdienst|havarie|dringend|eilt|sofort|wichtig|gasgeruch|stromausfall|heizungsausfall)';
 alter table nachrichten add column if not exists lesebestaetigung_an text;
@@ -366,14 +367,15 @@ async function oeffnen({ ordner } = {}) {
     async unsortiert(max = 40) {
       return q(`select n.id, n.von_name, n.von_adresse, n.an, n.betreff, left(coalesce(n.text, ''), 1800) as text, n.html is not null as hat_html
                 from nachrichten n
-                where n.ki_bereich is null and n.bereich_hand is null
+                where (n.ki_bereich is null or (n.ki_bereich = 'privat' and n.ki_stand < 2)) and n.bereich_hand is null
                   and exists (select 1 from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id and k.bereich = 'privat' and f.ordner = 'INBOX')
                   and not exists (select 1 from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id and k.bereich = 'geschaeftlich')
                   and not exists (select 1 from konten kb where kb.bereich = 'geschaeftlich' and position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0)
                   and not exists (select 1 from absender a where a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2))
-                order by n.datum desc nulls last limit $1`, [max]);
+                order by (n.ki_bereich is null) desc, n.datum desc nulls last limit $1`, [max]);
     },
-    async kiBereichSetzen(id, bereich) { await q('update nachrichten set ki_bereich = $2 where id = $1', [id, ['geschaeftlich', 'rechnung'].includes(bereich) ? bereich : 'privat']); },
+    /* ki_stand 2: mit den neuen Regeln (Dez. 2026) gelesen; ältere „privat“-Urteile schaut Mistral beim Kehraus noch einmal an */
+    async kiBereichSetzen(id, bereich) { await q('update nachrichten set ki_bereich = $2, ki_stand = 2 where id = $1', [id, ['geschaeftlich', 'rechnung'].includes(bereich) ? bereich : 'privat']); },
     async absenderVergessen(adresse) { await q('delete from absender where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
     async absenderListe(regel = 'spam') { return q('select adresse, regel, seit from absender where regel = $1 order by seit desc', [regel]); },
     /* Mails im Posteingang, deren Absender als Spam gemerkt ist */

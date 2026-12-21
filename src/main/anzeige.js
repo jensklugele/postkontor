@@ -27,7 +27,7 @@ function seite(html, { bilder = false } = {}) {
   const body = saeubern(html);
   const doc = `<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><base target="_blank">
 <style>html,body{margin:0;padding:0;background:#fff;color:#1d1d1f;font:15px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;word-wrap:break-word}
-body{padding:18px} img{max-width:100%;height:auto} table{max-width:100%} a{color:#5b21b6}</style></head><body>${body}</body></html>`;
+body{padding:18px;overflow-x:hidden} *{max-width:100%!important;box-sizing:border-box} img{max-width:100%!important;height:auto!important} table{width:auto!important;max-width:100%!important;table-layout:auto} td,th{word-break:break-word} pre{white-space:pre-wrap!important;word-break:break-word} a{color:#5b21b6;word-break:break-all}</style></head><body>${body}</body></html>`;
   return { doc, csp };
 }
 

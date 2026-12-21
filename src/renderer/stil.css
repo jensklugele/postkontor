@@ -937,3 +937,36 @@ body.aktionen-offen .mail-ansicht { border-radius: 14px; outline: 1px solid colo
 .banner .maschine { flex: 1 1 auto; min-width: 0; }
 .banner .doppelt-knopf { flex-shrink: 0; transition: opacity .3s; }
 .banner-apps > *, .ki-chips .mistral-knopf { transition: background .3s, border-color .3s, box-shadow .3s, color .3s; }
+
+/* Nichts läuft mehr rechts aus dem Lesebereich: Mail, Mistral-Antworten und Texte brechen um */
+main.lesen, #lesen { min-width: 0; overflow-x: hidden; }
+.mail-ansicht, .mail-ansicht * { max-width: 100%; }
+.mail-ansicht { min-width: 0; overflow-wrap: anywhere; }
+.mail-ansicht iframe { width: 100% !important; }
+.mail-ansicht pre, #lesen pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#lesen [class^="ki-"], #lesen [class*=" ki-"] { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+
+/* Kein schwebendes Häuschen mehr unten rechts: Start steht oben in der Leiste und links neben „Antworten“ */
+.haus-knopf { display: none !important; }
+.wz.wz-start { color: #e9e3ff; border-color: rgba(167,139,250,.45); background: rgba(139,92,246,.14); }
+/* Häkchen in jeder Mailzeile und die Leiste für mehrere Mails */
+#mails .mail { position: relative; }
+.auswahl-haken { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; margin: 0; accent-color: var(--lila); cursor: pointer; opacity: .35; transition: opacity .2s; z-index: 2; }
+#mails .mail:hover .auswahl-haken, .auswahl-haken:checked, .auswahl-haken:focus-visible { opacity: 1; }
+#mails .mail { padding-left: 32px !important; }
+#mails .mail.ausgewaehlt { background: rgba(139,92,246,.16); }
+.auswahl-leiste { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(28,26,34,.96); border: 1px solid rgba(167,139,250,.45); box-shadow: 0 10px 24px -14px #000; }
+.auswahl-leiste[hidden] { display: none; }
+.auswahl-leiste b { font-size: 13px; margin-right: 4px; }
+.al-knopf { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.al-knopf:hover { border-color: rgba(167,139,250,.6); }
+.al-papierkorb { color: #fca5a5; border-color: rgba(248,113,113,.45); }
+.al-weg { margin-left: auto; }
+/* Werkzeugzeile der Mail: Start, Antworten und Aktionen ordentlich in einer Reihe */
+.ma-leiste { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.ma-leiste .tuer { flex: 0 0 auto; }
+.ma-leiste .tuer-griff { white-space: nowrap; }
+.ma-leiste .tuer-griff span { display: inline !important; }
+.ma-leiste .ma-luecke { flex: 1; }
+.ma-leiste > .wz { flex: 0 0 auto; white-space: nowrap; }

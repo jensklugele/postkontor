@@ -72,6 +72,39 @@ function empfaengerKurz(an) {
   const erster = m ? (m[1].trim() || m[2]) : teile[0];
   return erster + (teile.length > 1 ? ` +${teile.length - 1}` : '');
 }
+/* ---------- Mehrere Mails auf einmal: Häkchen setzen, dann gemeinsam erledigen ---------- */
+const auswahl = new Set();
+function auswahlLeiste() {
+  let leiste = $('#auswahl-leiste');
+  if (!leiste) {
+    leiste = el('div', { id: 'auswahl-leiste', class: 'auswahl-leiste', role: 'toolbar', 'aria-label': 'Ausgewählte Mails' });
+    $('#mails').before(leiste);
+  }
+  leiste.hidden = !auswahl.size; if (!auswahl.size) return;
+  const tun = (text, art) => el('button', { type: 'button', class: 'al-knopf al-' + art, onclick: () => sammelAktion(art) }, el('span', { text }));
+  leiste.replaceChildren(
+    el('b', { text: `${auswahl.size} ausgewählt` }),
+    el('button', { type: 'button', class: 'al-knopf', onclick: () => { document.querySelectorAll('#mails .mail[data-id]').forEach(li => auswahl.add(Number(li.dataset.id))); listeLaden(); } }, el('span', { text: 'Alle' })),
+    tun('Gelesen', 'gelesen'), tun('Archivieren', 'archiv'), tun('Geschäftlich', 'geschaeftlich'), tun('Privat', 'privat'), tun('Löschen', 'papierkorb'),
+    el('button', { type: 'button', class: 'al-knopf al-weg', onclick: () => { auswahl.clear(); listeLaden(); } }, el('span', { text: 'Abbrechen' })));
+}
+async function sammelAktion(art) {
+  const ids = [...auswahl]; if (!ids.length) return;
+  if (art === 'papierkorb' && !confirm(`${ids.length} Mails in den Papierkorb legen? Dort lassen sie sich 30 Tage zurückholen.`)) return;
+  let ok = 0; const fehler = [];
+  meldung(`${ids.length} Mails werden bearbeitet …`);
+  for (const id of ids) {
+    try {
+      if (art === 'gelesen') await api.aktion(id, 'gelesen', true);
+      else if (art === 'geschaeftlich' || art === 'privat') await api.absender({ art, id });
+      else await api.aktion(id, art);
+      ok++;
+    } catch (e) { fehler.push(sauberFehler(e)); }
+  }
+  auswahl.clear(); if (zustand.gewaehlt && ids.includes(zustand.gewaehlt) && art !== 'gelesen') { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
+  await kontenLaden(); await listeLaden();
+  meldung(`${ok} von ${ids.length} Mails erledigt.` + (fehler.length ? ' Nicht geklappt: ' + [...new Set(fehler)].slice(0, 2).join(', ') : ''), fehler.length ? 'schlecht' : undefined);
+}
 async function listeLaden() {
   const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
   const ol = $('#mails'); ol.replaceChildren();
@@ -85,10 +118,15 @@ async function listeLaden() {
       el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', bekannt: 'Absender hat schon an deine Geschäftsadresse geschrieben', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null, m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
       zeilenKnoepfe(m));
+    const haken = el('input', { type: 'checkbox', class: 'auswahl-haken', 'aria-label': 'Mail auswählen', title: 'Auswählen' });
+    haken.checked = auswahl.has(m.id); li.classList.toggle('ausgewaehlt', haken.checked);
+    haken.addEventListener('click', (e) => { e.stopPropagation(); if (haken.checked) auswahl.add(m.id); else auswahl.delete(m.id); li.classList.toggle('ausgewaehlt', haken.checked); auswahlLeiste(); });
+    li.prepend(haken);
     li.addEventListener('click', () => oeffnen(m.id));
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') oeffnen(m.id); });
     ol.append(li);
   }
+  auswahlLeiste();
   if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : 'Keine Mails. Auf „Abholen“ klicken.' }));
   const z = await api.zahlen();
   $('#stand').textContent = zustand.ordner ? `${zustand.ordner.name} · ${liste.length} Mails`
@@ -110,6 +148,7 @@ async function oeffnen(id) {
   const konto = (n.wege || []).map(w => w.konto).join(', ');
   const ma = el('article', { class: 'mail-ansicht' },
     el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
+      el('button', { type: 'button', class: 'wz wz-start', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)' }, S(SYMBOL.privat), el('span', { text: 'Start' })),
       el('button', { type: 'button', class: 'wz wz-antworten', title: 'Antworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Antworten' })),
       schiebetuer(n), el('span', { class: 'ma-luecke' })),
     el('h1', { class: 'ma-betreff', text: n.betreff || '(ohne Betreff)' }),
@@ -298,8 +337,6 @@ function schiebetuer(n) {
   const kiFeld = (bild, text, ki_, datenK, tun) => ki.regen(el('button', { type: 'button', class: 'tuer-feld ki-tf' + (ki.bereit(ki_) ? ' bereit' : ''), 'data-ki': ki_, 'data-k': datenK, title: text,
     onclick: async (e) => { await drehen(e.currentTarget); zu(); await tun(); } }, el('img', { src: bild, alt: '', class: 'ki-tf-bild' }), el('span', { text })));
   schiene.append(
-    el('button', { type: 'button', class: 'tuer-feld banner-start', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)' }, S(SYMBOL.privat), el('span', { text: 'Start' })),
-    el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
     kiFeld('assets/ki-mistral.svg', 'Mistral', 'mistral', 'mistral', () => ki.vorschlag('mistral', n.id, $('#lesen'))),
     kiFeld('assets/ki-kontor.svg', 'Für Kontor', 'mistral', 'kontor', () => ki.fuerKontor(n.id, $('#lesen'))),
     el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
