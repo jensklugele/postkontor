@@ -500,7 +500,7 @@ async function absenderZeigen() {
     : [el('li', { class: 'leer', text: 'Noch keine. Wenn du eine Mail als Spam markierst, merkt sich Postkontor den Absender.' })]));
 }
 $('#lk-absender').addEventListener('click', async () => { $('#lk-menue').hidden = true; await absenderZeigen(); $('#absender-dialog').showModal(); });
-if (api.beimSortieren) api.beimSortieren((d) => { if (d.geschaeftlich) meldung(`Mistral hat aufgeräumt: ${d.geschaeftlich} von ${d.gelesen} Mails aus dem Privaten gehören ins Geschäftliche.`); listeLaden(); });
+if (api.beimSortieren) api.beimSortieren((d) => { meldung(d.geschaeftlich ? `Mistral hat ${d.gelesen} Mails angeschaut und ${d.geschaeftlich} davon ins Geschäftliche gelegt.` : `Mistral hat ${d.gelesen} Mails angeschaut, alle bleiben privat.`); listeLaden(); kontenLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 

@@ -211,11 +211,18 @@ async function bereich(schluessel, mail, signal) {
   const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
   nurLokal(BASIS());
   const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
-    body: JSON.stringify({ model: m.modell, stream: false, format: 'json', messages: bereichNachrichten(mail), options: { temperature: 0, num_ctx: 4096 } }) });
+    body: JSON.stringify({ model: m.modell, stream: false, format: 'json', messages: bereichNachrichten(mail), keep_alive: '45s', options: { temperature: 0, num_ctx: 4096 } }) });
   if (!r.ok) throw new Error('Die KI antwortet nicht (' + r.status + ')');
   const j = await r.json();
   return bereichLesen(j.message && j.message.content || '');
 }
 module.exports.bereich = bereich;
+/* Mistral schlafen legen: das Modell aus der Grafikkarte nehmen, damit der Rechner abkühlt */
+async function schlafen(schluessel = 'mistral') {
+  const m = MODELLE[schluessel]; if (!m) return;
+  nurLokal(BASIS());
+  try { await fetch(BASIS() + '/api/generate', { method: 'POST', body: JSON.stringify({ model: m.modell, keep_alive: 0 }), signal: AbortSignal.timeout(10000) }); } catch (_) {}
+}
+module.exports.schlafen = schlafen;
 module.exports.bereichLesen = bereichLesen;
 module.exports.bereichNachrichten = bereichNachrichten;

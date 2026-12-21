@@ -152,14 +152,17 @@ async function allesAbholen() {
 }
 
 /* Mistral räumt im Hintergrund auf: Mails in privaten Postfächern, die geschäftlich sind, wandern ins Geschäftliche.
-   Läuft nur, wenn Mistral bereit ist und gerade nicht für etwas anderes gebraucht wird. Pro Runde höchstens 40 Mails. */
+   Läuft nur, wenn Mistral bereit ist und gerade nicht für etwas anderes gebraucht wird. Mistral wird nur geweckt,
+   wenn wirklich Mails warten, liest höchstens 15 am Stück, legt sich dann schlafen (Grafikkarte frei, Rechner kühlt ab)
+   und schaut nach drei Minuten Ruhe wieder nach. */
 let sortiertGerade = false;
 async function mistralSortiert() {
   if (sortiertGerade || !db || umzug) return;
   const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) { protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama läuft nicht' : 'Modell mistral-nemo fehlt'}`); return; }
   sortiertGerade = true; let gesch = 0, fertig = 0;
   try {
-    const liste = await db.unsortiert(40);
+    const liste = await db.unsortiert(15);
+    if (!liste.length) return;                          // nichts Neues: Mistral bleibt schlafen
     protokollZeile(`Mistral sortiert: ${liste.length} Mails warten`);
     if (liste.length) melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: liste.length });
     for (const m of liste) {
@@ -168,9 +171,13 @@ async function mistralSortiert() {
       catch (e) { protokollZeile('Mistral-Fehler: ' + (e && e.message || e)); break; }
       melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length });
     }
-  } finally { sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false }); if (fertig) protokollZeile(`Mistral fertig: ${fertig} gelesen, ${gesch} ins Geschäftliche`); }
+  } finally {
+    sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false });
+    if (fertig) protokollZeile(`Mistral fertig: ${fertig} gelesen, ${gesch} ins Geschäftliche, legt sich schlafen`);
+    if (fertig && !kiLauf) await KI.schlafen('mistral');
+  }
   if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch });
-  if (fertig >= 40) setTimeout(() => mistralSortiert().catch(() => {}), 5000);   // es ist noch mehr da
+  if (fertig >= 15) setTimeout(() => mistralSortiert().catch(() => {}), 3 * 60000);   // es ist noch mehr da: nach drei Minuten Ruhe weiter
 }
 
 async function aktionAusfuehren(id, art, wert) {
