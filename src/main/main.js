@@ -221,7 +221,9 @@ function ipc() {
     if (an === undefined) return { an: aufraeumenAn, offen: (await db.unsortiert(500)).length };
     aufraeumenAn = !!an; protokollZeile(aufraeumenAn ? 'Mistral aufräumen: von Hand gestartet' : 'Mistral aufräumen: von Hand angehalten');
     if (aufraeumenAn) mistralSortiert().catch(() => {}); else if (!sortiertGerade) await KI.schlafen('mistral');
-    await aufraeumenStand(); return { an: aufraeumenAn };
+    const offen = (await db.unsortiert(500)).length;
+    if (aufraeumenAn && !offen) { aufraeumenAn = false; protokollZeile('Mistral geweckt: nichts zu tun, alles einsortiert'); }
+    await aufraeumenStand(); return { an: aufraeumenAn, offen, nichtsZuTun: an && !offen };
   });
   /* Doppelte Mails: zählen, und nur auf Jens' Klick in den Papierkorb legen (30 Tage zurückholbar) */
   ipcMain.handle('post:doppelte', async (_e, art) => {

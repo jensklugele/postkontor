@@ -22,7 +22,11 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   let aufr = { an: false, offen: 0 };
   if (api.beimAufraeumen) api.beimAufraeumen((s) => { aufr = s; aktualisieren().catch(() => {}); });
   if (api.mistralAufraeumen) setTimeout(async () => { try { aufr = await api.mistralAufraeumen(); aktualisieren(); } catch (_) {} }, 3000);
-  async function schalten(an) { try { aufr = { ...aufr, ...(await api.mistralAufraeumen(an)) }; } catch (_) {} aktualisieren(); }
+  async function schalten(an) {
+    try { const r = await api.mistralAufraeumen(an); aufr = { ...aufr, ...r };
+      hinweis(r.nichtsZuTun ? 'Mistral hat nachgeschaut: Es ist schon alles einsortiert. Sie schläft weiter.' : an ? 'Mistral ist wach und räumt auf.' : 'Mistral schläft. Grafikkarte und Speicher sind frei.', 5000); }
+    catch (e) { hinweis('Mistral ließ sich nicht wecken: ' + sauber(e), 10000); }
+    aktualisieren(); }
   async function aktualisieren() {
     const neu = await api.kiStatus();
     /* Ist die Grafikkarte gerade voll beschäftigt, antwortet Ollama manchmal zu spät: dann den letzten guten Stand behalten */
