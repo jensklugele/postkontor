@@ -59,7 +59,7 @@ Noch nicht dabei und als Nächstes geplant: ein Setup zum Installieren, der Scan
 
 > Drei Postfächer, ein Programm. Postkontor führt meine geschäftliche Post, die Rechnungspost und mein privates Gmail in einer Ansicht zusammen, jedes in seiner Farbe, ohne doppelte Mails. Was über die Weiterleitung im falschen Postfach landet, erkennt Postkontor und legt es dorthin, wo es hingehört. Mistral liest im Hintergrund mit und trennt Geschäftliches, Rechnungen und Privates. Meine Ordner und Gmail-Labels sind alle da und gefüllt, mit einem Klick auf einen Blick.
 >
-> Das Sortieren von Hand, das Suchen und das Hin- und Herschieben, das jeden Tag Zeit gefressen hat, fällt weg. Es läuft einfach von selbst, und ich habe die Zeit wieder für die eigentliche Arbeit. Aufgeräumt und überschaubar. Ehrlich gesagt hat es mich überrascht, dass es so etwas in dieser Form noch nicht gab: lokal auf dem eigenen Rechner, ohne Cloud, und genau auf einen Handwerksbetrieb zugeschnitten.
+> Das Sortieren von Hand, das Suchen und das Hin- und Herschieben, das jeden Tag Zeit gefressen hat, fällt weg. Es läuft einfach von selbst, und ich habe die Zeit wieder für die eigentliche Arbeit. Aufgeräumt und überschaubar. Ehrlich gesagt kannte ich so etwas in dieser Form bisher nicht: lokal auf dem eigenen Rechner, ohne Cloud, und genau auf einen Handwerksbetrieb zugeschnitten. Vielleicht gibt es das irgendwo schon, mir ist es jedenfalls noch nicht begegnet.
 >
 > <sub>Jens Kutzscher, Hausmeisterservice Kutzscher, Leipzig</sub>
 
