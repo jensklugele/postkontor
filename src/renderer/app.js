@@ -82,7 +82,7 @@ async function listeLaden() {
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
-      el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: m.gesch_gemerkt ? 'Geschäftlich (Absender gemerkt), kam über ein privates Postfach' : 'Geschäftlich: ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
+      el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null),
       zeilenKnoepfe(m));
     li.addEventListener('click', () => oeffnen(m.id));
@@ -240,12 +240,23 @@ const SYMBOL = {
   archiv: 'M3 4h18v4H3z|M5 8v12h14V8|M10 12h4',
   spam: 'M12 3 3 20h18z|M12 10v4|M12 17v.01',
   geschaeftlich: 'M4 8h16v11H4z|M9 8V5h6v3|M4 13h16',
+  privat: 'M3 11l9-7 9 7v9H3z|M10 20v-5h4v5',
   drucken: 'M6 9V3h12v6|M6 18H4v-7h16v7h-2|M6 14h12v7H6z',
   loeschen: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14|M10 11v6|M14 11v6'
 };
 function meldung(text, art = 'gut') {
   const m = el('div', { class: 'toast ' + art, role: 'status', text }); document.body.append(m);
   requestAnimationFrame(() => m.classList.add('da')); setTimeout(() => { m.classList.remove('da'); setTimeout(() => m.remove(), 400); }, 3800);
+}
+/* Von Hand einordnen: gilt für diese Mail sofort und für den Absender künftig (bei Firmen die ganze Domain) */
+async function einordnen(n, bereich) {
+  try {
+    const r = await api.absender({ art: bereich, id: n.id }); if (!r) return;
+    const wer = (r.regel || []).join(', ').replace(/^@/, 'alle von @');
+    meldung(bereich === 'geschaeftlich' ? `Liegt jetzt im Geschäftlichen.${wer ? ' Neue Mails von ' + wer + ' kommen künftig auch dorthin.' : ''}`
+      : `Liegt jetzt im Privaten.${wer ? ' ' + wer + ' wird nicht mehr als geschäftlich behandelt.' : ''}`);
+    await kontenLaden(); await listeLaden();
+  } catch (x) { meldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'schlecht'); }
 }
 function schiebetuer(n) {
   const tuer = el('div', { class: 'tuer' });
@@ -276,14 +287,8 @@ function schiebetuer(n) {
       zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); meldung('Als ungelesen markiert.'); }),
     feld('verschieben', 'Verschieben', 'lila', () => verschiebenWaehlen(n)),
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
-    feld('geschaeftlich', 'Geschäftlich', 'lila', async () => {
-      try {
-        const r = await api.absender({ art: 'geschaeftlich', id: n.id }); if (!r) return;
-        const wer = r.regel.join(', ').replace(/^@/, 'alle von @');
-        meldung(r.an ? `Gemerkt: Mails von ${wer} gehören ab jetzt zum Geschäftlichen, auch wenn sie über Gmail kommen.` : `Aufgehoben: ${wer} wird wieder nach dem Postfach eingeordnet.`);
-        await listeLaden();
-      } catch (x) { meldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'schlecht'); }
-    }),
+    feld('geschaeftlich', 'Geschäftlich', 'lila', () => einordnen(n, 'geschaeftlich')),
+    feld('privat', 'Privat', 'gruen', () => einordnen(n, 'privat')),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
     feld('drucken', 'Drucken', 'silber', () => window.print()),
     feld('loeschen', 'Löschen', 'rot', () => loeschen(n.id, document.querySelector(`#mails .mail[aria-selected="true"]`))));
@@ -487,6 +492,7 @@ async function absenderZeigen() {
     : [el('li', { class: 'leer', text: 'Noch keine. Wenn du eine Mail als Spam markierst, merkt sich Postkontor den Absender.' })]));
 }
 $('#lk-absender').addEventListener('click', async () => { $('#lk-menue').hidden = true; await absenderZeigen(); $('#absender-dialog').showModal(); });
+if (api.beimSortieren) api.beimSortieren((d) => { if (d.geschaeftlich) meldung(`Mistral hat aufgeräumt: ${d.geschaeftlich} von ${d.gelesen} Mails aus dem Privaten gehören ins Geschäftliche.`); listeLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 

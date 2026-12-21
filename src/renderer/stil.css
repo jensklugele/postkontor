@@ -682,7 +682,7 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .ms-motor { fill: #8b5cf6; filter: drop-shadow(0 0 3px #8b5cf6); }
 .ms-rad path { stroke: rgba(0,0,0,.6); stroke-width: .45; }
 .ms-nabe { fill: #0b0a0d; } .ms-ring { fill: none; stroke: rgba(0,0,0,.35); stroke-width: .8; } .ms-speiche { stroke: #0b0a0d; stroke-width: 1; stroke-linecap: round; }
-.ms-beton { fill: #5f5c63; stroke: #85828a; stroke-width: .6; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.ms-halter { fill: #85828a; } .ms-beton { fill: #5f5c63; stroke: #85828a; stroke-width: .6; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .ms-name { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(196,181,253,.62); }
 @media (max-width: 1180px) { .maschine { display: none; } }
 

@@ -45,3 +45,28 @@ test('Geschäftlich trotz Gmail: Mails an die Geschäftsadresse und gemerkte Abs
   assert.deepEqual(await db.absenderListe(), [], 'Spam-Liste bleibt davon unberührt');
   await db.schliessen();
 });
+
+test('Mistral räumt auf: unsortierte private Mails, Ergebnis zählt, Hand geht vor', async () => {
+  const KI = require('../src/main/ki.js');
+  assert.deepEqual(KI.bereichLesen('{"bereich":"Geschäftlich","grund":"Zähler"}'), { bereich: 'geschaeftlich', grund: 'Zähler' });
+  assert.equal(KI.bereichLesen('Unsinn').bereich, 'privat', 'im Zweifel privat');
+  assert.match(KI.bereichNachrichten({ betreff: 'Zählerablesung' })[0].content, /Spanien/);
+  const db = await DB.oeffnen();
+  await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.example', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const m = (id, von, an, betreff) => ({ messageId: `<k${id}@x>`, vonAdresse: von, an, betreff, datum: new Date(Date.now() - id * 1000), text: 'x' });
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 1, m(1, 'hausverwaltung@hv.example', 'max@gmail.example', 'Zähler Keller'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 2, m(2, 'tochter@gmx.de', 'max@gmail.example', 'Hallo Papa'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 3, m(3, 'x@y.example', 'info@muster.example', 'weitergeleitet'));
+  const offen = await db.unsortiert();
+  assert.deepEqual(offen.map(x => x.betreff), ['Zähler Keller', 'Hallo Papa'], 'Weitergeleitete brauchen Mistral nicht');
+  await db.kiBereichSetzen(offen[0].id, 'geschaeftlich'); await db.kiBereichSetzen(offen[1].id, 'privat');
+  assert.deepEqual(await db.unsortiert(), []);
+  const g = await db.liste({ bereich: 'geschaeftlich' });
+  assert.deepEqual(g.map(x => [x.betreff, x.grund]).sort(), [['Zähler Keller', 'mistral'], ['weitergeleitet', 'adresse']]);
+  await db.bereichHand(offen[0].id, 'privat');
+  assert.deepEqual((await db.liste({ bereich: 'privat' })).map(x => x.betreff).sort(), ['Hallo Papa', 'Zähler Keller'], 'von Hand privat gilt vor Mistral');
+  await db.bereichHand(offen[1].id, 'geschaeftlich');
+  assert.ok((await db.liste({ bereich: 'geschaeftlich' })).some(x => x.betreff === 'Hallo Papa' && x.grund === 'hand'));
+  await db.schliessen();
+});

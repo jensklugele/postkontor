@@ -1,11 +1,12 @@
-/* „Machine with Concrete“ – nach der Skulptur von Arthur Ganson: zwölf Zahnräder, jede Stufe 1 : 50.
-   Hier dreht das erste Rad einmal in fünf Minuten, im Takt des Abholens. Gerechnet wird ab einem festen Startpunkt,
-   darum läuft die Maschine auch weiter, wenn der Rechner aus ist: Beim Öffnen steht jedes Rad dort, wo es jetzt stünde.
-   Das letzte Rad steckt im Beton. Bis es sich einmal dreht, vergehen rund 46 Billionen Jahre. */
+/* Googol-Maschine – nach Daniel de Bruin (2020): Zahnräder, jede Stufe 1 : 10. Beim Original sind es hundert Räder;
+   damit sich das letzte einmal dreht, muss das erste ein Googol Mal herum, eine Eins mit hundert Nullen.
+   Hier sind zwölf Räder zu sehen. Das erste dreht einmal in sechs Sekunden, das zweite in einer Minute, das dritte in zehn
+   Minuten, danach wird es unsichtbar langsam. Gerechnet wird ab einem festen Startpunkt, darum läuft sie auch weiter,
+   wenn der Rechner aus ist. */
 (() => {
   const box = document.getElementById('maschine'); if (!box) return;
   const START = Date.UTC(2026, 11, 21, 0, 0, 0);       // Geburtstag von Postkontor
-  const RUNDE_MS = 5 * 60 * 1000, STUFE = 50, RAEDER = 12;
+  const RUNDE_MS = 6000, STUFE = 10, RAEDER = 12;
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (n, a = {}) => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
 
@@ -23,7 +24,7 @@
   const svg = mk('svg', { viewBox: `0 0 ${B} ${H}`, class: 'ms-bild', 'aria-hidden': 'true' });
   svg.append(mk('line', { x1: 2, y1: 16, x2: X0 + ABST * (RAEDER - 1), y2: 16, class: 'ms-achse' }));
   svg.append(mk('circle', { cx: 4, cy: 16, r: 3, class: 'ms-motor' }));
-  const beton = mk('rect', { x: X0 + ABST * (RAEDER - 1) - 1, y: 3, width: 26, height: 26, rx: 3, class: 'ms-beton' });
+  const halter = mk('rect', { x: X0 + ABST * (RAEDER - 1) + R + 2, y: 6, width: 3, height: 20, rx: 1.5, class: 'ms-halter' });
   const raeder = [];
   for (let i = 0; i < RAEDER; i++) {
     const g = mk('g', { transform: `translate(${X0 + ABST * i} 16)` });
@@ -33,8 +34,8 @@
     rad.append(mk('path', { d: zahnrad(R, 9), fill: fuellung }), mk('circle', { r: R * 0.5, class: 'ms-ring' }), mk('circle', { r: 1.4, class: 'ms-nabe' }), mk('line', { x1: 0, y1: -1.4, x2: 0, y2: -R * 0.5, class: 'ms-speiche' }));
     g.append(rad); svg.append(g); raeder.push(rad);
   }
-  svg.append(beton);
-  box.append(svg, Object.assign(document.createElement('span'), { className: 'ms-name', textContent: 'Machine with Concrete' }));
+  svg.append(halter);
+  box.append(svg, Object.assign(document.createElement('span'), { className: 'ms-name', textContent: 'Googol-Maschine' }));
 
   const zahl = (x) => x.toLocaleString('de-DE', { maximumSignificantDigits: 3 });
   function stellen() {
@@ -44,13 +45,14 @@
       const w = ((u % 1) * 360 * (i % 2 ? -1 : 1));          // benachbarte Räder drehen gegenläufig
       rad.setAttribute('transform', `rotate(${w.toFixed(i < 3 ? 2 : 6)})`);
     });
-    const letztes = runden / Math.pow(STUFE, RAEDER - 1);
-    const jahre = (RUNDE_MS * Math.pow(STUFE, RAEDER - 1)) / (365.25 * 864e5);
-    box.title = `Machine with Concrete, nach Arthur Ganson\nZwölf Räder, jede Stufe 1 : 50. Das erste dreht einmal in 5 Minuten, im Takt des Abholens.\n` +
-      `Das erste Rad hat seit dem 21.12.2026 ${zahl(Math.floor(runden))} Runden gedreht.\n` +
-      `Das letzte Rad steckt im Beton: ${letztes.toExponential(2).replace('.', ',')} einer Umdrehung. Für eine ganze bräuchte es rund ${zahl(jahre / 1e12)} Billionen Jahre, gut dreitausendmal so lange, wie es das Universum gibt.`;
+    if (Date.now() - (stellen.t || 0) < 2000) return; stellen.t = Date.now();
+    box.title = `Googol-Maschine, nach Daniel de Bruin\nJede Stufe 1 : 10. Das erste Rad dreht einmal in 6 Sekunden, das zweite in einer Minute, das dritte in zehn Minuten.\n` +
+      `Seit dem 21.12.2026 hat das erste Rad ${zahl(Math.floor(runden))} Runden gedreht, das zwölfte ${(runden / Math.pow(STUFE, RAEDER - 1)).toExponential(1).replace('.', ',')} einer Runde.\n` +
+      `Beim Original mit hundert Rädern müsste das erste ein Googol Mal herum, eine Eins mit hundert Nullen, bis sich das letzte einmal dreht.`;
   }
   stellen();
+  /* Flüssig drehen, aber sparsam: etwa 30 Bilder pro Sekunde, nur solange das Fenster sichtbar ist */
   const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setInterval(stellen, ruhig ? 10000 : 250);
+  if (ruhig) setInterval(stellen, 10000);
+  else { let zuletzt = 0; const lauf = (t) => { if (t - zuletzt > 33 && !document.hidden) { zuletzt = t; stellen(); } requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
 })();

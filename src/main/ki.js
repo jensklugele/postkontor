@@ -183,3 +183,35 @@ module.exports.schreiben = schreiben;
 module.exports.schreibNachrichten = schreibNachrichten;
 module.exports.schreibSaeubern = schreibSaeubern;
 module.exports.AUFGABEN = AUFGABEN;
+
+
+/* ---------- Aufräumen: Geschäftlich oder Privat? (nur lokal) ---------- */
+const BEREICH_REGELN = `Du sortierst Mails für Jens, der einen Hausmeisterbetrieb führt. Entscheide, ob eine Mail GESCHÄFTLICH oder PRIVAT ist.
+GESCHÄFTLICH ist alles rund um den Betrieb: Hausverwaltungen, Verwaltungen, Eigentümer und Mieter von betreuten Häusern, Objekte und Adressen,
+Keller, Zugang, Schlüssel, Schlüsseldienst, Zähler, Ablesung, Heizung, Wasser, Müll, Winterdienst, Treppenhaus, Reparaturen, Handwerker und Firmen,
+Aufträge, Angebote, Rechnungen an oder vom Betrieb, Mahnungen, Lieferanten, Material, Behörden und Ämter zum Betrieb, Steuerberater, Handwerkskammer, IHK.
+PRIVAT ist das persönliche Leben: Familie, Kinder, Freunde, „Hallo, wie geht's?“, Urlaub, Reisen, Flüge, Hotels, Spanien und die Ferienwohnung in Torrevieja,
+Shopping und Bestellungen für sich selbst, Hobbys, Auto privat, Newsletter und Werbung ohne Bezug zum Betrieb, Gesundheit, Vereine, Streaming.
+Ein Handwerker kann auch privat sein (z. B. Glaser für die eigene Wohnung); entscheide nach dem Zusammenhang. Im Zweifel PRIVAT.
+Antworte NUR mit JSON: {"bereich":"geschaeftlich"|"privat","grund":"wenige Worte"}`;
+function bereichNachrichten(mail) {
+  const user = `Von: ${mail.von_name || ''} <${mail.von_adresse || ''}>\nAn: ${mail.an || ''}\nBetreff: ${mail.betreff || ''}\n\n${String(mail.text || '').slice(0, 1800)}`;
+  return [{ role: 'system', content: BEREICH_REGELN }, { role: 'user', content: user }];
+}
+function bereichLesen(roh) {
+  let j = {}; try { const m = String(roh).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : {}; } catch { j = {}; }
+  const b = String(j.bereich || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return { bereich: /geschaeft|geschaft|business/.test(b) ? 'geschaeftlich' : 'privat', grund: String(j.grund || '').slice(0, 120) };
+}
+async function bereich(schluessel, mail, signal) {
+  const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
+  nurLokal(BASIS());
+  const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
+    body: JSON.stringify({ model: m.modell, stream: false, format: 'json', messages: bereichNachrichten(mail), options: { temperature: 0, num_ctx: 4096 } }) });
+  if (!r.ok) throw new Error('Die KI antwortet nicht (' + r.status + ')');
+  const j = await r.json();
+  return bereichLesen(j.message && j.message.content || '');
+}
+module.exports.bereich = bereich;
+module.exports.bereichLesen = bereichLesen;
+module.exports.bereichNachrichten = bereichNachrichten;

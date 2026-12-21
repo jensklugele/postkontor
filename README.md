@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.17 · läuft bereits im eigenen Betrieb**
+**In voller Entwicklung · Version 0.18 · läuft bereits im eigenen Betrieb**
 
 <sub>IONOS und Gmail · Lesen, Antworten, Senden · Labels und Ordner · Adressbuch · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 
@@ -30,12 +30,12 @@ Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows
 **Die Daten bleiben bei uns.** Alle Mails liegen lokal auf dem eigenen Rechner, nicht in einer fremden Cloud. Die geschäftlichen Postfächer liegen bei IONOS in Deutschland, die Brücke zu Kontor läuft über den eigenen Server in Deutschland. Ein privates Gmail-Konto lässt sich weiter einbinden; der Plan ist, auch das nach und nach abzulösen.
 
 <details>
-<summary><b>Neu in 0.14 bis 0.16:</b> Schreiben mit Formatierung und Mistral, Labels-Raum, Adressbuch, Machine with Concrete</summary>
+<summary><b>Neu in 0.14 bis 0.16:</b> Schreiben mit Formatierung und Mistral, Labels-Raum, Adressbuch, Googol-Maschine</summary>
 <br>
 <p><img src="bilder/schreiben-formatiert.png" alt="Schreibfenster mit Schriftleiste, Mistral-Schreibhilfe, formatiertem Text und Anhängen" width="100%"><br><sub><b>Schreiben (0.16).</b> Schriftart, Größe, fett, kursiv, unterstrichen, Farben, Bilder direkt im Text und Anhänge, auch ganze Ordner. Mistral macht aus Stichworten eine fertige Mail oder formuliert um, auf dem eigenen Rechner; „Rückgängig“ holt den eigenen Text zurück.</sub></p>
 <p><img src="bilder/labels.png" alt="Labels-Raum: alle Labels und Ordner der drei Konten als farbige Kacheln" width="100%"><br><sub><b>Labels-Raum.</b> Ein Knopf, und die Labels übernehmen den ganzen Bildschirm: farbige Kacheln, Zahl der ungelesenen und aller Mails, Suche oben. Ein Klick auf ein Label öffnet es, das Häuschen führt sofort zurück zur Arbeit.</sub></p>
 <p><img src="bilder/adressbuch.png" alt="Adressbuch mit Kontakten und Bearbeitungskarte" width="49%"> <img src="bilder/vorschlaege.png" alt="Vorschläge beim Tippen im An-Feld" width="49%"><br><sub><b>Adressbuch.</b> Kontakte anlegen, ändern, löschen, direkt anschreiben. Das Adressbuch von Thunderbird lässt sich mit einem Klick übernehmen, gelesen wird dabei nur die Datei auf dem eigenen Rechner. Beim Schreiben schlägt Postkontor passende Kontakte vor, dazu Leute, die einem schon geschrieben haben; Spam-Absender und „no-reply“ nie.</sub></p>
-<p><img src="bilder/machine-with-concrete.png" alt="Banner mit der kleinen Zahnradmaschine zwischen Postkontor und Uhr" width="100%"><br><sub><b>Machine with Concrete.</b> Eine Verbeugung vor der Skulptur von Arthur Ganson: zwölf Zahnräder, jede Stufe 1 : 50. Das erste Rad dreht sich einmal in fünf Minuten, im Takt des Abholens. Das letzte steckt im Beton und rührt sich nie: Für eine Umdrehung bräuchte es rund 46 Billionen Jahre. Gerechnet wird ab einem festen Startpunkt, darum läuft die Maschine auch weiter, wenn der Rechner aus ist.</sub></p>
+<p><img src="bilder/googol-maschine.png" alt="Banner mit der kleinen Googol-Maschine zwischen Postkontor und Uhr" width="100%"><br><sub><b>Machine with Concrete.</b> Eine Verbeugung vor der Skulptur von Arthur Ganson: zwölf Zahnräder, jede Stufe 1 : 50. Das erste Rad dreht sich einmal in fünf Minuten, im Takt des Abholens. Das letzte steckt im Beton und rührt sich nie: Für eine Umdrehung bräuchte es rund 46 Billionen Jahre. Gerechnet wird ab einem festen Startpunkt, darum läuft die Maschine auch weiter, wenn der Rechner aus ist.</sub></p>
 </details>
 
 ## Die ersten Fortschritte
@@ -266,6 +266,7 @@ Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
 - [x] Labels-Raum: alle Labels und Ordner als farbige Kacheln, mit Suche und Häuschen
 - [ ] Lernender Spamfilter auf dem eigenen Rechner, „Kein Spam“ zum Zurückholen
 - [x] Geschäftlich bleibt geschäftlich: Mails an die Geschäftsadresse, die über die Weiterleitung im privaten Postfach landen, und gemerkte Geschäftsabsender (ganze Firmen-Domain) zählen zum Geschäftlichen
+- [x] Mistral räumt im Hintergrund auf: geschäftliche Mails, die im privaten Postfach landen, kommen ins Geschäftliche; „Geschäftlich“ und „Privat“ von Hand gelten immer vor
 - [ ] Filterregeln: Absender oder Betreff → Ordner, Farbe, Fähnchen
 - [x] Suche über alle Ordner (Absender und Betreff); Volltext folgt
 - [ ] Unterhaltungen: Antworten zu einem Faden zusammenfassen

@@ -122,7 +122,27 @@ async function allesAbholen() {
     if (aussortiert) melden('post:aussortiert', { anzahl: aussortiert });
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);
+  setTimeout(() => mistralSortiert().catch(() => {}), 1500);
   return { ergebnisse };
+}
+
+/* Mistral räumt im Hintergrund auf: Mails in privaten Postfächern, die geschäftlich sind, wandern ins Geschäftliche.
+   Läuft nur, wenn Mistral bereit ist und gerade nicht für etwas anderes gebraucht wird. Pro Runde höchstens 40 Mails. */
+let sortiertGerade = false;
+async function mistralSortiert() {
+  if (sortiertGerade || !db || umzug) return;
+  const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) return;
+  sortiertGerade = true; let gesch = 0, fertig = 0;
+  try {
+    const liste = await db.unsortiert(40);
+    for (const m of liste) {
+      if (kiLauf || laeuft) break;                       // der Mensch hat Vorrang
+      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(60000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich === 'geschaeftlich') gesch++; }
+      catch { break; }
+    }
+  } finally { sortiertGerade = false; }
+  if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch });
+  if (fertig >= 40) setTimeout(() => mistralSortiert().catch(() => {}), 5000);   // es ist noch mehr da
 }
 
 async function aktionAusfuehren(id, art, wert) {
@@ -172,7 +192,12 @@ function ipc() {
   ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
   ipcMain.handle('post:absender', async (_e, a = {}) => {
     if (a.art === 'liste') return db.absenderListe(a.regel || 'spam');
-    if (a.art === 'geschaeftlich') { const n = await db.nachricht(Number(a.id)); return n ? db.geschaeftlichUmschalten(n.von_adresse) : null; }
+    if (a.art === 'geschaeftlich' || a.art === 'privat') {
+      const n = await db.nachricht(Number(a.id)); if (!n) return null;
+      await db.bereichHand(n.id, a.art);
+      const r = await db.geschaeftlichSetzen(n.von_adresse, a.art === 'geschaeftlich');
+      return { ...(r || { regel: [] }), bereich: a.art };
+    }
     if (a.art === 'vergessen') { await db.absenderVergessen(a.adresse); return true; }
     throw new Error('Unbekannt.');
   });
