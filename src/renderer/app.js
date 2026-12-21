@@ -39,10 +39,10 @@ async function kontenLaden() {
       el('span', { class: 'zahl', text: k.ungelesen ? String(k.ungelesen) : '', 'aria-label': k.ungelesen ? k.ungelesen + ' ungelesen' : false }));
     const ordner = zustand.ordnerListe.filter(o => o.konto_id === k.id);
     const auf = zustand.offen.has(k.id);
-    const pfeil = ordner.length ? el('button', { type: 'button', class: 'o-pfeil' + (auf ? ' auf' : ''), title: auf ? 'Ordner einklappen' : 'Ordner zeigen', 'aria-expanded': String(auf),
+    const pfeil = ordner.length ? el('button', { type: 'button', class: 'o-pfeil' + (auf ? ' auf' : ''), title: auf ? 'Ordner einklappen' : 'Ordner und Labels zeigen', 'aria-label': (auf ? 'Ordner einklappen: ' : 'Ordner zeigen: ') + k.name, 'aria-expanded': String(auf),
       onclick: (e) => { e.stopPropagation(); auf ? zustand.offen.delete(k.id) : zustand.offen.add(k.id); kontenLaden(); } }, S('M9 6l6 6-6 6')) : null;
     if (pfeil) b.prepend(pfeil);
-    const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.gewaehlt = null; if (an) zustand.offen.add(k.id); kontenLaden(); listeLaden(); };
+    const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.gewaehlt = null; kontenLaden(); listeLaden(); };
     b.addEventListener('click', waehlen);
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehlen(); } });
     b.addEventListener('dblclick', (e) => { e.stopPropagation(); kontoDialog(k); });
@@ -64,12 +64,24 @@ async function kontenLaden() {
 }
 
 /* ---------- Liste ---------- */
+/* In „Gesendet“ und „Entwürfe“ zählt, an wen die Mail ging: erster Empfänger, Name vor Adresse, „+2“ für weitere */
+function empfaengerKurz(an) {
+  const teile = String(an || '').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s => s.trim()).filter(Boolean);
+  if (!teile.length) return '(kein Empfänger)';
+  const m = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(teile[0]);
+  const erster = m ? (m[1].trim() || m[2]) : teile[0];
+  return erster + (teile.length > 1 ? ` +${teile.length - 1}` : '');
+}
 async function listeLaden() {
   const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
   const ol = $('#mails'); ol.replaceChildren();
+  const ord = zustand.ordner && zustand.ordnerListe.find(o => o.konto_id === zustand.ordner.kontoId && o.pfad === zustand.ordner.pfad);
+  const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe'));
   for (const m of liste) {
     const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
-      el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null, document.createTextNode(m.von_name || m.von_adresse || 'Unbekannt')),
+      el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
+        gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
+        document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
       el('span', { class: 'zeit' }, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null),
       zeilenKnoepfe(m));
@@ -106,9 +118,10 @@ async function oeffnen(id) {
       el('div', { class: 'ma-wer' },
         el('div', { class: 'ma-name' }, el('b', { text: name }), n.von_name && n.von_adresse ? el('span', { text: n.von_adresse }) : null),
         el('div', { class: 'ma-an', text: 'An: ' + (n.an || '') + (n.cc ? ' · Kopie: ' + n.cc : '') })),
-      el('div', { class: 'ma-wann' },
-        el('span', { text: wann ? wann.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '' }),
-        el('span', { text: wann ? wann.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '' }),
+      el('div', { class: 'ma-wann', title: wann ? 'Eingegangen ' + wann.toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) + ' Uhr' : '' },
+        wann ? el('time', { class: 'ma-zeitstempel', datetime: wann.toISOString() },
+          el('span', { class: 'ma-tag', text: wann.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }),
+          el('span', { class: 'ma-uhr', text: wann.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' })) : null,
         konto ? el('span', { class: 'ma-konto', text: konto }) : null)),
     el('div', { class: 'ma-hinweise' },
       n.dringend ? el('div', { class: 'ma-hinweis rot' }, el('b', { text: 'Dringend' }), el('span', { text: 'Der Absender hat diese Mail als dringend markiert.' })) : null,

@@ -48,7 +48,7 @@ button, input, select { font: inherit; color: inherit; }
 .konto[aria-current="true"] { background: var(--lila-hauch); border-color: #4c3a7a; }
 .konto .punkt { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; background: currentColor; }
 .konto .n { font-weight: 600; }
-.konto .a { color: var(--leise); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.konto .a { display: block; color: var(--leise); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .konto .zahl { min-width: 18px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); border: 1px solid color-mix(in srgb, currentColor 45%, transparent); color: inherit; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .konto .zahl:empty { display: none; }
 .konto .bearb { grid-column: 3; opacity: 0; border: 0; background: none; color: var(--leise); cursor: pointer; padding: 0 4px; }
@@ -581,8 +581,10 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 
 /* Ordner unter jedem Konto */
 .konto { grid-template-columns: auto 12px 1fr auto; }
-.o-pfeil { width: 18px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--leise); display: grid; place-items: center; }
-.o-pfeil svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform .2s var(--kurve); }
+.o-pfeil { width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); cursor: pointer; color: inherit; display: grid; place-items: center; transition: background .15s, box-shadow .15s; }
+.o-pfeil:hover { background: color-mix(in srgb, currentColor 22%, transparent); box-shadow: 0 0 12px -3px currentColor; }
+.o-pfeil:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.o-pfeil svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; transition: transform .2s var(--kurve); }
 .o-pfeil.auf svg { transform: rotate(90deg); }
 .ordner-baum { display: grid; gap: 1px; margin: 0 0 6px 18px; padding-left: 8px; border-left: 1px solid color-mix(in srgb, var(--farbe) 40%, transparent); }
 .ordner-zeile { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 5px 8px 5px calc(8px + var(--ebene, 0) * 14px);
@@ -683,3 +685,9 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .ms-beton { fill: #5f5c63; stroke: #85828a; stroke-width: .6; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .ms-name { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(196,181,253,.62); }
 @media (max-width: 1180px) { .maschine { display: none; } }
+
+/* Zeitstempel in der Mailansicht, lila hervorgehoben */
+.ma-zeitstempel { display: grid; justify-items: end; gap: 1px; padding: 6px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(139,92,246,.20), rgba(109,40,217,.10)); border: 1px solid rgba(167,139,250,.38); box-shadow: 0 0 18px -10px #8b5cf6; }
+.ma-tag { color: #ddd6fe; font-size: 12.5px; font-weight: 500; }
+.ma-uhr { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(167,139,250,.55); }
+.an-mark { color: var(--leise); font-weight: 500; }

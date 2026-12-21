@@ -157,7 +157,7 @@ async function oeffnen({ ordner } = {}) {
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       const rows = await q(`
         with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id)
-        select n.id, n.von_name, n.von_adresse, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
+        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
