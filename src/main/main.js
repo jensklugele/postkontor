@@ -127,8 +127,10 @@ async function allesAbholen() {
 
 async function aktionAusfuehren(id, art, wert) {
   {
-    if (!['papierkorb', 'archiv', 'spam', 'markieren', 'gelesen'].includes(art)) throw new Error('Unbekannte Aktion.');
-    const fo = await db.fundorte(id);
+    if (!['papierkorb', 'archiv', 'spam', 'markieren', 'gelesen', 'verschieben'].includes(art)) throw new Error('Unbekannte Aktion.');
+    let fo = await db.fundorte(id);
+    /* Verschieben gilt für das gewählte Konto: wert = { kontoId, pfad } */
+    if (art === 'verschieben') { fo = fo.filter(f => f.konto_id === Number(wert && wert.kontoId)); wert = String(wert && wert.pfad || ''); if (!fo.length || !wert) throw new Error('Bitte einen Ordner wählen.'); }
     const liste = [];
     for (const f of fo) {
       const k = await db.kontoMitPasswort(f.konto_id);
@@ -139,7 +141,7 @@ async function aktionAusfuehren(id, art, wert) {
     let rest = null;
     if (art === 'markieren') await db.markieren(id, wert);
     else if (art === 'gelesen') await db.gelesen(id, !!wert);
-    else rest = await db.ablegen(id, art, erg.ok);
+    else rest = await db.ablegen(id, art === 'verschieben' ? null : art, erg.ok);
     let gemerkt = null;
     if (art === 'spam') { const n = await db.nachricht(id); if (n && n.von_adresse && await db.absenderMerken(n.von_adresse, 'spam')) gemerkt = n.von_adresse.toLowerCase(); }
     return { ok: true, rest, fehler: erg.fehler, gemerkt };
@@ -162,6 +164,7 @@ function ipc() {
   });
   ipcMain.handle('post:konto-loeschen', (_e, id) => db.kontoLoeschen(Number(id)));
   ipcMain.handle('post:liste', (_e, f) => db.liste(f || {}));
+  ipcMain.handle('post:ordnerliste', () => db.ordnerListe());
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));

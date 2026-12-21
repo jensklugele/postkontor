@@ -81,36 +81,79 @@ async function zerlegen(quelle, eintrag) {
   };
 }
 
-/* Holt Neues aus dem Posteingang eines Kontos. fortschritt({konto, geholt, gesamt}) wird laufend gemeldet. */
+/* Ordner eines Postfachs: Art bestimmen (Sonderkennung, sonst übliche Namen), unnötige Gmail-Sammelordner auslassen */
+const ART_USE = { '\\Inbox': 'eingang', '\\Sent': 'gesendet', '\\Drafts': 'entwuerfe', '\\Archive': 'archiv', '\\Junk': 'spam', '\\Trash': 'papierkorb',
+  '\\All': 'alle', '\\Flagged': 'markiert', '\\Important': 'wichtig' };
+const ART_NAME = [[/^inbox$/i, 'eingang'], [/^(gesendet|gesendete objekte|gesendete elemente|sent|sent items|sent messages)$/i, 'gesendet'],
+  [/^(entw(ü|ue)rfe|drafts)$/i, 'entwuerfe'], [/^(archiv|archive)$/i, 'archiv'], [/^(spam|junk|junk-e-mail)$/i, 'spam'],
+  [/^(papierkorb|trash|gelöschte objekte|deleted items|deleted messages)$/i, 'papierkorb']];
+const REIHE = ['eingang', 'entwuerfe', 'gesendet', 'archiv', 'spam', 'papierkorb'];
+const AUSLASSEN = new Set(['alle', 'markiert', 'wichtig']);
+
+function ordnerArt(o) {
+  if (String(o.path).toUpperCase() === 'INBOX') return 'eingang';
+  if (o.specialUse && ART_USE[o.specialUse]) return ART_USE[o.specialUse];
+  for (const [re, art] of ART_NAME) if (re.test(o.name || '') && !(o.parentPath || '').length) return art;
+  return 'eigen';
+}
+
+function ordnerAufbereiten(liste) {
+  const raus = [];
+  for (const o of liste) {
+    if (o.flags && (o.flags.has('\\Noselect') || o.flags.has('\\NonExistent'))) continue;
+    const art = ordnerArt(o);
+    if (AUSLASSEN.has(art)) continue;
+    const name = String(o.path).toUpperCase() === 'INBOX' ? 'Posteingang' : (o.name || o.path);
+    raus.push({ pfad: o.path, name, art, eltern: o.parentPath || '', ebene: String(o.path).split(o.delimiter || '/').length - 1 });
+  }
+  const rang = (o) => (REIHE.indexOf(o.art) >= 0 && !o.eltern ? REIHE.indexOf(o.art) : 50);
+  raus.sort((x, y) => rang(x) - rang(y) || String(x.pfad).localeCompare(String(y.pfad), 'de'));
+  return raus.map((o, i) => ({ ...o, reihenfolge: i }));
+}
+
+/* Einen Ordner abholen: Neues holen und abgleichen, was auf dem Server inzwischen fehlt (verschoben oder gelöscht) */
+async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
+  const lock = await c.getMailboxLock(ordner);
+  try {
+    const mb = c.mailbox; const uidv = Number(mb.uidValidity);
+    const vorhanden = mb.exists ? await c.search({ all: true }, { uid: true }) : [];
+    await db.fundorteAbgleichen(konto.id, ordner, uidv, vorhanden || []);
+    const hoechste = await db.hoechsteUid(konto.id, ordner, uidv);
+    let bereich, nachUid;
+    if (hoechste > 0) { bereich = `${hoechste + 1}:*`; nachUid = true; }
+    else { if (!mb.exists) bereich = null; else bereich = `${Math.max(1, mb.exists - MAX_ERST + 1)}:*`; nachUid = false; }
+    const liste = [];
+    if (bereich) for await (const e of c.fetch(bereich, { uid: true, envelope: true, flags: true, size: true, internalDate: true }, { uid: nachUid })) {
+      if (e.uid > hoechste) liste.push(e);
+    }
+    let n = 0;
+    for (const e of liste) {
+      const voll = await c.fetchOne(String(e.uid), { source: true }, { uid: true });
+      const m = await zerlegen(voll.source, e);
+      const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m);
+      if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
+      fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length });
+    }
+  } finally { lock.release(); }
+}
+
+/* Holt Neues aus allen Ordnern eines Kontos (Posteingang zuerst). fortschritt({konto, ordner, geholt, gesamt}) wird laufend gemeldet. */
 async function abholen(db, konto, passwort, fortschritt = () => {}) {
   const ergebnis = { konto: konto.name, neu: 0, doppelt: 0, fehler: null };
   const c = verbindung(konto, passwort);
   try {
     await c.connect();
-    const ordner = 'INBOX';
-    const lock = await c.getMailboxLock(ordner);
-    try {
-      const mb = c.mailbox; const uidv = Number(mb.uidValidity);
-      const hoechste = await db.hoechsteUid(konto.id, ordner, uidv);
-      let bereich, nachUid;
-      if (hoechste > 0) { bereich = `${hoechste + 1}:*`; nachUid = true; }
-      else { if (!mb.exists) bereich = null; else bereich = `${Math.max(1, mb.exists - MAX_ERST + 1)}:*`; nachUid = false; }
-      const liste = [];
-      if (bereich) for await (const e of c.fetch(bereich, { uid: true, envelope: true, flags: true, size: true, internalDate: true }, { uid: nachUid })) {
-        if (e.uid > hoechste) liste.push(e);
-      }
-      let n = 0;
-      for (const e of liste) {
-        const voll = await c.fetchOne(String(e.uid), { source: true }, { uid: true });
-        const m = await zerlegen(voll.source, e);
-        const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m);
-        if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
-        fortschritt({ konto: konto.name, geholt: ++n, gesamt: liste.length });
-      }
-    } finally { lock.release(); }
+    const ordner = ordnerAufbereiten(await c.list());
+    if (db.ordnerSpeichern) await db.ordnerSpeichern(konto.id, ordner);
+    const fehler = [];
+    for (const o of ordner) {
+      try { await ordnerAbholen(c, db, konto, o.pfad, fortschritt, ergebnis); }
+      catch (e) { if (o.art === 'eingang') throw e; fehler.push(o.name); }
+    }
+    if (fehler.length) ergebnis.hinweis = 'Nicht lesbar: ' + fehler.join(', ');
     await c.logout();
   } catch (e) { try { c.close(); } catch {} ergebnis.fehler = meldung(e); }
   return ergebnis;
 }
 
-module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen, verbindung };
+module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen, verbindung, ordnerAufbereiten };

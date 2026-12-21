@@ -30,7 +30,11 @@ async function ausfuehren(verbindung, fundorte, art, wert) {
       await c.connect();
       const gmail = /gmail|googlemail/i.test(f.konto.imap_host || '');
       let ziel = null;
-      if (ZIELE[art]) {
+      if (art === 'verschieben') {
+        const liste = await c.list();
+        if (!liste.some(o => o.path === wert)) throw new Error(`Den Ordner „${wert}“ gibt es im Postfach ${f.konto.name} nicht.`);
+        ziel = wert;
+      } else if (ZIELE[art]) {
         const liste = await c.list();
         ziel = zielOrdner(liste, art, gmail);
         if (!ziel && ZIELE[art].anlegen) { await c.mailboxCreate(ZIELE[art].anlegen).catch(() => {}); ziel = ZIELE[art].anlegen; }
@@ -43,9 +47,15 @@ async function ausfuehren(verbindung, fundorte, art, wert) {
         if (art === 'markieren') await (wert ? c.messageFlagsAdd(uid, ['\\Flagged'], { uid: true }) : c.messageFlagsRemove(uid, ['\\Flagged'], { uid: true }));
         else if (art === 'gelesen') await (wert ? c.messageFlagsAdd(uid, ['\\Seen'], { uid: true }) : c.messageFlagsRemove(uid, ['\\Seen'], { uid: true }));
         else if (ziel === f.ordner) { /* liegt schon dort */ }
-        else { const r = await c.messageMove(uid, ziel, { uid: true }); if (r === false) throw new Error('Der Server hat das Verschieben abgelehnt.'); }
+        else {
+          const r = await c.messageMove(uid, ziel, { uid: true });
+          if (r === false) throw new Error('Der Server hat das Verschieben abgelehnt.');
+          /* Neue UID im Zielordner merken (UIDPLUS), damit die Mail dort sofort auftaucht, ohne neu abzuholen */
+          const neu = r && r.uidMap && r.uidMap.get(Number(f.uid));
+          if (neu) { const st = await c.status(ziel, { uidValidity: true }).catch(() => null); if (st && st.uidValidity) f._neu = { ordner: ziel, uidvalidity: Number(st.uidValidity), uid: Number(neu) }; }
+        }
       } finally { lock.release(); }
-      ergebnis.ok.push({ konto_id: f.konto.id, ordner: f.ordner, uidvalidity: f.uidvalidity, uid: f.uid, ziel });
+      ergebnis.ok.push({ konto_id: f.konto.id, ordner: f.ordner, uidvalidity: f.uidvalidity, uid: f.uid, ziel, neu: f._neu || null });
     } catch (e) {
       ergebnis.fehler.push(`${f.konto.name}: ${String(e.responseText || e.message || e).slice(0, 160)}`);
     } finally { await c.logout().catch(() => c.close()); }

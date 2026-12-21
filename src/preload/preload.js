@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('post', {
   kontoSpeichern: (k) => ipcRenderer.invoke('post:konto-speichern', k),
   kontoLoeschen: (id) => ipcRenderer.invoke('post:konto-loeschen', id),
   liste: (f) => ipcRenderer.invoke('post:liste', f),
+  ordnerliste: () => ipcRenderer.invoke('post:ordnerliste'),
   nachricht: (id) => ipcRenderer.invoke('post:nachricht', id),
   lesebestaetigung: (id, senden) => ipcRenderer.invoke('post:lesebestaetigung', id, !!senden),
   wetter: () => ipcRenderer.invoke('post:wetter'),

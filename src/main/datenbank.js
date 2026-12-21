@@ -49,6 +49,12 @@ alter table nachrichten add column if not exists dringend boolean not null defau
 alter table nachrichten add column if not exists lesebestaetigung_an text;
 alter table nachrichten add column if not exists lesebestaetigung text;
 alter table nachrichten add column if not exists ablage text;
+create table if not exists ordner (
+  konto_id int not null references konten(id) on delete cascade,
+  pfad text not null, name text not null, art text not null, eltern text not null default '', ebene int not null default 0, reihenfolge int not null default 0,
+  primary key (konto_id, pfad)
+);
+create index if not exists fundorte_ordner on fundorte (ordner);
 create table if not exists absender (
   adresse text primary key,
   regel text not null check (regel in ('spam')),
@@ -80,7 +86,7 @@ async function oeffnen({ ordner } = {}) {
       return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.signatur, k.absendername,
                   (k.passwort is not null) as hat_passwort,
                   (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id
-                     where f.konto_id = k.id and not n.gelesen and n.ablage is null) as ungelesen
+                     where f.konto_id = k.id and f.ordner = 'INBOX' and not n.gelesen) as ungelesen
                 from konten k order by k.reihenfolge, k.id`);
     },
     async kontoMitPasswort(id) { return (await q('select * from konten where id = $1', [id]))[0] || null; },
@@ -128,10 +134,17 @@ async function oeffnen({ ordner } = {}) {
     },
 
     /* ---------- Anzeigen ---------- */
-    async liste({ bereich = 'alle', kontoId = null, suche = '' } = {}) {
+    async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null } = {}) {
       const w = [], p = [];
-      if (kontoId) { p.push(kontoId); w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length})`); }
-      else if (bereich === 'geschaeftlich' || bereich === 'privat') { p.push(bereich); w.push(`k.bereich = $${p.length}`); }
+      const allesDurchsuchen = !ordner && suche && suche.trim();
+      if (ordner && ordner.kontoId && ordner.pfad) {
+        p.push(Number(ordner.kontoId)); p.push(String(ordner.pfad));
+        w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length - 1} and f2.ordner = $${p.length})`);
+      } else {
+        if (kontoId) { p.push(kontoId); w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length}${allesDurchsuchen ? '' : " and f2.ordner = 'INBOX'"})`); }
+        else if (!allesDurchsuchen) w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
+        if (!kontoId && (bereich === 'geschaeftlich' || bereich === 'privat')) { p.push(bereich); w.push(`k.bereich = $${p.length}`); }
+      }
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       const rows = await q(`
         with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id)
@@ -140,7 +153,7 @@ async function oeffnen({ ordner } = {}) {
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
         from nachrichten n join erst e on e.nachricht_id = n.id join konten k on k.id = e.konto_id
-        where n.ablage is null ${w.length ? 'and ' + w.join(' and ') : ''}
+        ${w.length ? 'where ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
       return rows;
     },
@@ -156,12 +169,38 @@ async function oeffnen({ ordner } = {}) {
     },
     /* Nach Papierkorb/Archiv/Spam: die Mail verschwindet aus dem Posteingang. Ist sie noch woanders im Posteingang, bleibt sie sichtbar. */
     async ablegen(id, wohin, erledigt) {
-      for (const f of erledigt) await q('delete from fundorte where nachricht_id=$1 and konto_id=$2 and ordner=$3 and uidvalidity=$4 and uid=$5', [id, f.konto_id, f.ordner, f.uidvalidity, f.uid]);
+      for (const f of erledigt) {
+        await q('delete from fundorte where nachricht_id=$1 and konto_id=$2 and ordner=$3 and uidvalidity=$4 and uid=$5', [id, f.konto_id, f.ordner, f.uidvalidity, f.uid]);
+        /* Zielordner bekannt (wird abgeholt) und neue UID vom Server: dort gleich eintragen */
+        if (f.neu && (await q('select 1 from ordner where konto_id=$1 and pfad=$2', [f.konto_id, f.neu.ordner])).length)
+          await q('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5) on conflict do nothing', [id, f.konto_id, f.neu.ordner, f.neu.uidvalidity, f.neu.uid]);
+      }
       const rest = await q('select count(*)::int as n from fundorte where nachricht_id = $1', [id]);
       if (!rest[0].n) await q('update nachrichten set ablage = $2 where id = $1', [id, wohin]);
       return rest[0].n;
     },
     /* Gemerkte Absender: wer einmal als Spam markiert wurde, landet künftig von selbst im Spam-Ordner */
+    /* Ordnerliste eines Kontos merken; verschwundene Ordner samt ihren Fundorten entfernen */
+    async ordnerSpeichern(kontoId, liste) {
+      return db.transaction(async (tx) => {
+        const pfade = liste.map(o => o.pfad);
+        await tx.query('delete from fundorte where konto_id = $1 and not (ordner = any($2::text[]))', [kontoId, pfade]);
+        await tx.query('delete from ordner where konto_id = $1 and not (pfad = any($2::text[]))', [kontoId, pfade]);
+        for (const o of liste) await tx.query(`insert into ordner (konto_id, pfad, name, art, eltern, ebene, reihenfolge) values ($1,$2,$3,$4,$5,$6,$7)
+          on conflict (konto_id, pfad) do update set name = excluded.name, art = excluded.art, eltern = excluded.eltern, ebene = excluded.ebene, reihenfolge = excluded.reihenfolge`,
+          [kontoId, o.pfad, o.name, o.art, o.eltern || '', o.ebene || 0, o.reihenfolge || 0]);
+      });
+    },
+    async ordnerListe() {
+      return q(`select o.konto_id, o.pfad, o.name, o.art, o.eltern, o.ebene,
+                  (select count(*)::int from fundorte f join nachrichten n on n.id = f.nachricht_id where f.konto_id = o.konto_id and f.ordner = o.pfad and not n.gelesen) as ungelesen,
+                  (select count(*)::int from fundorte f where f.konto_id = o.konto_id and f.ordner = o.pfad) as anzahl
+                from ordner o order by o.konto_id, o.reihenfolge`);
+    },
+    /* Was auf dem Server nicht mehr im Ordner liegt (verschoben, gelöscht, neue UIDVALIDITY), verschwindet auch hier */
+    async fundorteAbgleichen(kontoId, ordner, uidvalidity, uids) {
+      await q('delete from fundorte where konto_id = $1 and ordner = $2 and (uidvalidity <> $3 or not (uid = any($4::bigint[])))', [kontoId, ordner, uidvalidity, uids.map(Number)]);
+    },
     async absenderMerken(adresse, regel) {
       const a = String(adresse || '').trim().toLowerCase(); if (!a.includes('@')) return false;
       await q('insert into absender (adresse, regel) values ($1, $2) on conflict (adresse) do update set regel = excluded.regel, seit = now()', [a, regel]);
@@ -172,15 +211,15 @@ async function oeffnen({ ordner } = {}) {
     /* Mails im Posteingang, deren Absender als Spam gemerkt ist */
     async spamImPosteingang() {
       return (await q(`select n.id from nachrichten n join absender a on a.adresse = lower(n.von_adresse) and a.regel = 'spam'
-                       where n.ablage is null and exists (select 1 from fundorte f where f.nachricht_id = n.id)`)).map(r => r.id);
+                       where exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')`)).map(r => r.id);
     },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },
     async zahlen() {
       const r = await q(`select (select count(*)::int from nachrichten) as mails,
-                                (select count(*)::int from nachrichten where not gelesen and ablage is null) as ungelesen,
-                                (select count(*)::int from fundorte) - (select count(*)::int from nachrichten) as doppelt`);
+                                (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id where f.ordner = 'INBOX' and not n.gelesen) as ungelesen,
+                                (select count(*)::int from fundorte where ordner = 'INBOX') - (select count(distinct nachricht_id)::int from fundorte where ordner = 'INBOX') as doppelt`);
       return r[0];
     }
   };

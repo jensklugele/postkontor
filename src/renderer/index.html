@@ -59,7 +59,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 0.10 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 0.12 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -95,6 +95,14 @@
     <label class="tr-zwei" hidden>Passwort wiederholen<input name="pw2" type="password" autocomplete="off"></label>
     <p class="meldung" id="tr-meldung" role="status"></p>
     <div class="knoepfe"><span></span><button type="button" class="knopf leise" id="tr-ab">Abbrechen</button><button type="submit" class="knopf haupt" id="tr-ok">Öffnen</button></div>
+  </form>
+</dialog>
+<dialog id="ordner-dialog" aria-labelledby="od-titel">
+  <form method="dialog">
+    <button type="button" class="dlg-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
+    <h2 id="od-titel">Verschieben nach …</h2>
+    <div class="od-liste" id="od-liste"></div>
+    <div class="knoepfe"><span></span><button type="submit" class="knopf leise">Abbrechen</button></div>
   </form>
 </dialog>
 <dialog id="absender-dialog" aria-labelledby="ab-titel">

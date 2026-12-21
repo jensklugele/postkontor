@@ -4,7 +4,7 @@ const api = window.post || window.vorfuehrung();
 
 const FARBEN = ['#8b5cf6', '#f2c94c', '#34d399', '#60a5fa', '#f472b6', '#fb923c', '#f87171', '#a3e635'];
 const $ = (s) => document.querySelector(s);
-const zustand = { bereich: 'alle', kontoId: null, suche: '', gewaehlt: null, konten: [], vorlagen: {} };
+const zustand = { bereich: 'alle', kontoId: null, suche: '', gewaehlt: null, konten: [], vorlagen: {}, ordner: null, ordnerListe: [], offen: new Set() };
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -29,6 +29,7 @@ function zeit(d) {
 /* ---------- Konten ---------- */
 async function kontenLaden() {
   zustand.konten = await api.konten();
+  zustand.ordnerListe = await api.ordnerliste().catch(() => []);
   const nav = $('#konten'); nav.replaceChildren();
   const sichtbar = zustand.konten.filter(k => zustand.bereich === 'alle' || k.bereich === zustand.bereich);
   for (const k of sichtbar) {
@@ -36,18 +37,35 @@ async function kontenLaden() {
       el('span', { class: 'punkt', 'aria-hidden': 'true' }),
       el('span', { style: 'color:var(--text);min-width:0' }, el('span', { class: 'n', text: k.name }), el('br'), el('span', { class: 'a', text: k.adresse })),
       el('span', { class: 'zahl', text: k.ungelesen ? String(k.ungelesen) : '', 'aria-label': k.ungelesen ? k.ungelesen + ' ungelesen' : false }));
-    const waehlen = () => { zustand.kontoId = zustand.kontoId === k.id ? null : k.id; zustand.gewaehlt = null; kontenLaden(); listeLaden(); };
+    const ordner = zustand.ordnerListe.filter(o => o.konto_id === k.id);
+    const auf = zustand.offen.has(k.id);
+    const pfeil = ordner.length ? el('button', { type: 'button', class: 'o-pfeil' + (auf ? ' auf' : ''), title: auf ? 'Ordner einklappen' : 'Ordner zeigen', 'aria-expanded': String(auf),
+      onclick: (e) => { e.stopPropagation(); auf ? zustand.offen.delete(k.id) : zustand.offen.add(k.id); kontenLaden(); } }, S('M9 6l6 6-6 6')) : null;
+    if (pfeil) b.prepend(pfeil);
+    const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.gewaehlt = null; if (an) zustand.offen.add(k.id); kontenLaden(); listeLaden(); };
     b.addEventListener('click', waehlen);
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehlen(); } });
     b.addEventListener('dblclick', (e) => { e.stopPropagation(); kontoDialog(k); });
+    if (zustand.ordner) b.setAttribute('aria-current', 'false');
     nav.append(b);
+    if (auf && ordner.length) {
+      const ul = el('div', { class: 'ordner-baum', role: 'group', 'aria-label': 'Ordner von ' + k.name, style: `--farbe:${k.farbe}` });
+      for (const o of ordner) {
+        const aktiv = zustand.ordner && zustand.ordner.kontoId === k.id && zustand.ordner.pfad === o.pfad;
+        const zeile = el('button', { type: 'button', class: 'ordner-zeile' + (aktiv ? ' aktiv' : ''), style: `--ebene:${o.ebene}`, title: o.pfad, 'aria-current': aktiv ? 'true' : 'false',
+          onclick: () => { zustand.ordner = { kontoId: k.id, pfad: o.pfad, name: o.name }; zustand.kontoId = null; zustand.gewaehlt = null; $('#lesen').replaceChildren(); kontenLaden(); listeLaden(); } },
+          S(ORDNER_BILD[o.art] || ORDNER_BILD.eigen), el('span', { class: 'o-name', text: o.name }), el('span', { class: 'o-zahl', text: o.ungelesen ? String(o.ungelesen) : '' }));
+        ul.append(zeile);
+      }
+      nav.append(ul);
+    }
   }
   if (!zustand.konten.length) nav.append(el('p', { class: 'klein', style: 'padding:8px', text: 'Noch kein Konto. Lege unten dein erstes Postfach an.' }));
 }
 
 /* ---------- Liste ---------- */
 async function listeLaden() {
-  const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche });
+  const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
   const ol = $('#mails'); ol.replaceChildren();
   for (const m of liste) {
     const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
@@ -61,7 +79,9 @@ async function listeLaden() {
   }
   if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : 'Keine Mails. Auf „Abholen“ klicken.' }));
   const z = await api.zahlen();
-  $('#stand').textContent = `${liste.length} Mails · ${z.ungelesen} ungelesen` + (z.doppelt > 0 ? ` · ${z.doppelt} doppelte ausgeblendet` : '');
+  $('#stand').textContent = zustand.ordner ? `${zustand.ordner.name} · ${liste.length} Mails`
+    : zustand.suche ? `${liste.length} Treffer in allen Ordnern`
+    : `Posteingang · ${liste.length} Mails · ${z.ungelesen} ungelesen` + (z.doppelt > 0 ? ` · ${z.doppelt} doppelte ausgeblendet` : '');
 }
 
 /* ---------- Lesen ---------- */
@@ -151,6 +171,37 @@ async function loeschen(id, zeile) {
   await kontenLaden(); await listeLaden();
 }
 
+/* Zeichen für die Ordner */
+const ORDNER_BILD = {
+  eingang: 'M3 13h5l2 3h4l2-3h5|M5 5h14l2 8v6H3v-6z',
+  gesendet: 'M21 3 3 10l7 3 3 7z|M10 13l11-10',
+  entwuerfe: 'M4 20h4L19 9l-4-4L4 16z|M13 7l4 4',
+  archiv: 'M3 4h18v4H3z|M5 8v12h14V8|M10 12h4',
+  spam: 'M12 3 3 20h18z|M12 10v4|M12 17v.01',
+  papierkorb: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14',
+  eigen: 'M3 6h6l2 2h10v11H3z'
+};
+
+/* Verschieben in einen Ordner: Auswahl aus den Ordnern des Kontos, mit Häuschen und Abbrechen */
+function verschiebenWaehlen(n) {
+  const w = (n.wege || [])[0]; if (!w) return;
+  const d = $('#ordner-dialog'), ul = $('#od-liste');
+  const ordner = zustand.ordnerListe.filter(o => o.konto_id === w.konto_id);
+  ul.replaceChildren(...ordner.map(o => el('button', { type: 'button', class: 'ordner-zeile', style: `--ebene:${o.ebene}`, onclick: async () => {
+    d.close();
+    const zeile = document.querySelector('#mails .mail[aria-selected="true"]');
+    try {
+      const auftrag = api.aktion(n.id, 'verschieben', { kontoId: w.konto_id, pfad: o.pfad });
+      await Promise.all([insNichts(zeile), auftrag]);
+      zustand.gewaehlt = null; $('#lesen').replaceChildren(); meldung(`In „${o.name}“ verschoben.`);
+    } catch (e) { meldung(sauberFehler(e), 'schlecht'); }
+    await kontenLaden(); await listeLaden();
+  } }, S(ORDNER_BILD[o.art] || ORDNER_BILD.eigen), el('span', { text: o.name }))));
+  if (!ordner.length) ul.append(el('p', { class: 'tr-text', text: 'Noch keine Ordner bekannt. Bitte einmal abholen.' }));
+  $('#od-titel').textContent = `Verschieben nach … (${w.konto})`;
+  d.showModal();
+}
+
 /* Kleine Knöpfe in jeder Zeile der Liste: Aktionen und Papierkorb, daneben der Punkt für ungelesen */
 function zeilenKnoepfe(m) {
   const halt = (fn) => async (e) => { e.stopPropagation(); e.preventDefault(); await fn(); };
@@ -167,6 +218,7 @@ const S = (d) => { const s = document.createElementNS('http://www.w3.org/2000/sv
 const SYMBOL = {
   aktionen: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
   antworten: 'M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 6 6v4',
+  verschieben: 'M3 7h6l2 2h10v10H3z|M12 14h6|M15 11l3 3-3 3',
   alle: 'M9 14 4 9l5-5|M20 20v-4a7 7 0 0 0-7-7H4|M13 14l-5-5 5-5',
   weiter: 'M15 14l5-5-5-5|M4 20v-4a7 7 0 0 1 7-7h9',
   markieren: 'M5 21V4|M5 4h11l-2 4 2 4H5',
@@ -208,6 +260,7 @@ function schiebetuer(n) {
     feld('ungelesen', 'Ungelesen', 'silber', async () => {
       try { await api.aktion(n.id, 'gelesen', false); } catch { await api.ungelesen(n.id); }
       zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); meldung('Als ungelesen markiert.'); }),
+    feld('verschieben', 'Verschieben', 'lila', () => verschiebenWaehlen(n)),
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
     feld('drucken', 'Drucken', 'silber', () => window.print()),
@@ -412,7 +465,7 @@ api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : '
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 
 /* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */
-function amStart() { return zustand.bereich === 'alle' && !zustand.kontoId && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }
+function amStart() { return zustand.bereich === 'alle' && !zustand.kontoId && !zustand.ordner && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }
 function hausStand() { $('#haus').hidden = amStart(); }
 async function nachHause() {
   const sw = $('#schreiben');
@@ -423,7 +476,7 @@ async function nachHause() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   $('#lk-menue').hidden = true; $('#lokal').setAttribute('aria-expanded', 'false');
   ki.abbrechen();
-  zustand.bereich = 'alle'; zustand.kontoId = null; zustand.suche = ''; zustand.gewaehlt = null;
+  zustand.bereich = 'alle'; zustand.kontoId = null; zustand.ordner = null; zustand.suche = ''; zustand.gewaehlt = null;
   $('#suche').value = '';
   document.querySelectorAll('.bereiche button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.bereich === 'alle')));
   $('#lesen').replaceChildren();

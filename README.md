@@ -116,6 +116,12 @@ Ein Klick auf „Für Kontor“, und Mistral zieht auf dem eigenen Rechner Kunde
 
 Mails mit Bannern und Gestaltung erscheinen so, wie der Absender sie gemeint hat, aber in einem abgeschotteten Rahmen: keine Skripte, keine Formulare, keine versteckten Rahmen. Bilder aus dem Internet werden erst nach Klick auf „Bilder anzeigen“ geladen, damit der Absender nicht erfährt, wann die Mail geöffnet wurde. Links öffnen im Browser.
 
+### Ordner wie in Thunderbird
+
+<p align="center"><img src="bilder/ordner.png" alt="Links unter dem Konto die Ordner: Posteingang, Entwürfe, Gesendete Objekte, Archiv mit 2025, Spam, Papierkorb, Wohnungskauf" width="90%"></p>
+
+Unter jedem Konto stehen seine Ordner, genau wie auf dem Mailserver: Posteingang, Entwürfe, Gesendet, Archiv mit Jahresordnern, Spam, Papierkorb und alle eigenen Ordner. Postkontor holt alle ab und gleicht ab, was im Webmail oder am Handy verschoben oder gelöscht wurde. Über „Verschieben“ in den Aktionen landet eine Mail in jedem Ordner, auf dem Server und sofort in Postkontor. Die Suche ohne gewählten Ordner sucht in allen Ordnern.
+
 ### Dringend und Lesebestätigung
 
 <p align="center"><img src="bilder/dringend-lesebestaetigung.png" alt="Dringende Mail mit rotem Hinweis und Bitte um Lesebestätigung" width="90%"></p>
@@ -223,18 +229,20 @@ Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
 - [x] Spam-Absender merken: einmal als Spam markiert, landen ihre Mails künftig von selbst im Spam-Ordner
 - [x] Lokale KI (Mistral): Zusammenfassung, Antwortvorschlag, Aufträge für Kontor
 - [x] Tresor, Sichtschutz, Sperrbildschirm
-- [ ] Alle Ordner: Gesendet, Entwürfe, Archiv, Spam, Papierkorb und eigene Ordner anzeigen und abholen
+- [x] Alle Ordner: Gesendet, Entwürfe, Archiv, Spam, Papierkorb und eigene Ordner anzeigen, abholen und dorthin verschieben
 - [ ] Entwürfe automatisch zwischenspeichern
 - [ ] Anhänge: öffnen und speichern beim Lesen, anhängen und scannen beim Schreiben
 - [ ] Adressbuch: Kontakte automatisch sammeln, Vorschläge beim Tippen im An-Feld
 - [ ] Lernender Spamfilter auf dem eigenen Rechner, „Kein Spam“ zum Zurückholen
 - [ ] Filterregeln: Absender oder Betreff → Ordner, Farbe, Fähnchen
-- [ ] Volltextsuche über alle Mails und Ordner
+- [x] Suche über alle Ordner (Absender und Betreff); Volltext folgt
 - [ ] Unterhaltungen: Antworten zu einem Faden zusammenfassen
 - [ ] Schreiben mit Schriftformen, Farben und Textbausteinen
 - [ ] Benachrichtigung bei neuer Post (Windows-Meldung, Zahl in der Taskleiste)
 - [ ] Übernahme aus Thunderbird: Mails und Adressbuch
 - [ ] Termine aus Mails (Mistral schlägt vor, ohne Doppelte)
+- [ ] Menü mit den drei Strichen wie in Thunderbird: Datei, Bearbeiten, Ansicht (Schriftgröße, Dichte), Werkzeuge, Konteneinstellungen, Hilfe, Beenden
+- [ ] Setup zum Installieren
 
 ## Was Postkontor können soll
 
