@@ -49,6 +49,11 @@ alter table nachrichten add column if not exists dringend boolean not null defau
 alter table nachrichten add column if not exists lesebestaetigung_an text;
 alter table nachrichten add column if not exists lesebestaetigung text;
 alter table nachrichten add column if not exists ablage text;
+create table if not exists absender (
+  adresse text primary key,
+  regel text not null check (regel in ('spam')),
+  seit timestamptz not null default now()
+);
 `;
 
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
@@ -155,6 +160,19 @@ async function oeffnen({ ordner } = {}) {
       const rest = await q('select count(*)::int as n from fundorte where nachricht_id = $1', [id]);
       if (!rest[0].n) await q('update nachrichten set ablage = $2 where id = $1', [id, wohin]);
       return rest[0].n;
+    },
+    /* Gemerkte Absender: wer einmal als Spam markiert wurde, landet künftig von selbst im Spam-Ordner */
+    async absenderMerken(adresse, regel) {
+      const a = String(adresse || '').trim().toLowerCase(); if (!a.includes('@')) return false;
+      await q('insert into absender (adresse, regel) values ($1, $2) on conflict (adresse) do update set regel = excluded.regel, seit = now()', [a, regel]);
+      return true;
+    },
+    async absenderVergessen(adresse) { await q('delete from absender where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
+    async absenderListe() { return q('select adresse, regel, seit from absender order by seit desc'); },
+    /* Mails im Posteingang, deren Absender als Spam gemerkt ist */
+    async spamImPosteingang() {
+      return (await q(`select n.id from nachrichten n join absender a on a.adresse = lower(n.von_adresse) and a.regel = 'spam'
+                       where n.ablage is null and exists (select 1 from fundorte f where f.nachricht_id = n.id)`)).map(r => r.id);
     },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },

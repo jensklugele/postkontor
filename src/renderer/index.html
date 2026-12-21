@@ -52,6 +52,7 @@
         <button role="menuitem" id="lk-aendern" type="button">Speicherort ändern …</button>
         <button role="menuitem" id="lk-kontor" type="button">Verbindung zu Kontor …</button>
         <button role="menuitem" id="lk-tresor" type="button">Tresor-Passwort ändern …</button>
+        <button role="menuitem" id="lk-absender" type="button">Gemerkte Spam-Absender …</button>
       </div>
       <button class="lokal" id="lokal" type="button" title="" aria-haspopup="menu" aria-expanded="false" aria-controls="lk-menue">
         <span class="lk-punkt" aria-hidden="true"></span>
@@ -94,6 +95,15 @@
     <label class="tr-zwei" hidden>Passwort wiederholen<input name="pw2" type="password" autocomplete="off"></label>
     <p class="meldung" id="tr-meldung" role="status"></p>
     <div class="knoepfe"><span></span><button type="button" class="knopf leise" id="tr-ab">Abbrechen</button><button type="submit" class="knopf haupt" id="tr-ok">Öffnen</button></div>
+  </form>
+</dialog>
+<dialog id="absender-dialog" aria-labelledby="ab-titel">
+  <form method="dialog">
+    <button type="button" class="dlg-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
+    <h2 id="ab-titel">Gemerkte Spam-Absender</h2>
+    <p class="tr-text" style="text-align:left">Mails von diesen Absendern legt Postkontor beim Abholen selbst in den Spam-Ordner. Mit „Vergessen“ kommen sie wieder normal an.</p>
+    <ul class="ab-liste" id="ab-liste"></ul>
+    <div class="knoepfe"><span></span><button type="submit" class="knopf haupt">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="konto-dialog" aria-labelledby="kd-titel">

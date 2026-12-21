@@ -176,6 +176,31 @@ Oben im Banner steht der Zustand des ganzen Programms: **Online** (lila, rot bei
 
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
+## Fahrplan: alles, was ein Mailprogramm wie Thunderbird kann
+
+Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
+
+- [x] Mehrere Postfächer (IONOS, Gmail), Farben je Konto, keine Doppelten
+- [x] Lesen mit sicherer HTML-Anzeige, fremde Bilder erst auf Klick
+- [x] Antworten, Allen antworten, Weiterleiten, Senden mit Kopie in „Gesendet“, Signatur je Konto
+- [x] Dringend und Lesebestätigung (senden und empfangen)
+- [x] Löschen, Archivieren, Spam, Markieren, Ungelesen, Drucken, auch auf dem Server
+- [x] Spam-Absender merken: einmal als Spam markiert, landen ihre Mails künftig von selbst im Spam-Ordner
+- [x] Lokale KI (Mistral): Zusammenfassung, Antwortvorschlag, Aufträge für Kontor
+- [x] Tresor, Sichtschutz, Sperrbildschirm
+- [ ] Alle Ordner: Gesendet, Entwürfe, Archiv, Spam, Papierkorb und eigene Ordner anzeigen und abholen
+- [ ] Entwürfe automatisch zwischenspeichern
+- [ ] Anhänge: öffnen und speichern beim Lesen, anhängen und scannen beim Schreiben
+- [ ] Adressbuch: Kontakte automatisch sammeln, Vorschläge beim Tippen im An-Feld
+- [ ] Lernender Spamfilter auf dem eigenen Rechner, „Kein Spam“ zum Zurückholen
+- [ ] Filterregeln: Absender oder Betreff → Ordner, Farbe, Fähnchen
+- [ ] Volltextsuche über alle Mails und Ordner
+- [ ] Unterhaltungen: Antworten zu einem Faden zusammenfassen
+- [ ] Schreiben mit Schriftformen, Farben und Textbausteinen
+- [ ] Benachrichtigung bei neuer Post (Windows-Meldung, Zahl in der Taskleiste)
+- [ ] Übernahme aus Thunderbird: Mails und Adressbuch
+- [ ] Termine aus Mails (Mistral schlägt vor, ohne Doppelte)
+
 ## Was Postkontor können soll
 
 | | |

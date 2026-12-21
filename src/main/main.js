@@ -116,9 +116,34 @@ async function allesAbholen() {
       melden('post:fortschritt', { konto: k.name, farbe: k.farbe, geholt: 0, gesamt: 0 });
       ergebnisse.push(await POST.abholen(db, voll, pw, (f) => melden('post:fortschritt', { ...f, farbe: k.farbe })));
     }
+    /* Gemerkte Spam-Absender: ihre neuen Mails wandern von selbst in den Spam-Ordner (auch auf dem Server) */
+    let aussortiert = 0;
+    for (const id of await db.spamImPosteingang()) { try { await aktionAusfuehren(id, 'spam'); aussortiert++; } catch {} }
+    if (aussortiert) melden('post:aussortiert', { anzahl: aussortiert });
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);
   return { ergebnisse };
+}
+
+async function aktionAusfuehren(id, art, wert) {
+  {
+    if (!['papierkorb', 'archiv', 'spam', 'markieren', 'gelesen'].includes(art)) throw new Error('Unbekannte Aktion.');
+    const fo = await db.fundorte(id);
+    const liste = [];
+    for (const f of fo) {
+      const k = await db.kontoMitPasswort(f.konto_id);
+      if (k && k.passwort) liste.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) });
+    }
+    const erg = liste.length ? await AKTIONEN.ausfuehren(POST.verbindung, liste, art, wert) : { ok: [], fehler: ['Für dieses Konto ist kein Passwort hinterlegt.'] };
+    if (!erg.ok.length) throw new Error(erg.fehler.join(' · ') || 'Aktion nicht möglich.');
+    let rest = null;
+    if (art === 'markieren') await db.markieren(id, wert);
+    else if (art === 'gelesen') await db.gelesen(id, !!wert);
+    else rest = await db.ablegen(id, art, erg.ok);
+    let gemerkt = null;
+    if (art === 'spam') { const n = await db.nachricht(id); if (n && n.von_adresse && await db.absenderMerken(n.von_adresse, 'spam')) gemerkt = n.von_adresse.toLowerCase(); }
+    return { ok: true, rest, fehler: erg.fehler, gemerkt };
+  }
 }
 
 function ipc() {
@@ -141,22 +166,11 @@ function ipc() {
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
-  ipcMain.handle('post:aktion', async (_e, id, art, wert) => {
-    id = Number(id);
-    if (!['papierkorb', 'archiv', 'spam', 'markieren', 'gelesen'].includes(art)) throw new Error('Unbekannte Aktion.');
-    const fo = await db.fundorte(id);
-    const liste = [];
-    for (const f of fo) {
-      const k = await db.kontoMitPasswort(f.konto_id);
-      if (k && k.passwort) liste.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) });
-    }
-    const erg = liste.length ? await AKTIONEN.ausfuehren(POST.verbindung, liste, art, wert) : { ok: [], fehler: ['Für dieses Konto ist kein Passwort hinterlegt.'] };
-    if (!erg.ok.length) throw new Error(erg.fehler.join(' · ') || 'Aktion nicht möglich.');
-    let rest = null;
-    if (art === 'markieren') await db.markieren(id, wert);
-    else if (art === 'gelesen') await db.gelesen(id, !!wert);
-    else rest = await db.ablegen(id, art, erg.ok);
-    return { ok: true, rest, fehler: erg.fehler };
+  ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
+  ipcMain.handle('post:absender', async (_e, a = {}) => {
+    if (a.art === 'liste') return db.absenderListe();
+    if (a.art === 'vergessen') { await db.absenderVergessen(a.adresse); return true; }
+    throw new Error('Unbekannt.');
   });
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());

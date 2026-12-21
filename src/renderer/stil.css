@@ -570,3 +570,11 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 .mail .fahne { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; overflow: visible; filter: drop-shadow(0 0 5px rgba(250,204,21,.75)); }
 .fh-stange { stroke: #fde68a; stroke-width: 2; stroke-linecap: round; fill: none; }
 .fh-tuch { fill: #facc15; }
+
+/* Gemerkte Spam-Absender */
+.ab-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.ab-liste li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); font-size: 13.5px; }
+.ab-liste li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-liste li small { color: var(--leise); }
+.ab-liste li.leer { display: block; color: var(--leise); }
+#absender-dialog form { position: relative; }

@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('post', {
   tresor: (a) => ipcRenderer.invoke('post:tresor', a),
   beimTakt: auf('post:takt'),
   fremdbilder: (id) => ipcRenderer.invoke('post:fremdbilder', id),
+  absender: (a) => ipcRenderer.invoke('post:absender', a),
+  beimAussortieren: auf('post:aussortiert'),
   aktion: (id, art, wert) => ipcRenderer.invoke('post:aktion', id, art, wert),
   ungelesen: (id) => ipcRenderer.invoke('post:ungelesen', id),
   zahlen: () => ipcRenderer.invoke('post:zahlen'),

@@ -209,7 +209,7 @@ function schiebetuer(n) {
       try { await api.aktion(n.id, 'gelesen', false); } catch { await api.ungelesen(n.id); }
       zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); meldung('Als ungelesen markiert.'); }),
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
-    feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben.')),
+    feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
     feld('drucken', 'Drucken', 'silber', () => window.print()),
     feld('loeschen', 'Löschen', 'rot', () => loeschen(n.id, document.querySelector(`#mails .mail[aria-selected="true"]`))));
   tuer.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tuer.classList.contains('offen')) { e.stopPropagation(); zu(); griff.focus(); } });
@@ -399,6 +399,16 @@ window.tresorOeffnen = (opt = {}) => new Promise(async (fertig) => {
   };
   d.showModal(); (modus === 'aendern' ? f.alt : f.pw).focus();
 });
+/* Gemerkte Spam-Absender ansehen und wieder vergessen */
+async function absenderZeigen() {
+  const ul = $('#ab-liste'); const liste = await api.absender({ art: 'liste' });
+  ul.replaceChildren(...(liste.length ? liste.map(a => el('li', {}, el('span', { text: a.adresse }),
+    el('small', { text: 'seit ' + new Date(a.seit).toLocaleDateString('de-DE') }),
+    el('button', { type: 'button', class: 'knopf leise klein', text: 'Vergessen', onclick: async () => { await api.absender({ art: 'vergessen', adresse: a.adresse }); absenderZeigen(); } })))
+    : [el('li', { class: 'leer', text: 'Noch keine. Wenn du eine Mail als Spam markierst, merkt sich Postkontor den Absender.' })]));
+}
+$('#lk-absender').addEventListener('click', async () => { $('#lk-menue').hidden = true; await absenderZeigen(); $('#absender-dialog').showModal(); });
+api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 
 /* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */
