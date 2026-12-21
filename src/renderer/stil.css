@@ -840,3 +840,37 @@ dialog.schreiben[open] { display: flex; height: min(94vh, 980px); max-height: 94
 .banner-haus svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
 .banner-haus:hover { background: rgba(139,92,246,.28); }
 .banner-haus:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: 2px; }
+
+/* Mistral-Farbe: warmes Orange. Lesekante an der Mail, die Mistral gerade liest */
+:root { --mistral: #ff8a3d; }
+.mail.mistral-liest { position: relative; box-shadow: inset 3px 0 0 var(--mistral), 0 0 0 1px color-mix(in srgb, var(--mistral) 55%, transparent); }
+.mail.mistral-liest::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mistral) 22%, transparent), transparent); background-size: 40% 100%; background-repeat: no-repeat;
+  animation: mistral-lesen 1.6s ease-in-out infinite; }
+@keyframes mistral-lesen { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.mail.mistral-fund { box-shadow: inset 3px 0 0 var(--mistral); }
+.mail.mistral-fund .zeile-knoepfe::before { content: "M"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; margin-right: 4px;
+  background: var(--mistral); color: #1b0d03; font-size: 10px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .mail.mistral-liest::after { animation: none; } }
+
+/* Aktionen-Banner: fährt oben im Lesebereich aus der Leiste heraus, bleibt beim Lesen oben stehen */
+.tuer-schiene.als-banner { position: sticky !important; top: 0; left: auto; right: auto; z-index: 30; width: auto !important; max-width: none !important;
+  display: flex; flex-wrap: nowrap !important; justify-content: space-between; gap: 2px; margin: 0 0 14px !important; padding: 12px 14px 8px !important;
+  border-radius: 0 0 16px 16px; border: 1px solid var(--linie); border-top: 0; background: color-mix(in srgb, var(--flaeche) 88%, transparent);
+  backdrop-filter: blur(16px); box-shadow: 0 14px 30px -18px rgba(0,0,0,.9);
+  transform: translateY(-100%); opacity: 0; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+.tuer-schiene.als-banner.da { transform: none; opacity: 1; }
+.tuer-schiene.als-banner .tuer-feld { flex: 1 1 0; min-width: 0; }
+.tuer-schiene.als-banner .tuer-feld > span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tuer-schiene.als-banner .tuer-feld svg { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .tuer-schiene.als-banner { transition: none; } }
+/* Die Mail in Bereitschaft: in der Liste hebt sie sich hervor, im Lesebereich bekommt sie einen ruhigen Rahmen */
+#mails .mail.bereit { box-shadow: 0 0 0 2px var(--farbe, var(--lila)), 0 0 22px -4px var(--farbe, var(--lila)); transform: translateX(4px); transition: transform .25s, box-shadow .25s; }
+body.aktionen-offen .mail-ansicht { border-radius: 14px; outline: 1px solid color-mix(in srgb, var(--lila) 45%, transparent); outline-offset: 6px; transition: outline-color .25s; }
+.tuer-schiene.als-banner { overflow: visible; }
+.tuer-schiene.als-banner .tuer-feld { opacity: 1; transform: none; transition-delay: 0s; }
+
+.ki-status.aufraeumen { border-color: color-mix(in srgb, var(--mistral) 50%, transparent); }
+.ki-status.aufraeumen .ks-punkt { background: color-mix(in srgb, var(--mistral) 55%, #555); box-shadow: none; }
+.ki-status.aufraeumen.arbeitet .ks-punkt { background: var(--mistral); box-shadow: 0 0 8px var(--mistral); animation: ki-puls 1s ease-in-out infinite; }
+.ki-status.aufraeumen.arbeitet { color: #fff; background: color-mix(in srgb, var(--mistral) 16%, transparent); }

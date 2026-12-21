@@ -147,7 +147,6 @@ async function allesAbholen() {
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);
   protokoll(ergebnisse);
-  setTimeout(() => mistralSortiert().catch(() => {}), 1500);
   return { ergebnisse };
 }
 
@@ -156,28 +155,33 @@ async function allesAbholen() {
    wenn wirklich Mails warten, liest höchstens 15 am Stück, legt sich dann schlafen (Grafikkarte frei, Rechner kühlt ab)
    und schaut nach drei Minuten Ruhe wieder nach. */
 let sortiertGerade = false;
+/* Aufräumen nur von Hand: Jens schaltet Mistral über den Knopf unten ein. Ist alles einsortiert, geht Mistral von selbst schlafen. */
+let aufraeumenAn = false;
+async function aufraeumenStand() { melden('post:mistral-aufraeumen', { an: aufraeumenAn, offen: db ? (await db.unsortiert(500)).length : 0 }); }
 async function mistralSortiert() {
-  if (sortiertGerade || !db || umzug) return;
+  if (!aufraeumenAn || sortiertGerade || !db || umzug) return;
   const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) { protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama läuft nicht' : 'Modell mistral-nemo fehlt'}`); return; }
-  sortiertGerade = true; let gesch = 0, fertig = 0;
+  sortiertGerade = true; let gesch = 0, fertig = 0; const gefunden = [];
   try {
     const liste = await db.unsortiert(15);
-    if (!liste.length) return;                          // nichts Neues: Mistral bleibt schlafen
+    if (!liste.length) { aufraeumenAn = false; await KI.schlafen('mistral'); return; }   // alles erledigt: Mistral geht schlafen
     protokollZeile(`Mistral sortiert: ${liste.length} Mails warten`);
     if (liste.length) melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: liste.length });
     for (const m of liste) {
-      if (kiLauf) break;                                 // der Mensch hat Vorrang
-      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(90000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') gesch++; }
+      if (kiLauf || !aufraeumenAn) break;                // der Mensch hat Vorrang, oder Jens hat angehalten
+      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length, aktuell: m.id });
+      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(90000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') { gesch++; gefunden.push(m.id); } }
       catch (e) { protokollZeile('Mistral-Fehler: ' + (e && e.message || e)); break; }
       melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length });
     }
   } finally {
     sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false });
     if (fertig) protokollZeile(`Mistral fertig: ${fertig} gelesen, ${gesch} ins Geschäftliche, legt sich schlafen`);
-    if (fertig && !kiLauf) await KI.schlafen('mistral');
+    if (!kiLauf && !aufraeumenAn) await KI.schlafen('mistral');   // Grafikkarte frei
+    aufraeumenStand().catch(() => {});
   }
-  if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch });
-  if (fertig >= 15) setTimeout(() => mistralSortiert().catch(() => {}), 3 * 60000);   // es ist noch mehr da: nach drei Minuten Ruhe weiter
+  if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch, gefunden });
+  if (aufraeumenAn) setTimeout(() => mistralSortiert().catch(() => {}), 8000);   // kurz durchatmen, dann die nächsten
 }
 
 async function aktionAusfuehren(id, art, wert) {
@@ -204,6 +208,12 @@ async function aktionAusfuehren(id, art, wert) {
 }
 
 function ipc() {
+  ipcMain.handle('post:mistral-aufraeumen', async (_e, an) => {
+    if (an === undefined) return { an: aufraeumenAn, offen: (await db.unsortiert(500)).length };
+    aufraeumenAn = !!an; protokollZeile(aufraeumenAn ? 'Mistral aufräumen: von Hand gestartet' : 'Mistral aufräumen: von Hand angehalten');
+    if (aufraeumenAn) mistralSortiert().catch(() => {}); else if (!sortiertGerade) await KI.schlafen('mistral');
+    await aufraeumenStand(); return { an: aufraeumenAn };
+  });
   /* Doppelte Mails: zählen, und nur auf Jens' Klick in den Papierkorb legen (30 Tage zurückholbar) */
   ipcMain.handle('post:doppelte', async (_e, art) => {
     const ids = await db.doppelte();
@@ -494,6 +504,5 @@ app.whenReady().then(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
   planen();
-  setTimeout(() => mistralSortiert().catch(() => {}), 30000);   // Mistral räumt auch direkt nach dem Start auf
 });
-app.on('window-all-closed', async () => { try { if (db) await db.schliessen(); } catch {} app.quit(); });
+app.on('window-all-closed', async () => { aufraeumenAn = false; try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });

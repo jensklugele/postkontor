@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('post', {
   beimStart: auf('post:abholen-start'),
   beimFortschritt: auf('post:fortschritt'),
   beimEnde: auf('post:abholen-ende'),
+  mistralAufraeumen: (an) => ipcRenderer.invoke('post:mistral-aufraeumen', an),
+  beimAufraeumen: auf('post:mistral-aufraeumen'),
   doppelte: (art) => ipcRenderer.invoke('post:doppelte', art),
   beimOrdnerNeu: auf('post:ordner-neu'),
   senden: (e) => ipcRenderer.invoke('post:senden', e),

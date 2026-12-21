@@ -78,7 +78,7 @@ async function listeLaden() {
   const ord = zustand.ordner && zustand.ordnerListe.find(o => o.konto_id === zustand.ordner.kontoId && o.pfad === zustand.ordner.pfad);
   const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe'));
   for (const m of liste) {
-    const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
+    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
@@ -264,11 +264,27 @@ function schiebetuer(n) {
   const tuer = el('div', { class: 'tuer' });
   const schiene = el('div', { class: 'tuer-schiene', role: 'group', 'aria-label': 'Aktionen für diese Mail', id: 'tuer-' + n.id });
   const griff = el('button', { type: 'button', class: 'tuer-griff', 'aria-expanded': 'false', 'aria-controls': 'tuer-' + n.id, title: 'Weitere Aktionen' }, S(SYMBOL.aktionen), el('span', { text: 'Aktionen' }));
-  const zu = () => { tuer.classList.remove('offen'); griff.setAttribute('aria-expanded', 'false'); };
-  griff.onclick = () => { const auf = !tuer.classList.contains('offen'); tuer.classList.toggle('offen', auf); griff.setAttribute('aria-expanded', String(auf)); if (auf) { schieneSetzen(); setTimeout(() => schiene.querySelector('button')?.focus(), 250); } };
-  const schieneSetzen = () => { const r = griff.getBoundingClientRect(); schiene.style.top = Math.round(r.bottom + 10) + 'px'; };
-  window.addEventListener('resize', () => tuer.classList.contains('offen') && schieneSetzen());
-  griff.closest('main')?.addEventListener('scroll', () => tuer.classList.contains('offen') && zu(), { passive: true });
+  /* Aktionen als Banner: fährt oben im Lesebereich heraus, die Mail rückt darunter. Die geöffnete Mail zeigt sich „in Bereitschaft“. */
+  const bereitschaft = (an) => {
+    document.body.classList.toggle('aktionen-offen', an);
+    document.querySelectorAll('#mails .mail.bereit').forEach(x => x.classList.remove('bereit'));
+    if (an) document.querySelector('#mails .mail[aria-selected="true"]')?.classList.add('bereit');
+  };
+  const zu = () => {
+    tuer.classList.remove('offen'); griff.setAttribute('aria-expanded', 'false');
+    if (schiene.classList.contains('als-banner')) { schiene.classList.remove('als-banner', 'da'); tuer.append(schiene); }
+    bereitschaft(false);
+  };
+  griff.onclick = () => {
+    const auf = !tuer.classList.contains('offen'); if (!auf) return zu();
+    tuer.classList.add('offen'); griff.setAttribute('aria-expanded', 'true');
+    const lesen = griff.closest('main') || $('#lesen');
+    schiene.classList.add('als-banner'); lesen.prepend(schiene); lesen.scrollTop = 0;
+    requestAnimationFrame(() => schiene.classList.add('da'));
+    bereitschaft(true);
+    setTimeout(() => schiene.querySelector('button')?.focus({ preventScroll: true }), 300);
+  };
+  schiene.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); zu(); griff.focus(); } });
   const nachAblage = async (art, text) => {
     try { const r = await api.aktion(n.id, art); meldung(text + (r.fehler && r.fehler.length ? ' (teilweise: ' + r.fehler.join(', ') + ')' : ''));
       if (!r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); } await kontenLaden(); await listeLaden(); }
@@ -500,6 +516,13 @@ async function absenderZeigen() {
     : [el('li', { class: 'leer', text: 'Noch keine. Wenn du eine Mail als Spam markierst, merkt sich Postkontor den Absender.' })]));
 }
 $('#lk-absender').addEventListener('click', async () => { $('#lk-menue').hidden = true; await absenderZeigen(); $('#absender-dialog').showModal(); });
+/* Mistral sichtbar machen: orange Lesekante an der Mail, die sie gerade liest, und ein Zeichen an allem, was sie umgelegt hat */
+const mistralGefunden = new Set();
+if (api.beimSortierStand) api.beimSortierStand((s) => {
+  document.querySelectorAll('.mail.mistral-liest').forEach(x => x.classList.remove('mistral-liest'));
+  if (s && s.laeuft && s.aktuell) document.querySelector(`.mail[data-id="${s.aktuell}"]`)?.classList.add('mistral-liest');
+});
+if (api.beimSortieren) api.beimSortieren((d) => { (d.gefunden || []).forEach(id => mistralGefunden.add(id)); });
 if (api.beimSortieren) api.beimSortieren((d) => { meldung(d.geschaeftlich ? `Mistral hat ${d.gelesen} Mails angeschaut und ${d.geschaeftlich} davon ins Geschäftliche gelegt.` : `Mistral hat ${d.gelesen} Mails angeschaut, alle bleiben privat.`); listeLaden(); kontenLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
