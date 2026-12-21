@@ -57,9 +57,18 @@ Noch nicht dabei und als Nächstes geplant: ein Setup zum Installieren, der Scan
 
 ## Was das im Alltag bedeutet
 
-> Drei Postfächer, ein Programm. Postkontor führt meine geschäftliche Post, die Rechnungspost und mein privates Gmail in einer Ansicht zusammen, jedes in seiner Farbe, ohne doppelte Mails. Was über die Weiterleitung im falschen Postfach landet, erkennt Postkontor und legt es dorthin, wo es hingehört. Mistral liest im Hintergrund mit und trennt Geschäftliches, Rechnungen und Privates. Meine Ordner und Gmail-Labels sind alle da und gefüllt, mit einem Klick auf einen Blick.
->
-> Das Sortieren von Hand, das Suchen und das Hin- und Herschieben, das jeden Tag Zeit gefressen hat, fällt weg. Es läuft einfach von selbst, und ich habe die Zeit wieder für die eigentliche Arbeit. Aufgeräumt und überschaubar. Ehrlich gesagt kannte ich so etwas in dieser Form bisher nicht: lokal auf dem eigenen Rechner, ohne Cloud, und genau auf einen Handwerksbetrieb zugeschnitten. Vielleicht gibt es das irgendwo schon, mir ist es jedenfalls noch nicht begegnet.
+Wer einen kleinen Betrieb führt, kennt das Problem: Die Post kommt aus mehreren Richtungen. Aufträge von Hausverwaltungen, Rechnungen, Mängelmeldungen, dazu die private Post, und durch Weiterleitungen landet vieles im falschen Postfach. Am Ende sortiert man jeden Tag von Hand, sucht, verschiebt und verliert dabei Zeit, die eigentlich für die Arbeit gedacht war.
+
+Postkontor nimmt genau das ab:
+
+- **Ein Programm statt drei Postfächern.** Geschäftliche Post, Rechnungspost und privates Gmail erscheinen in einer gemeinsamen Ansicht, jedes Postfach in seiner eigenen Farbe. Kommt dieselbe Mail auf zwei Wegen an, wird sie nur einmal gezeigt.
+- **Weiterleitungen landen am richtigen Platz.** Eine geschäftliche Mail, die über eine Weiterleitung im privaten Postfach ankommt, erkennt Postkontor und ordnet sie dem Geschäftlichen zu.
+- **Mistral sortiert im Hintergrund.** Die lokale KI liest neue Mails mit und trennt Geschäftliches, Rechnungen und Privates. Wer selbst einordnet, hat immer das letzte Wort, und Postkontor merkt sich die Entscheidung für künftige Mails.
+- **Ordner und Labels sind sofort da.** Alle Ordner und Gmail-Labels erscheinen gefüllt in Postkontor und lassen sich mit einem Klick öffnen.
+
+Das Ergebnis: Das tägliche Sortieren von Hand entfällt. Das Postfach bleibt aufgeräumt und überschaubar, und die gewonnene Zeit steht wieder für die eigentliche Arbeit zur Verfügung.
+
+> „Ich kannte so etwas in dieser Form bisher nicht: lokal auf dem eigenen Rechner, ohne Cloud und genau auf einen Handwerksbetrieb zugeschnitten. Vielleicht gibt es das irgendwo schon, mir ist es jedenfalls noch nicht begegnet.“
 >
 > <sub>Jens Kutzscher, Hausmeisterservice Kutzscher, Leipzig</sub>
 
