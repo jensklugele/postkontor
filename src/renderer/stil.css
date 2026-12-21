@@ -340,10 +340,19 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes laserkante { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 240% 50%; } }
 .mail .von { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); }
 .mail .zeit { color: var(--leise); font-size: 12.5px; }
-.mail .betreff { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); }
+.mail .betreff { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); }
 .mail.neu .von, .mail.neu .betreff { color: var(--text); font-weight: 650; }
 .mail.neu .zeit { color: var(--lila-hell); font-weight: 600; }
-.mail.neu::after { content: ""; position: absolute; right: 12px; bottom: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--lila); box-shadow: 0 0 8px var(--lila); }
+.zeile-knoepfe { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; }
+.zeile-knoepfe .punkt { width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: transparent; }
+.mail.neu .zeile-knoepfe .punkt { background: var(--lila); box-shadow: 0 0 8px var(--lila); }
+.zk { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 7px; cursor: pointer; border: 1px solid transparent; background: transparent; opacity: .55; transition: opacity .15s, background .15s, border-color .15s, box-shadow .15s; }
+.zk svg { width: 15px; height: 15px; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.zk-aktionen svg { stroke: #c4b5fd; } .zk-loeschen svg { stroke: #f87171; }
+.mail:hover .zk, .mail[aria-selected="true"] .zk, .zk:focus-visible { opacity: 1; }
+.zk-aktionen:hover { background: rgba(167,139,250,.15); border-color: rgba(167,139,250,.5); box-shadow: 0 0 10px -3px #a78bfa; }
+.zk-loeschen:hover { background: rgba(248,113,113,.14); border-color: rgba(248,113,113,.55); box-shadow: 0 0 10px -3px #f87171; }
+.mail.geht { opacity: .35; transform: translateX(30px); transition: opacity .3s, transform .3s var(--kurve); pointer-events: none; }
 .mail .clip { color: var(--gold); margin-left: 6px; }
 .mails .nix { color: var(--leise); padding: 40px 16px; text-align: center; }
 

@@ -106,6 +106,10 @@ In den Zeichen der KI-Helfer rieselt ein kleiner Matrix-Regen in ihren Farben. A
 
 Damit die Mail nicht voller Symbole ist, gibt es einen einzigen Knopf **Aktionen**. Ein Klick, und seitlich fährt eine Schiene heraus: An alle antworten, Weiterleiten, Markieren (Fähnchen), Ungelesen, Archivieren, Spam, Drucken, Löschen. Archivieren, Spam, Löschen und Markieren gelten **auch auf dem Mailserver**, Handy und Webmail zeigen also dasselbe. „Löschen“ legt die Mail in den Papierkorb des Postfachs, von dort lässt sie sich zurückholen. Die Entf-Taste löscht die geöffnete Mail.
 
+In jeder Zeile der Mailliste sitzen außerdem zwei kleine Knöpfe neben dem lila Punkt für „ungelesen“: der rote **Papierkorb** zum schnellen Löschen, ohne die Mail zu öffnen, und das Zeichen für **Aktionen**, das die Mail öffnet und die Schiene gleich ausfährt.
+
+<p align="center"><img src="bilder/liste-schnell-loeschen.png" alt="Mailliste mit Papierkorb und Aktionen-Zeichen in jeder Zeile" width="60%"></p>
+
 <p align="center"><img src="bilder/aktionen-schiebetuer.png" alt="Postkontor mit geöffneter Mail und ausgefahrener Aktionen-Schiene" width="90%"></p>
 
 ## Der KI-Helfer im Überblick

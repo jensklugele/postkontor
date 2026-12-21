@@ -53,7 +53,8 @@ async function listeLaden() {
     const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null, document.createTextNode(m.von_name || m.von_adresse || 'Unbekannt')),
       el('span', { class: 'zeit' }, m.markiert ? el('span', { class: 'fahne', title: 'Markiert', 'aria-label': 'Markiert', text: '⚑ ' }) : null, document.createTextNode(zeit(m.datum))),
-      el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null));
+      el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null),
+      zeilenKnoepfe(m));
     li.addEventListener('click', () => oeffnen(m.id));
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') oeffnen(m.id); });
     ol.append(li);
@@ -87,6 +88,22 @@ async function oeffnen(id) {
     inhaltAnzeigen(n)].filter(Boolean));
   await kontenLaden(); await listeLaden();
 }
+/* Kleine Knöpfe in jeder Zeile der Liste: Aktionen und Papierkorb, daneben der Punkt für ungelesen */
+function zeilenKnoepfe(m) {
+  const halt = (fn) => async (e) => { e.stopPropagation(); e.preventDefault(); await fn(); };
+  const aktionen = el('button', { type: 'button', class: 'zk zk-aktionen', title: 'Aktionen', 'aria-label': 'Aktionen für diese Mail',
+    onclick: halt(async () => { await oeffnen(m.id); $('#lesen .tuer-griff')?.click(); }) }, S(SYMBOL.aktionen));
+  const weg = el('button', { type: 'button', class: 'zk zk-loeschen', title: 'In den Papierkorb', 'aria-label': 'Mail löschen',
+    onclick: halt(async () => {
+      const li = weg.closest('.mail'); li.classList.add('geht');
+      try { const r = await api.aktion(m.id, 'papierkorb'); if (zustand.gewaehlt === m.id && !r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
+        meldung('In den Papierkorb gelegt. Im Webmail kannst du sie zurückholen.'); }
+      catch (e) { li.classList.remove('geht'); meldung(sauberFehler(e), 'schlecht'); return; }
+      await kontenLaden(); await listeLaden();
+    }) }, S(SYMBOL.loeschen));
+  return el('span', { class: 'zeile-knoepfe' }, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
+}
+
 /* ---------- Schiebetür „Aktionen“: ein Knopf, die Felder fahren seitlich heraus ---------- */
 const S = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
   for (const p of d.split('|')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', p); s.append(e); } return s; };
