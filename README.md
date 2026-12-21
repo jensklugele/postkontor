@@ -17,6 +17,39 @@ Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows
 <p align="center"><img src="bilder/aktionen-mit-mistral.png" alt="Postkontor heute: geöffnete Mail mit Aktionen-Schiene, Mistral und Für Kontor" width="100%"></p>
 <p align="center"><sub>So sieht Postkontor heute aus. Alle Namen und Inhalte sind erfunden.</sub></p>
 
+## Die ersten Fortschritte
+
+Postkontor ist an einem einzigen langen Entwicklungstag vom ersten Abholen bis zum täglichen Werkzeug gewachsen, im Gespräch zwischen Hausmeister und KI. Die Bilderreihe zeigt, wie es Schritt für Schritt entstanden ist.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="bilder/schritt1-posteingang.png" alt="1 · Die ersten Mails"><br><b>1 · Die ersten Mails</b><br><sub>Postfächer anlegen, abholen, lokal speichern. Jedes Konto mit eigener Farbe, keine doppelten Mails.</sub></td>
+<td width="50%" valign="top"><img src="bilder/html-sicher.png" alt="2 · Sicher lesen"><br><b>2 · Sicher lesen</b><br><sub>HTML-Mails im abgeschotteten Fenster, Spionbilder erst auf Klick.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/fuer-kontor.png" alt="3 · Mistral arbeitet für Kontor"><br><b>3 · Mistral arbeitet für Kontor</b><br><sub>Aus einer Auftragsmail werden Kunde, Objekt, Auftrag und Frist, bereit für das Rechnungsprogramm.</sub></td>
+<td width="50%" valign="top"><img src="bilder/aktionen-nah.png" alt="4 · Die Schiebetür"><br><b>4 · Die Schiebetür</b><br><sub>Ein Knopf, und alle Aktionen fahren heraus: Mistral, Für Kontor, Antworten, Archiv, Spam, Löschen.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/loeschen-singularitaet.png" alt="5 · Löschen als Singularität"><br><b>5 · Löschen als Singularität</b><br><sub>Die Mail zieht sich auf einen leuchtenden Punkt zusammen und ist weg.</sub></td>
+<td width="50%" valign="top"><img src="bilder/sperrbildschirm.png" alt="6 · Tresor und Sperre"><br><b>6 · Tresor und Sperre</b><br><sub>Wenn niemand hinschaut, verschwimmt alles; nach fünf Minuten der Matrix-Bildschirm.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/zeitleiste-jet.png" alt="7 · Zeitleiste und Düsenjet"><br><b>7 · Zeitleiste und Düsenjet</b><br><sub>Die Trennlinie zählt in RGB bis zum Abholen, dann fliegt der Jet.</sub></td>
+<td width="50%" valign="top"><img src="bilder/banner-zustand.png" alt="8 · Alles auf einen Blick"><br><b>8 · Alles auf einen Blick</b><br><sub>Uhr, Wetter, Online, Mistral bereit. Ruhig wie bei Apple.</sub></td>
+</tr>
+</table>
+
+<sub>Alle Namen und Inhalte auf den Bildern sind erfunden.</sub>
+
+## Postkontor × Kontor: aus der Mail direkt ins Rechnungsprogramm
+
+Im Hausmeisteralltag kommt fast jeder Auftrag per Mail. Früher hieß das: Mail lesen, Kunde suchen, Adresse abtippen, Objekt notieren, später daraus eine Rechnung machen. Postkontor nimmt diese Arbeit ab:
+
+**Mail kommt an** → **Mistral liest mit**, auf dem eigenen Rechner → **Kundendaten und Auftrag stehen bereit** (Kunde, Ansprechpartner, Anschrift, Telefon, E-Mail, Objekt, Auftrag, Frist) → **kurzer Blick, Tresor-Code** → **ab als Arbeitsnotiz an Kontor**, verschlüsselt über den eigenen Server in Deutschland → **in Kontor wird daraus der Rechnungsentwurf**.
+
+Kein Abtippen, kein Zettel, nichts geht verloren: Ist die Verbindung einmal weg, wartet die Notiz und wird von selbst nachgereicht. Als Nächstes gleicht Postkontor die Kunden mit der Kundendatenbank von Kontor ab, erkennt bekannte Kunden an der Kundennummer und schlägt neue Kunden zum Anlegen vor.
+
 ## Warum noch ein Mailprogramm?
 
 In einem kleinen Handwerksbetrieb kommt alles per Mail: Aufträge von Hausverwaltungen, Mängelmeldungen
