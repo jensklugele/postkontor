@@ -227,7 +227,7 @@ function kiIpc() {
   ipcMain.handle('post:ki-auftrag', async (_e, { k, id }) => {
     const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
     if (!n.text && n.html) n.text = String(n.html).replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ');
-    return KI.auftrag(k === 'qwen' ? 'qwen' : 'mistral', n);
+    return KI.auftrag('mistral', n);
   });
   ipcMain.handle('post:an-kontor', async (_e, { id, angaben }) => {
     const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');

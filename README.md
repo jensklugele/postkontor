@@ -54,11 +54,11 @@ Postkontor liest nur und ändert nichts im Postfach.
 
 </td></tr></table>
 
-### KI-Helfer: Mistral, Qwen und Claude
+### KI-Helfer: Mistral und Claude
 
 <p align="center"><img src="bilder/ki-helfer.png" alt="Antwortvorschlag von Mistral direkt unter der Mail, frei änderbar" width="100%"></p>
 
-Unter jeder Mail stehen drei Knöpfe. **Mistral** und **Qwen** laufen komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Sie lesen die Mail, sagen in einem Satz, worum es geht, und schreiben einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. **Claude** (Anthropic) ist als stärkerer Helfer dabei, aber nur auf ausdrücklichen Klick und nur geschwärzt: Namen, Adressen, Telefonnummern, Mailadressen und IBAN werden vorher durch Platzhalter ersetzt und erst auf dem Rechner wieder eingesetzt. Unten links sieht man jederzeit, welche Helfer bereitstehen.
+Unter jeder Mail stehen die Knöpfe der Helfer. **Mistral** läuft komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Mistral liest die Mail, sagt in einem Satz, worum es geht, und schreibt einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. **Claude** (Anthropic) ist als stärkerer Helfer dabei, aber nur auf ausdrücklichen Klick und nur geschwärzt: Namen, Adressen, Telefonnummern, Mailadressen und IBAN werden vorher durch Platzhalter ersetzt und erst auf dem Rechner wieder eingesetzt. Unten links sieht man jederzeit, welche Helfer bereitstehen.
 
 ### Antworten und Senden
 
@@ -67,13 +67,13 @@ Unter jeder Mail stehen drei Knöpfe. **Mistral** und **Qwen** laufen komplett a
 <td width="35%" valign="top"><img src="bilder/singularitaet.png" alt="Singularität: das Postkontor-Zeichen schrumpft beim Senden zu einem leuchtenden Punkt"><br><sub>Beim Senden schrumpft das Postkontor-Zeichen zu einem leuchtenden Punkt.</sub></td>
 </tr></table>
 
-Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral, Qwen oder Claude. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
+Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral oder Claude. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
 
 ### Für Kontor: Auftrag aus der Mail
 
 <p align="center"><img src="bilder/fuer-kontor.png" alt="Auftrag und Kundendaten aus einer Mail, bereit als Arbeitsnotiz für Kontor" width="80%"></p>
 
-Ein Klick auf „Für Kontor“, und Mistral oder Qwen ziehen auf dem eigenen Rechner Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail. Alles lässt sich prüfen und ändern, dann geht es als Arbeitsnotiz an das Rechnungsprogramm [Kontor](https://github.com/jensklugele/kontor-frei). Wie die Brücke funktioniert: [`docs/KONTOR-BRUECKE.md`](docs/KONTOR-BRUECKE.md).
+Ein Klick auf „Für Kontor“, und Mistral zieht auf dem eigenen Rechner Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail. Alles lässt sich prüfen und ändern, dann geht es als Arbeitsnotiz an das Rechnungsprogramm [Kontor](https://github.com/jensklugele/kontor-frei). Wie die Brücke funktioniert: [`docs/KONTOR-BRUECKE.md`](docs/KONTOR-BRUECKE.md).
 
 ### Schöne und sichere Anzeige
 

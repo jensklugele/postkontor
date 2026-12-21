@@ -4,7 +4,6 @@
 window.KiMatrix = (function () {
   const FARBEN = {
     mistral: ['#ffd800', '#ffaf00', '#ff8205', '#fa500f', '#e10500'],
-    qwen: ['#ddd6fe', '#a99cff', '#7c6cff', '#615ced'],
     claude: ['#f6d5c4', '#eaa183', '#d97757', '#c2613f'],
     kontor: ['#fff1b8', '#f2c94c', '#e0b030', '#c9971b']
   };

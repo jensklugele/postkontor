@@ -10,7 +10,7 @@ const lesen = (req) => new Promise(r => { let d = ''; req.on('data', c => d += c
 const MAIL = { von_name: 'Frau Berger', von_adresse: 'berger@hv-nord.example', an: 'info@muster.example', betreff: 'Zählerstände Ahornweg 7',
   datum: new Date('2026-12-21T10:00:00Z'), text: 'Hallo Jens,\nbitte die Zählerstände für Ahornweg 7, 04318 Leipzig bis Freitag melden. Rückfragen: 0341 1234567.\nViele Grüße\nB. Berger' };
 
-test('Mistral/Qwen lokal: Status, Laden mit Fortschritt, Vorschlag gestreamt und sauber zerlegt', async () => {
+test('Mistral lokal: Status, Laden mit Fortschritt, Vorschlag gestreamt und sauber zerlegt', async () => {
   let gesendet = null;
   const s = await server(async (req, res) => {
     if (req.url === '/api/tags') return res.end(JSON.stringify({ models: [{ name: 'mistral-nemo:latest' }] }));
@@ -26,8 +26,8 @@ test('Mistral/Qwen lokal: Status, Laden mit Fortschritt, Vorschlag gestreamt und
   process.env.POSTKONTOR_KI_URL = `http://127.0.0.1:${s.address().port}`;
   try {
     const st = await KI.status();
-    assert.deepEqual(st, { laeuft: true, modelle: { mistral: true, qwen: false } });
-    const stufen = []; await KI.laden('qwen', (f) => stufen.push(f.prozent));
+    assert.deepEqual(st, { laeuft: true, modelle: { mistral: true } });
+    const stufen = []; await KI.laden('mistral', (f) => stufen.push(f.prozent));
     assert.deepEqual(stufen, [50, null]);
     const teile = [];
     const r = await KI.vorschlag('mistral', MAIL, 'Ich bin Hausmeister.', (t) => teile.push(t));

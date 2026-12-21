@@ -1,6 +1,6 @@
 {
   "name": "postkontor",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Postkontor – Mailprogramm im Kontor-Stil. Mehrere Postfächer, Daten bleiben auf dem eigenen Rechner.",
   "main": "src/main/main.js",
   "author": "Jens Kutzscher · JK Soft",
@@ -34,6 +34,6 @@
     "@electric-sql/pglite": "^0.6.3",
     "imapflow": "^1.0.0",
     "mailparser": "^3.7.0",
-    "nodemailer": "^6.10.1"
+    "nodemailer": "^10.6.10"
   }
 }

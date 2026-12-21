@@ -1,13 +1,12 @@
 'use strict';
-/* Postkontor – lokale KI-Helfer (Mistral und Qwen) über Ollama auf diesem Rechner.
+/* Postkontor – lokale KI-Helfer (Mistral) über Ollama auf diesem Rechner.
    Es geht nichts ins Internet: Ollama läuft auf 127.0.0.1, die Mail bleibt auf dem PC.
    Nur das einmalige Laden eines Modells holt Daten aus dem Netz (das Modell selbst, keine Mails). */
 
 const BASIS = () => process.env.POSTKONTOR_KI_URL || 'http://127.0.0.1:11434';
 
 const MODELLE = {
-  mistral: { name: 'Mistral', modell: 'mistral-nemo', farbe: '#ff8205', herkunft: 'Mistral AI, Frankreich' },
-  qwen: { name: 'Qwen', modell: 'qwen2.5:7b', farbe: '#7c6cff', herkunft: 'Alibaba Qwen, offenes Modell' }
+  mistral: { name: 'Mistral', modell: 'mistral-nemo', farbe: '#ff8205', herkunft: 'Mistral AI, Frankreich' }
 };
 
 function nurLokal(url) {

@@ -1,8 +1,8 @@
-/* Postkontor – Oberfläche der KI-Helfer (Mistral, Qwen lokal; Claude nur geschwärzt auf Klick).
+/* Postkontor – Oberfläche der KI-Helfer (Mistral lokal; Claude nur geschwärzt auf Klick).
    Inhalte werden nur als Text eingesetzt. Gesendet wird hier nichts: der Vorschlag ist zum Ändern und Kopieren. */
 window.KiOberflaeche = function KiOberflaeche(api, el, $) {
-  const REIHE = ['mistral', 'qwen', 'claude'];
-  const BILD = { mistral: 'assets/ki-mistral.svg', qwen: 'assets/ki-qwen.svg', claude: 'assets/ki-claude.svg', kontor: 'assets/ki-kontor.svg' };
+  const REIHE = ['mistral', 'claude'];
+  const BILD = { mistral: 'assets/ki-mistral.svg', claude: 'assets/ki-claude.svg', kontor: 'assets/ki-kontor.svg' };
   const zeichen = (k) => {
     const c = el('canvas', { class: 'ki-matrix' });
     const s = el('span', { class: 'ki-zeichen', 'data-k': k, 'aria-hidden': 'true' }, c, el('img', { src: BILD[k], alt: '' }));
@@ -26,7 +26,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
       const i = info(k);
       const c = el('button', { type: 'button', 'data-k': k, class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
         title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : k === 'claude' ? 'Klicken, um einen Zugangsschlüssel einzutragen.' : 'Noch nicht geladen. Klicken zum Laden.'),
-        onclick: () => chipKlick(k) }, el('span', { class: 'p', 'aria-hidden': 'true' }), zeichen(k), document.createTextNode(i.name));
+        onclick: () => chipKlick(k) }, zeichen(k), document.createTextNode(i.name));
       box.append(c);
     }
     return stand;
@@ -52,7 +52,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
 
   function ollamaFehlt() {
     hinweis([document.createTextNode(stand.installiert ? 'Ollama ist installiert, startet aber noch. Bitte in einer halben Minute noch einmal klicken.'
-      : 'Mistral und Qwen brauchen das kostenlose Programm Ollama. Einmal in PowerShell eingeben: '), stand.installiert ? null : el('code', { text: 'winget install Ollama.Ollama' })].filter(Boolean), 20000);
+      : 'Mistral braucht das kostenlose Programm Ollama. Einmal in PowerShell eingeben: '), stand.installiert ? null : el('code', { text: 'winget install Ollama.Ollama' })].filter(Boolean), 20000);
   }
 
   /* Laserkante in den Farben des arbeitenden Helfers: um seinen Knopf und um sein Antwortfeld */
@@ -80,8 +80,8 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
 
   const BESCHRIFTUNG = { kunde: 'Kunde', ansprechpartner: 'Ansprechpartner', anschrift: 'Anschrift', telefon: 'Telefon', email: 'E-Mail', objekt: 'Objekt', auftrag: 'Auftrag', frist: 'Frist' };
   async function fuerKontor(mailId, ziel) {
-    const k = bereit('mistral') ? 'mistral' : bereit('qwen') ? 'qwen' : null;
-    if (!k) { const h = $('#ki-hinweis'); h.hidden = false; h.textContent = 'Für Kontor wird Mistral oder Qwen gebraucht. Bitte erst einen der beiden laden.'; return; }
+    const k = bereit('mistral') ? 'mistral' : null;
+    if (!k) { hinweis('Für Kontor wird Mistral gebraucht. Bitte unten links einmal auf Mistral klicken, dann lädt es sich.'); return; }
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
     const feld = el('section', { class: 'ki-feld aktiv', 'data-k': 'kontor', 'aria-live': 'polite' },
