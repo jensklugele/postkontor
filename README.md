@@ -68,6 +68,23 @@ Die größte Überraschung im Alltag: wie schnell das geht. Kein Rechenzentrum, 
 | Grafikkarte | NVIDIA GeForce RTX 4070 mit 12 GB |
 | System | Windows 11 Home, 64 Bit |
 
+```
+C:\POSTKONTOR> MISTRAL /STATUS
+
+  POSTKONTOR 1.0  (C) JK SOFT            KI-MODUL: MISTRAL NEMO
+  ============================================================
+  PROZESSOR ......... AMD RYZEN 7 7700X  8 KERNE / 16 THREADS
+  SPEICHER .......... 32768 KB x 1024    OK
+  GRAFIK ............ NVIDIA RTX 4070    12 GB
+  MODELL IM VRAM .... JA, VOLLSTAENDIG
+  INTERNET .......... NICHT NOETIG
+  MAILS VERLASSEN PC  0
+
+  STATUS: BEREIT.  SORTIERT IM HINTERGRUND.  KEIN KAFFEE NOETIG.
+
+C:\POSTKONTOR> _
+```
+
 Das Modell passt vollständig in den Speicher der Grafikkarte. Antwortvorschläge, Zusammenfassungen und das Herauslesen eines Auftrags für Kontor kommen in wenigen Sekunden, und das Aufräumen im Hintergrund läuft nebenher, ohne dass die Arbeit stockt. Wer selbst ausprobieren will: Ollama installieren, `mistral-nemo` laden, Postkontor starten. Postkontor startet Ollama selbst, wenn es installiert ist, und zeigt oben im Banner, ob Mistral bereit ist, gerade liest oder sortiert.
 
 Was Mistral in Postkontor tut:
