@@ -63,7 +63,7 @@ create table if not exists absender (
 alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table absender drop constraint if exists absender_regel_check;
-alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat'));
+alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat', 'rechnung'));
 create table if not exists kontakte (
   adresse text primary key,
   name text not null default '',
@@ -93,7 +93,9 @@ const EINORDNUNG = `
            (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'privat') as priv_fund,
            (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
               and position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0 order by kb.reihenfolge, kb.id limit 1) as an_konto,
-           (exists (select 1 from absender a where a.regel = 'geschaeftlich'
+           (exists (select 1 from absender a where a.regel = 'rechnung'
+              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as rechnung_gemerkt,
+           (exists (select 1 from absender a where a.regel in ('geschaeftlich', 'rechnung')
               and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)
                    or (a.adresse like 'name:%' and lower(coalesce(n.von_name, '')) ~ ('\\m' || substr(a.adresse, 6) || '\\M'))))) as gemerkt,
            (exists (select 1 from absender a where a.regel = 'privat'
@@ -106,11 +108,13 @@ const EINORDNUNG = `
            x.gesch,
            case when g0.bereich_hand is not null then 'hand' when g0.privat_gemerkt then 'privat' when g0.gesch_fund is not null then 'konto' when g0.an_konto is not null then 'adresse'
                 when g0.gemerkt then 'absender' when g0.bekannt then 'bekannt' when g0.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
-           case when x.gesch then coalesce(g0.gesch_fund, g0.an_konto,
+           case when x.gesch then coalesce(
+                  case when g0.bereich_hand = 'rechnung' or (g0.bereich_hand is null and g0.rechnung_gemerkt) then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
+                  g0.gesch_fund, g0.an_konto,
                   case when g0.ki_bereich = 'rechnung' then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
                   (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), g0.priv_fund)
                 else coalesce(g0.priv_fund, (select kb.id from konten kb where kb.bereich = 'privat' order by kb.reihenfolge, kb.id limit 1), g0.gesch_fund) end as anzeige_id
-         from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand = 'geschaeftlich' when g0.privat_gemerkt then false
+         from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand in ('geschaeftlich', 'rechnung') when g0.privat_gemerkt then false
                       else (g0.gesch_fund is not null or g0.an_konto is not null or g0.gemerkt or g0.bekannt or coalesce(g0.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch) x)`;
 
 /* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
@@ -297,7 +301,8 @@ async function oeffnen({ ordner } = {}) {
         return { an: false, regel: [ziel] };
       }
       await q(`delete from absender where regel = 'privat' and adresse = any($1::text[])`, [[a, domain]]);
-      await q(`insert into absender (adresse, regel) values ($1, 'geschaeftlich') on conflict (adresse) do update set regel = 'geschaeftlich', seit = now()`, [ziel]);
+      const regel = an === 'rechnung' ? 'rechnung' : 'geschaeftlich';
+      await q(`insert into absender (adresse, regel) values ($1, $2) on conflict (adresse) do update set regel = excluded.regel, seit = now()`, [ziel, regel]);
       return { an: true, regel: [ziel] };
     },
     async geschaeftlichUmschalten(adresse) {
@@ -321,7 +326,7 @@ async function oeffnen({ ordner } = {}) {
       return n;
     },
     /* Von Hand eingeordnet: gilt vor allen Regeln und vor Mistral */
-    async bereichHand(id, wert) { await q('update nachrichten set bereich_hand = $2 where id = $1', [id, wert === 'geschaeftlich' || wert === 'privat' ? wert : null]); },
+    async bereichHand(id, wert) { await q('update nachrichten set bereich_hand = $2 where id = $1', [id, ['geschaeftlich', 'privat', 'rechnung'].includes(wert) ? wert : null]); },
     /* Für Mistral: Mails im Posteingang privater Konten, die noch keiner eingeordnet hat (neueste zuerst) */
     async unsortiert(max = 40) {
       return q(`select n.id, n.von_name, n.von_adresse, n.an, n.betreff, left(coalesce(n.text, ''), 1800) as text, n.html is not null as hat_html

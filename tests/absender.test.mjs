@@ -118,3 +118,18 @@ test('Regeln aus einordnung.txt: Domain, Adresse und Name, privat schlägt bekan
   assert.deepEqual((await db.liste({ kontoId: info })).map(x => x.betreff), ['Auftrag']);
   await db.schliessen();
 });
+
+test('Rechnung von Hand: Mail und künftige Mails des Absenders stehen im Rechnungskonto', async () => {
+  const db = await DB.oeffnen();
+  await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const re = await db.kontoSpeichern({ name: 'Rechnung', adresse: 'rechnung@muster.example', bereich: 'geschaeftlich', farbe: '#f2c94c', imap_host: 'i', imap_port: 993, benutzer: 'r', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.com', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const m = (id, betreff) => ({ messageId: `<re${id}@x>`, vonAdresse: 'buchhaltung@lieferant.example', an: 'max@gmail.com', betreff, datum: new Date(Date.now() - id * 600000), text: 'x' });
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 1, m(1, 'Rechnung 1'));
+  const [x] = await db.liste({ kontoId: priv });
+  await db.bereichHand(x.id, 'rechnung'); await db.geschaeftlichSetzen('buchhaltung@lieferant.example', 'rechnung');
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 2, m(2, 'Rechnung 2'));
+  assert.deepEqual((await db.liste({ kontoId: re })).map(y => y.betreff).sort(), ['Rechnung 1', 'Rechnung 2']);
+  assert.deepEqual(await db.liste({ kontoId: priv }), []);
+  await db.schliessen();
+});

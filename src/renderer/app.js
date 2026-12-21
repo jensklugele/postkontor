@@ -241,6 +241,7 @@ const SYMBOL = {
   spam: 'M12 3 3 20h18z|M12 10v4|M12 17v.01',
   geschaeftlich: 'M4 8h16v11H4z|M9 8V5h6v3|M4 13h16',
   privat: 'M3 11l9-7 9 7v9H3z|M10 20v-5h4v5',
+  rechnung: 'M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6|M9 16h3',
   drucken: 'M6 9V3h12v6|M6 18H4v-7h16v7h-2|M6 14h12v7H6z',
   loeschen: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14|M10 11v6|M14 11v6'
 };
@@ -253,7 +254,8 @@ async function einordnen(n, bereich) {
   try {
     const r = await api.absender({ art: bereich, id: n.id }); if (!r) return;
     const wer = (r.regel || []).join(', ').replace(/^@/, 'alle von @');
-    meldung(bereich === 'geschaeftlich' ? `Liegt jetzt im Geschäftlichen.${wer ? ' Neue Mails von ' + wer + ' kommen künftig auch dorthin.' : ''}`
+    meldung(bereich === 'rechnung' ? `Liegt jetzt bei den Rechnungen.${wer ? ' Neue Mails von ' + wer + ' kommen künftig auch dorthin.' : ''}`
+      : bereich === 'geschaeftlich' ? `Liegt jetzt im Geschäftlichen.${wer ? ' Neue Mails von ' + wer + ' kommen künftig auch dorthin.' : ''}`
       : `Liegt jetzt im Privaten.${wer ? ' Neue Mails von ' + wer + ' bleiben künftig auch privat.' : ''}`);
     await kontenLaden(); await listeLaden();
   } catch (x) { meldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'schlecht'); }
@@ -263,7 +265,10 @@ function schiebetuer(n) {
   const schiene = el('div', { class: 'tuer-schiene', role: 'group', 'aria-label': 'Aktionen für diese Mail', id: 'tuer-' + n.id });
   const griff = el('button', { type: 'button', class: 'tuer-griff', 'aria-expanded': 'false', 'aria-controls': 'tuer-' + n.id, title: 'Weitere Aktionen' }, S(SYMBOL.aktionen), el('span', { text: 'Aktionen' }));
   const zu = () => { tuer.classList.remove('offen'); griff.setAttribute('aria-expanded', 'false'); };
-  griff.onclick = () => { const auf = !tuer.classList.contains('offen'); tuer.classList.toggle('offen', auf); griff.setAttribute('aria-expanded', String(auf)); if (auf) setTimeout(() => schiene.querySelector('button')?.focus(), 250); };
+  griff.onclick = () => { const auf = !tuer.classList.contains('offen'); tuer.classList.toggle('offen', auf); griff.setAttribute('aria-expanded', String(auf)); if (auf) { schieneSetzen(); setTimeout(() => schiene.querySelector('button')?.focus(), 250); } };
+  const schieneSetzen = () => { const r = griff.getBoundingClientRect(); schiene.style.top = Math.round(r.bottom + 10) + 'px'; };
+  window.addEventListener('resize', () => tuer.classList.contains('offen') && schieneSetzen());
+  griff.closest('main')?.addEventListener('scroll', () => tuer.classList.contains('offen') && zu(), { passive: true });
   const nachAblage = async (art, text) => {
     try { const r = await api.aktion(n.id, art); meldung(text + (r.fehler && r.fehler.length ? ' (teilweise: ' + r.fehler.join(', ') + ')' : ''));
       if (!r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); } await kontenLaden(); await listeLaden(); }
@@ -290,6 +295,7 @@ function schiebetuer(n) {
     feld('verschieben', 'Verschieben', 'lila', () => verschiebenWaehlen(n)),
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
     feld('geschaeftlich', 'Geschäftlich', 'lila', () => einordnen(n, 'geschaeftlich')),
+    feld('rechnung', 'Rechnung', 'gold', () => einordnen(n, 'rechnung')),
     feld('privat', 'Privat', 'gruen', () => einordnen(n, 'privat')),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
     feld('drucken', 'Drucken', 'silber', () => window.print()),

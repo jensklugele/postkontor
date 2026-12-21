@@ -220,10 +220,10 @@ function ipc() {
   ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
   ipcMain.handle('post:absender', async (_e, a = {}) => {
     if (a.art === 'liste') return db.absenderListe(a.regel || 'spam');
-    if (a.art === 'geschaeftlich' || a.art === 'privat') {
+    if (a.art === 'geschaeftlich' || a.art === 'privat' || a.art === 'rechnung') {
       const n = await db.nachricht(Number(a.id)); if (!n) return null;
       await db.bereichHand(n.id, a.art);
-      const r = await db.geschaeftlichSetzen(n.von_adresse, a.art === 'geschaeftlich');
+      const r = await db.geschaeftlichSetzen(n.von_adresse, a.art === 'privat' ? false : a.art === 'rechnung' ? 'rechnung' : true);
       return { ...(r || { regel: [] }), bereich: a.art };
     }
     if (a.art === 'vergessen') { await db.absenderVergessen(a.adresse); return true; }
