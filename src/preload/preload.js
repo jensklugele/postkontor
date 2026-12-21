@@ -1,0 +1,20 @@
+'use strict';
+/* Brücke zur Oberfläche: nur fest benannte Funktionen, kein Zugriff auf Node. */
+const { contextBridge, ipcRenderer } = require('electron');
+const auf = (kanal) => (fn) => { const h = (_e, d) => fn(d); ipcRenderer.on(kanal, h); return () => ipcRenderer.removeListener(kanal, h); };
+contextBridge.exposeInMainWorld('post', {
+  vorlagen: () => ipcRenderer.invoke('post:vorlagen'),
+  konten: () => ipcRenderer.invoke('post:konten'),
+  kontoTesten: (k) => ipcRenderer.invoke('post:konto-testen', k),
+  kontoSpeichern: (k) => ipcRenderer.invoke('post:konto-speichern', k),
+  kontoLoeschen: (id) => ipcRenderer.invoke('post:konto-loeschen', id),
+  liste: (f) => ipcRenderer.invoke('post:liste', f),
+  nachricht: (id) => ipcRenderer.invoke('post:nachricht', id),
+  ungelesen: (id) => ipcRenderer.invoke('post:ungelesen', id),
+  zahlen: () => ipcRenderer.invoke('post:zahlen'),
+  abholen: () => ipcRenderer.invoke('post:abholen'),
+  ordner: () => ipcRenderer.invoke('post:ordner'),
+  beimStart: auf('post:abholen-start'),
+  beimFortschritt: auf('post:fortschritt'),
+  beimEnde: auf('post:abholen-ende')
+});

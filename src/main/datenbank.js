@@ -1,0 +1,149 @@
+'use strict';
+/* Postkontor – lokale Datenbank (PostgreSQL im Programm über PGlite, wie in Kontor).
+   Grundregel: Eine Mail ist EINE Mail. Kommt dieselbe Message-ID über zwei Postfächer an
+   (typisch: Weiterleitung IONOS → Gmail), wird sie nur einmal gespeichert und als Fundort vermerkt. */
+const crypto = require('node:crypto');
+
+const SCHEMA = `
+create table if not exists konten (
+  id serial primary key,
+  name text not null,
+  adresse text not null,
+  farbe text not null default '#8b5cf6',
+  bereich text not null default 'geschaeftlich' check (bereich in ('geschaeftlich','privat')),
+  imap_host text not null, imap_port int not null default 993,
+  smtp_host text, smtp_port int default 465,
+  benutzer text not null,
+  passwort text,                     -- verschlüsselt (Schlüsselbund des Betriebssystems), nie im Klartext
+  reihenfolge int not null default 0,
+  angelegt timestamptz not null default now()
+);
+create table if not exists nachrichten (
+  id serial primary key,
+  message_id text not null unique,
+  von_name text, von_adresse text,
+  an text, cc text,
+  betreff text,
+  datum timestamptz,
+  text text, html text,
+  anhaenge jsonb not null default '[]',
+  groesse int,
+  gelesen boolean not null default false,
+  markiert boolean not null default false,
+  werbung boolean not null default false,
+  eingang timestamptz not null default now()
+);
+create index if not exists nachrichten_datum on nachrichten (datum desc);
+create table if not exists fundorte (
+  nachricht_id int not null references nachrichten(id) on delete cascade,
+  konto_id int not null references konten(id) on delete cascade,
+  ordner text not null,
+  uidvalidity bigint not null,
+  uid bigint not null,
+  primary key (konto_id, ordner, uidvalidity, uid)
+);
+create index if not exists fundorte_nachricht on fundorte (nachricht_id);
+`;
+
+/* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
+function kennung(m) {
+  const mid = (m.messageId || '').trim();
+  if (mid) return mid.toLowerCase();
+  const roh = [m.vonAdresse || '', m.datum ? new Date(m.datum).toISOString() : '', m.betreff || '', m.groesse || 0].join('|');
+  return 'ohne-id:' + crypto.createHash('sha256').update(roh).digest('hex').slice(0, 32);
+}
+
+async function oeffnen({ ordner } = {}) {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const db = await PGlite.create({ dataDir: ordner || undefined });
+  await db.exec(SCHEMA);
+  const q = async (sql, werte = []) => (await db.query(sql, werte)).rows;
+
+  return {
+    q,
+    schliessen: () => db.close(),
+
+    /* ---------- Konten ---------- */
+    async konten() {
+      return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer,
+                  (k.passwort is not null) as hat_passwort,
+                  (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id
+                     where f.konto_id = k.id and not n.gelesen) as ungelesen
+                from konten k order by k.reihenfolge, k.id`);
+    },
+    async kontoMitPasswort(id) { return (await q('select * from konten where id = $1', [id]))[0] || null; },
+    async kontoSpeichern(k) {
+      if (k.id) {
+        await q(`update konten set name=$2, adresse=$3, farbe=$4, bereich=$5, imap_host=$6, imap_port=$7, smtp_host=$8, smtp_port=$9, benutzer=$10,
+                   passwort = coalesce($11, passwort) where id=$1`,
+          [k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null]);
+        return k.id;
+      }
+      const r = await q(`insert into konten (name, adresse, farbe, bereich, imap_host, imap_port, smtp_host, smtp_port, benutzer, passwort, reihenfolge)
+                         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,(select coalesce(max(reihenfolge),0)+1 from konten)) returning id`,
+        [k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.passwort || null]);
+      return r[0].id;
+    },
+    async kontoLoeschen(id) {
+      await q('delete from konten where id = $1', [id]);
+      await q('delete from nachrichten n where not exists (select 1 from fundorte f where f.nachricht_id = n.id)');
+    },
+
+    /* ---------- Abholen ---------- */
+    async hoechsteUid(kontoId, ordner, uidvalidity) {
+      const r = await q('select max(uid)::bigint as m from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3', [kontoId, ordner, uidvalidity]);
+      return r[0] && r[0].m != null ? Number(r[0].m) : 0;
+    },
+    /* Speichert eine Mail. Ergebnis: 'neu' | 'doppelt' (gleiche Mail schon aus anderem Weg da) | 'bekannt' (genau dieser Fundort schon da) */
+    async nachrichtSpeichern(kontoId, ordner, uidvalidity, uid, m) {
+      const mid = kennung(m);
+      return db.transaction(async (tx) => {
+        const t = async (sql, w) => (await tx.query(sql, w)).rows;
+        const da = await t('select 1 from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3 and uid=$4', [kontoId, ordner, uidvalidity, uid]);
+        if (da.length) return 'bekannt';
+        let ergebnis = 'neu';
+        let n = await t('select id from nachrichten where message_id = $1', [mid]);
+        if (n.length) ergebnis = 'doppelt';
+        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen)
+                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
+          [mid, m.vonName || null, m.vonAdresse || null, m.an || null, m.cc || null, m.betreff || '', m.datum || null,
+           m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen]);
+        await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
+        return ergebnis;
+      });
+    },
+
+    /* ---------- Anzeigen ---------- */
+    async liste({ bereich = 'alle', kontoId = null, suche = '' } = {}) {
+      const w = [], p = [];
+      if (kontoId) { p.push(kontoId); w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length})`); }
+      else if (bereich === 'geschaeftlich' || bereich === 'privat') { p.push(bereich); w.push(`k.bereich = $${p.length}`); }
+      if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
+      const rows = await q(`
+        with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id)
+        select n.id, n.von_name, n.von_adresse, n.betreff, n.datum, n.gelesen, n.markiert,
+               jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
+               k.id as konto_id, k.name as konto, k.farbe, k.bereich,
+               (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
+        from nachrichten n join erst e on e.nachricht_id = n.id join konten k on k.id = e.konto_id
+        ${w.length ? 'where ' + w.join(' and ') : ''}
+        order by n.datum desc nulls last, n.id desc limit 2000`, p);
+      return rows;
+    },
+    async nachricht(id) {
+      const r = await q(`select n.*, (select json_agg(json_build_object('konto', k.name, 'farbe', k.farbe, 'ordner', f.ordner))
+                           from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id) as wege
+                         from nachrichten n where n.id = $1`, [id]);
+      return r[0] || null;
+    },
+    async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },
+    async zahlen() {
+      const r = await q(`select (select count(*)::int from nachrichten) as mails,
+                                (select count(*)::int from nachrichten where not gelesen) as ungelesen,
+                                (select count(*)::int from fundorte) - (select count(*)::int from nachrichten) as doppelt`);
+      return r[0];
+    }
+  };
+}
+
+module.exports = { oeffnen, kennung, SCHEMA };

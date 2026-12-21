@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postkontor</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="rahmen">
+  <aside class="leiste" aria-label="Postfächer">
+    <div class="marke"><img src="assets/postkontor.svg" alt="" width="40" height="40"><div><b>Postkontor</b><span>Mailprogramm</span></div></div>
+    <div class="bereiche" role="tablist" aria-label="Bereich">
+      <button role="tab" data-bereich="alle" aria-selected="true">Alle</button>
+      <button role="tab" data-bereich="geschaeftlich">Geschäftlich</button>
+      <button role="tab" data-bereich="privat">Privat</button>
+    </div>
+    <nav id="konten" class="konten" aria-label="Konten"></nav>
+    <button id="konto-neu" class="knopf leise">+ Konto hinzufügen</button>
+    <div class="fuss"><span id="version">Version 0.1 · Schritt 1</span><span>JK Soft · Jens Kutzscher</span></div>
+  </aside>
+
+  <section class="liste" aria-label="Mails">
+    <header class="kopf">
+      <input id="suche" type="search" placeholder="Suchen: Absender, Betreff …" aria-label="Mails durchsuchen">
+      <button id="abholen" class="knopf haupt"><span class="ring" aria-hidden="true"></span><span class="txt">Abholen</span></button>
+    </header>
+    <div id="stand" class="stand" aria-live="polite"></div>
+    <ol id="mails" class="mails"></ol>
+  </section>
+
+  <main class="lesen" id="lesen" aria-live="polite">
+    <div class="leer"><img src="assets/postkontor.svg" alt="" width="96" height="96"><p>Mail auswählen</p></div>
+  </main>
+</div>
+
+<dialog id="konto-dialog" aria-labelledby="kd-titel">
+  <form method="dialog" id="konto-form">
+    <h2 id="kd-titel">Konto hinzufügen</h2>
+    <label>Anbieter
+      <select name="vorlage"><option value="ionos">IONOS</option><option value="gmail">Gmail</option><option value="andere">Anderer Anbieter</option></select>
+    </label>
+    <p class="hinweis" id="kd-hinweis"></p>
+    <div class="zwei">
+      <label>Name<input name="name" required placeholder="z. B. Info"></label>
+      <label>E-Mail-Adresse<input name="adresse" type="email" required autocomplete="off"></label>
+    </div>
+    <div class="zwei">
+      <label>Benutzername<input name="benutzer" placeholder="meist die E-Mail-Adresse" autocomplete="off"></label>
+      <label>Passwort<input name="passwort" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="zwei server">
+      <label>IMAP-Server<input name="imap_host"></label>
+      <label>Port<input name="imap_port" type="number" min="1" max="65535"></label>
+    </div>
+    <fieldset class="bereich-wahl"><legend>Bereich</legend>
+      <label><input type="radio" name="bereich" value="geschaeftlich" checked> Geschäftlich</label>
+      <label><input type="radio" name="bereich" value="privat"> Privat</label>
+    </fieldset>
+    <fieldset class="farben"><legend>Farbe</legend><div id="farbwahl"></div></fieldset>
+    <p class="meldung" id="kd-meldung" role="status"></p>
+    <div class="knoepfe">
+      <button type="button" id="kd-loeschen" class="knopf gefahr" hidden>Konto entfernen</button>
+      <span></span>
+      <button type="button" id="kd-testen" class="knopf leise">Verbindung testen</button>
+      <button type="button" id="kd-abbrechen" class="knopf leise">Abbrechen</button>
+      <button type="submit" id="kd-speichern" class="knopf haupt">Speichern</button>
+    </div>
+    <p class="klein">Das Passwort wird verschlüsselt auf diesem Rechner abgelegt (Schlüsselbund des Betriebssystems). Postkontor liest nur und ändert nichts im Postfach.</p>
+  </form>
+</dialog>
+<script src="vorfuehrung.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-<sub>Status: in Entwicklung · Konzept und Oberflächenentwurf stehen</sub>
+<sub>Status: in Entwicklung · Schritt 1 von 7 fertig (Postfächer anlegen, Mails abholen, lokal speichern, keine Doppelten)</sub>
 
 </div>
 
@@ -24,6 +24,35 @@ aufgeräumt wie ein gutes Büro, und die Mails bleiben auf dem eigenen Rechner.
 
 Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-frei), dem Rechnungsprogramm,
 und sieht genauso aus: Schwarz, Lila, Weiß, große klare Schrift.
+
+## Stand der Entwicklung
+
+**Schritt 1 ist fertig.** Postkontor startet, Postfächer lassen sich anlegen (IONOS, Gmail oder jeder andere
+IMAP-Anbieter), die Mails werden abgeholt und auf dem eigenen Rechner gespeichert. Kommt dieselbe Mail über zwei
+Postfächer an, wird sie nur einmal gezeigt. Passwörter liegen verschlüsselt im Schlüsselbund des Betriebssystems.
+Postkontor liest nur und ändert nichts im Postfach.
+
+<p align="center"><img src="bilder/schritt1-posteingang.png" alt="Postkontor Schritt 1: Posteingang mit drei Konten, farbigen Markierungen und Lesebereich" width="100%"></p>
+
+<table><tr>
+<td width="50%"><img src="bilder/schritt1-konto-anlegen.png" alt="Konto anlegen mit Vorlage für IONOS und Gmail, Bereich und Farbe"></td>
+<td width="50%" valign="top">
+
+**Was schon geht**
+- Beliebig viele Konten, je mit Farbe und Bereich (Geschäftlich, Privat)
+- Mails abholen, beim ersten Mal die letzten 300, danach nur Neues
+- Alle fünf Minuten automatisch nachsehen
+- Ungelesen klar erkennbar, Zähler je Konto
+- Suche nach Absender und Betreff
+- Keine doppelten Mails (gleiche Message-ID = eine Mail)
+- Inhalte von Mails werden nur als Text angezeigt, nie als Programmcode
+
+**Ausprobieren:** Unter Windows `Postkontor-starten.cmd` doppelt anklicken
+(Node.js muss installiert sein), sonst `npm install` und `npm start`.
+
+</td></tr></table>
+
+<sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll
 

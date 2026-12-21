@@ -1,0 +1,38 @@
+/* Vorführung: läuft, wenn Postkontor im Browser statt als Programm geöffnet wird.
+   Alle Namen, Adressen und Inhalte sind frei erfunden. */
+window.vorfuehrung = function vorfuehrung() {
+  const jetzt = Date.now(), h = 3600e3, t = 24 * h;
+  const konten = [
+    { id: 1, name: 'Info', adresse: 'info@musterbetrieb.de', farbe: '#8b5cf6', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'info@musterbetrieb.de', hat_passwort: true },
+    { id: 2, name: 'Rechnung', adresse: 'rechnung@musterbetrieb.de', farbe: '#f2c94c', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'rechnung@musterbetrieb.de', hat_passwort: true },
+    { id: 3, name: 'Privat', adresse: 'max.muster@gmail.com', farbe: '#34d399', bereich: 'privat', imap_host: 'imap.gmail.com', imap_port: 993, benutzer: 'max.muster@gmail.com', hat_passwort: true }
+  ];
+  const m = (id, konto, von, adr, betreff, alt, gelesen, text, anh) => ({ id, konto_id: konto, von_name: von, von_adresse: adr, betreff, datum: new Date(jetzt - alt).toISOString(), gelesen, text, anhaenge: anh || [], an: konten[konto - 1].adresse });
+  const mails = [
+    m(1, 1, 'Frau Berger · Hausverwaltung Nord', 'berger@hv-nord.example', 'Flackerndes Licht im Treppenhaus, Ahornweg 7', 0.4 * h, false, 'Hallo,\n\nim Treppenhaus Ahornweg 7 flackert seit gestern das Licht im 2. OG. Könnten Sie sich das diese Woche ansehen?\n\nViele Grüße\nB. Berger'),
+    m(2, 2, 'Musterbau Immobilien', 'buchhaltung@musterbau.example', 'Zahlungsavis Rechnung 2026-1042', 1.5 * h, false, 'Guten Tag,\n\nwir haben Ihre Rechnung 2026-1042 heute zur Zahlung angewiesen.\n\nMit freundlichen Grüßen\nBuchhaltung', [{ name: 'Zahlungsavis.pdf' }]),
+    m(3, 1, 'Thomas Lindner', 'lindner@weg-lindenallee.example', 'Winterdienst WEG Lindenallee 12', 5 * h, true, 'Hallo,\n\nbitte am Samstag früh den Gehweg vor dem Haus räumen, es ist Schnee angesagt.\n\nDanke und Gruß\nThomas Lindner'),
+    m(4, 3, 'Sohn', 'sohn@example.com', 'Sonntag Essen?', 9 * h, false, 'Hey Papa, bleibt es bei Sonntag 12 Uhr? Bringe den Nachtisch mit.'),
+    m(5, 1, 'Herr Muster', 'muster@gartenhof.example', 'Gartenhof: Laub abholen', 1 * t, true, 'Moin,\n\ndas Laub im Gartenhof ist zusammengeharkt und kann abgeholt werden.\n\nGruß, Muster'),
+    m(6, 2, 'Verwaltung Am See', 'post@verwaltung-am-see.example', 'Rückfrage zur Jahresrechnung', 1.2 * t, true, 'Guten Tag,\n\nkönnten Sie uns die Jahresrechnung zusätzlich als XRechnung senden?\n\nFreundliche Grüße', [{ name: 'Anschreiben.pdf' }]),
+    m(7, 1, 'Zimmervermietung Mitte', 'service@zimmer-mitte.example', 'Übergabe Zimmer 14 am Freitag', 2 * t, true, 'Hallo,\n\ndie Übergabe für Zimmer 14 ist am Freitag um 10 Uhr. Schlüssel liegen im Büro.\n\nViele Grüße'),
+    m(8, 3, 'Fotoverein', 'info@fotoverein.example', 'Einladung Jahrestreffen', 3 * t, true, 'Liebe Mitglieder,\n\nunser Jahrestreffen findet am 10. Januar statt.')
+  ];
+  const kontoVon = (id) => konten.find(k => k.id === id);
+  const ung = (k) => mails.filter(x => x.konto_id === k && !x.gelesen).length;
+  return {
+    vorlagen: async () => ({ ionos: { name: 'IONOS', imap_host: 'imap.ionos.de', imap_port: 993 }, gmail: { name: 'Gmail', imap_host: 'imap.gmail.com', imap_port: 993, hinweis: 'Bei Gmail ein App-Passwort verwenden.' } }),
+    konten: async () => konten.map(k => ({ ...k, ungelesen: ung(k.id) })),
+    kontoTesten: async () => ({ ok: true, mails: 128, ungelesen: 3 }),
+    kontoSpeichern: async () => 0, kontoLoeschen: async () => {},
+    liste: async ({ bereich, kontoId, suche }) => mails
+      .filter(x => kontoId ? x.konto_id === kontoId : (bereich === 'alle' || kontoVon(x.konto_id).bereich === bereich))
+      .filter(x => !suche || (x.betreff + x.von_name).toLowerCase().includes(suche.toLowerCase()))
+      .map(x => { const k = kontoVon(x.konto_id); return { ...x, konto: k.name, farbe: k.farbe, hat_anhang: x.anhaenge.length > 0 }; }),
+    nachricht: async (id) => { const x = mails.find(y => y.id === id); x.gelesen = true; const k = kontoVon(x.konto_id); return { ...x, wege: id === 2 ? [{ konto: k.name, farbe: k.farbe }, { konto: 'Privat', farbe: '#34d399' }] : [{ konto: k.name, farbe: k.farbe }] }; },
+    ungelesen: async (id) => { mails.find(y => y.id === id).gelesen = false; },
+    zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
+    abholen: async () => {}, ordner: async () => '',
+    beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {}
+  };
+};
