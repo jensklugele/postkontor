@@ -157,7 +157,7 @@ button, input, select { font: inherit; color: inherit; }
 .tuer-feld:hover, .tuer-feld:focus-visible { background: color-mix(in srgb, var(--f) 14%, transparent); border-color: color-mix(in srgb, var(--f) 55%, transparent); box-shadow: 0 0 14px -4px var(--f); outline: none; }
 .tuer-feld.lila { --f: #c4b5fd; } .tuer-feld.gold { --f: #f2c94c; } .tuer-feld.silber { --f: #e5e7eb; } .tuer-feld.gruen { --f: #34d399; } .tuer-feld.orange { --f: #fb923c; } .tuer-feld.rot { --f: #f87171; }
 .tuer-feld.rot { margin-left: 6px; position: relative; } .tuer-feld.rot::before { content: ''; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 1px; background: var(--linie); }
-.mail .fahne { color: var(--gold); }
+
 @media (prefers-reduced-motion: reduce) { .tuer-schiene, .tuer-feld { transition: none; } }
 /* Kurze Meldung unten */
 .toast { position: fixed; left: 50%; bottom: 26px; z-index: 60; transform: translate(-50%, 20px); opacity: 0; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; color: #fff; max-width: 70vw;
@@ -565,3 +565,8 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 .ki-haus svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .ki-haus:hover { background: linear-gradient(135deg, #c4b5fd, #8b5cf6 55%, #6d28d9); }
 .tresor.fuer-sperre .dlg-haus { display: none; }
+
+/* Markiert: großes, kräftig gelbes, wehendes Fähnchen */
+.mail .fahne { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; overflow: visible; filter: drop-shadow(0 0 5px rgba(250,204,21,.75)); }
+.fh-stange { stroke: #fde68a; stroke-width: 2; stroke-linecap: round; fill: none; }
+.fh-tuch { fill: #facc15; }

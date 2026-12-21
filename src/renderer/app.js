@@ -52,7 +52,7 @@ async function listeLaden() {
   for (const m of liste) {
     const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null, document.createTextNode(m.von_name || m.von_adresse || 'Unbekannt')),
-      el('span', { class: 'zeit' }, m.markiert ? el('span', { class: 'fahne', title: 'Markiert', 'aria-label': 'Markiert', text: '⚑ ' }) : null, document.createTextNode(zeit(m.datum))),
+      el('span', { class: 'zeit' }, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null),
       zeilenKnoepfe(m));
     li.addEventListener('click', () => oeffnen(m.id));
@@ -99,6 +99,26 @@ async function oeffnen(id) {
   ziel.append(ma);
   await kontenLaden(); await listeLaden();
 }
+/* Wehendes gelbes Fähnchen für markierte Mails */
+function fahne() {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'fahne'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Markiert');
+  const stange = document.createElementNS(ns, 'path'); stange.setAttribute('d', 'M5 22V3'); stange.setAttribute('class', 'fh-stange');
+  /* Das Tuch schlägt ruhige Wellen: die Ober- und Unterkante wandern als Welle vom Mast nach außen */
+  const W = ['M5.5 4 Q9 1.8 12.5 4 T20 4.8 L20 13.4 Q16.2 11 12.5 12.8 T5.5 13 Z',
+             'M5.5 4 Q9 6.2 12.5 4.4 T20 3.2 L20 11.8 Q16.2 14.8 12.5 13 T5.5 13 Z',
+             'M5.5 4 Q9 3 12.5 3.2 T20 5.6 L20 14 Q16.2 12.4 12.5 11.8 T5.5 13 Z'];
+  const tuch = document.createElementNS(ns, 'path'); tuch.setAttribute('d', W[0]); tuch.setAttribute('class', 'fh-tuch');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const a = document.createElementNS(ns, 'animate');
+    a.setAttribute('attributeName', 'd'); a.setAttribute('dur', '3.6s'); a.setAttribute('repeatCount', 'indefinite');
+    a.setAttribute('values', [W[0], W[1], W[2], W[0]].join(';')); a.setAttribute('calcMode', 'spline');
+    a.setAttribute('keySplines', '.45 0 .55 1;.45 0 .55 1;.45 0 .55 1'); a.setAttribute('begin', (-Math.random() * 3.6).toFixed(2) + 's');
+    tuch.append(a);
+  }
+  s.append(stange, tuch); return s;
+}
+
 /* Löschen als Singularität: das Element zieht sich blitzschnell auf einen Punkt zusammen, der aufleuchtet und verlischt.
    Danach schließt sich die Lücke weich, damit nichts ruckelt. */
 function insNichts(elem, { lueckeSchliessen = true } = {}) {
