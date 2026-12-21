@@ -6,16 +6,36 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.13 · läuft bereits im eigenen Betrieb**
+**In voller Entwicklung · Version 0.14 · läuft bereits im eigenen Betrieb**
 
-<sub>IONOS und Gmail · Lesen, Antworten, Senden · Löschen, Archivieren, Spam · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
+<sub>IONOS und Gmail · Lesen, Antworten, Senden · Labels und Ordner · Adressbuch · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 
 </div>
 
 ---
 
-<p align="center"><img src="bilder/aktionen-mit-mistral.png" alt="Postkontor heute: geöffnete Mail mit Aktionen-Schiene, Mistral und Für Kontor" width="100%"></p>
-<p align="center"><sub>So sieht Postkontor heute aus. Alle Namen und Inhalte sind erfunden.</sub></p>
+<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Kurze Vorführung: Geschäftlich und Privat umschalten, Mail öffnen, Für Kontor mit Kundenabgleich, Labels, Adressbuch, Vorschläge beim Schreiben" width="100%"></p>
+<p align="center"><sub>Eine kleine Vorführung in 38 Sekunden (<a href="bilder/postkontor-vorfuehrung.mp4">auch als Video</a>). Alle Namen und Inhalte sind erfunden.</sub></p>
+
+## Was Postkontor ausmacht
+
+**Aufgeräumt lesen.** Drei Konten, drei Farben, eine Liste: Lila für das Geschäft, Goldgelb für Rechnungen, Grün für Privates. Keine Mail doppelt, keine Werbeflut im Blick, und wer etwas sucht, öffnet den Labels-Raum und hat alle Ordner auf einen Blick.
+
+**Geschäft und Privat getrennt.** Ein Klick oben links, und man sieht nur das Geschäft oder nur das Private. Jedes Konto schreibt mit seiner eigenen Signatur und seinem eigenen Absender.
+
+**Eine KI, die mitdenkt, aber zu Hause bleibt.** Mistral läuft auf dem eigenen Rechner. Es fasst lange Mails zusammen, schlägt Antworten vor und macht aus einer Auftragsmail eine fertige Arbeitsnotiz für das Rechnungsprogramm. Kein Text geht dafür ins Internet.
+
+**Schnell geantwortet.** Antworten, Allen antworten, Weiterleiten, Dringend, Lesebestätigung, und beim Tippen schlägt das Adressbuch die richtigen Leute vor.
+
+**Die Daten bleiben bei uns.** Alle Mails liegen lokal auf dem eigenen Rechner, nicht in einer fremden Cloud. Die geschäftlichen Postfächer liegen bei IONOS in Deutschland, die Brücke zu Kontor läuft über den eigenen Server in Deutschland. Ein privates Gmail-Konto lässt sich weiter einbinden; der Plan ist, auch das nach und nach abzulösen.
+
+<details>
+<summary><b>Neu in 0.14:</b> Labels-Raum, Adressbuch, Machine with Concrete</summary>
+<br>
+<p><img src="bilder/labels.png" alt="Labels-Raum: alle Labels und Ordner der drei Konten als farbige Kacheln" width="100%"><br><sub><b>Labels-Raum.</b> Ein Knopf, und die Labels übernehmen den ganzen Bildschirm: farbige Kacheln, Zahl der ungelesenen und aller Mails, Suche oben. Ein Klick auf ein Label öffnet es, das Häuschen führt sofort zurück zur Arbeit.</sub></p>
+<p><img src="bilder/adressbuch.png" alt="Adressbuch mit Kontakten und Bearbeitungskarte" width="49%"> <img src="bilder/vorschlaege.png" alt="Vorschläge beim Tippen im An-Feld" width="49%"><br><sub><b>Adressbuch.</b> Kontakte anlegen, ändern, löschen, direkt anschreiben. Das Adressbuch von Thunderbird lässt sich mit einem Klick übernehmen, gelesen wird dabei nur die Datei auf dem eigenen Rechner. Beim Schreiben schlägt Postkontor passende Kontakte vor, dazu Leute, die einem schon geschrieben haben; Spam-Absender und „no-reply“ nie.</sub></p>
+<p><img src="bilder/machine-with-concrete.png" alt="Banner mit der kleinen Zahnradmaschine zwischen Postkontor und Uhr" width="100%"><br><sub><b>Machine with Concrete.</b> Eine Verbeugung vor der Skulptur von Arthur Ganson: zwölf Zahnräder, jede Stufe 1 : 50. Das erste Rad dreht sich einmal in fünf Minuten, im Takt des Abholens. Das letzte steckt im Beton und rührt sich nie: Für eine Umdrehung bräuchte es rund 46 Billionen Jahre. Gerechnet wird ab einem festen Startpunkt, darum läuft die Maschine auch weiter, wenn der Rechner aus ist.</sub></p>
+</details>
 
 ## Die ersten Fortschritte
 
@@ -51,6 +71,12 @@ Im Hausmeisteralltag kommt fast jeder Auftrag per Mail. Früher hieß das: Mail 
 Kein Abtippen, kein Zettel, nichts geht verloren: Ist die Verbindung einmal weg, wartet die Notiz und wird von selbst nachgereicht. Dabei gleicht Postkontor den Kunden gleich mit der Kundendatenbank von Kontor ab: Bekannte Kunden werden erkannt und mit ihrer Kundennummer vorgeschlagen, man prüft nur noch kurz. Ist der Kunde neu, geht die Notiz als „Neuer Kunde“ mit allen Angaben rüber, und in Kontor genügt ein Klick auf „Als Kunde anlegen“: Das Kundenformular öffnet sich vorausgefüllt mit der nächsten freien Kundennummer. Angelegt wird erst, wenn man selbst speichert.
 
 <p align="center"><img src="bilder/kundenabgleich.png" alt="Für Kontor: der Kunde wurde in Kontor gefunden und ist mit Kundennummer vorausgewählt" width="560"></p>
+
+## Angekündigt: das große Vorhaben
+
+Postkontor und Kontor sind erst der Anfang. Das Ziel ist digitale Unabhängigkeit vom Bildschirm bis zum Server: **ein eigenes Betriebssystem auf Linux-Grundlage**, gestaltet für die Arbeit im Handwerksbetrieb. Ruhig, in den vertrauten Farben, mit Postkontor, Kontor und den anderen Werkzeugen von Anfang an dabei, die Daten auf dem eigenen Rechner und auf Servern in Deutschland.
+
+Entwickelt wird es so wie alles hier: Jens Kutzscher bringt die Ideen und die Erfahrung aus dem Alltag mit, Claude schreibt den Code. Bevor die erste Zeile entsteht, schreiben wir zusammen ein Drehbuch: was das System können soll, wie es aussieht und wie es sich anfühlt. Noch ist das ein Plan, kein fertiges Programm. Wer sich dafür interessiert, kann es hier mitverfolgen.
 
 ## Warum noch ein Mailprogramm?
 
@@ -234,14 +260,17 @@ Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
 - [x] Alle Ordner: Gesendet, Entwürfe, Archiv, Spam, Papierkorb und eigene Ordner anzeigen, abholen und dorthin verschieben
 - [ ] Entwürfe automatisch zwischenspeichern
 - [ ] Anhänge: öffnen und speichern beim Lesen, anhängen und scannen beim Schreiben
-- [ ] Adressbuch: Kontakte automatisch sammeln, Vorschläge beim Tippen im An-Feld
+- [x] Adressbuch mit Vorschlägen beim Tippen in An und Kopie, Übernahme aus Thunderbird
+- [x] Labels-Raum: alle Labels und Ordner als farbige Kacheln, mit Suche und Häuschen
 - [ ] Lernender Spamfilter auf dem eigenen Rechner, „Kein Spam“ zum Zurückholen
 - [ ] Filterregeln: Absender oder Betreff → Ordner, Farbe, Fähnchen
 - [x] Suche über alle Ordner (Absender und Betreff); Volltext folgt
 - [ ] Unterhaltungen: Antworten zu einem Faden zusammenfassen
-- [ ] Schreiben mit Schriftformen, Farben und Textbausteinen
+- [ ] Schreiben mit Schriftformen (fett, kursiv, unterstrichen), Schriftfarben, Bildern und Textbausteinen
+- [ ] Mistral auch im Schreibfenster: formulieren, kürzen, freundlicher machen
 - [ ] Benachrichtigung bei neuer Post (Windows-Meldung, Zahl in der Taskleiste)
-- [ ] Übernahme aus Thunderbird: Mails und Adressbuch
+- [ ] Übernahme aus Thunderbird: Mails (das Adressbuch ist schon da)
+- [ ] Abholen noch sparsamer: nur wirklich Neues vom Server laden
 - [ ] Termine aus Mails (Mistral schlägt vor, ohne Doppelte)
 - [ ] Menü mit den drei Strichen wie in Thunderbird: Datei, Bearbeiten, Ansicht (Schriftgröße, Dichte), Werkzeuge, Konteneinstellungen, Hilfe, Beenden
 - [ ] Setup zum Installieren
@@ -263,20 +292,18 @@ Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
 
 ## Datenschutz zuerst
 
-Die wichtigste Regel: **Mails verlassen den Rechner nicht für die KI.** Alle Helfer laufen lokal.
-Soll ausnahmsweise doch ein Cloud-Assistent helfen, dann nur auf ausdrücklichen Klick, und Postkontor
-schwärzt vorher Namen, Adressen, Telefonnummern, IBAN und E-Mail-Adressen. Der Assistent sieht dann nur
-„[KUNDE 1] meldet flackerndes Licht im 2. OG“, die echten Angaben setzt Postkontor danach lokal wieder ein.
+Die wichtigste Regel: **Mails verlassen den Rechner nicht für die KI.** Der KI-Helfer Mistral läuft lokal,
+eine Cloud-KI ist nicht eingebaut. Das Adressbuch aus Thunderbird wird nur auf dem eigenen Rechner gelesen.
 Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
 
 ## Technik
 
 - **Gerüst:** Electron wie Kontor, ein Quellcode für Windows, macOS und Linux
 - **Mail:** `imapflow` (IMAP mit IDLE und CONDSTORE), `nodemailer` (SMTP), `mailparser`
-- **Datenbank:** SQLite, verschlüsselt (SQLCipher), Volltextsuche über FTS5, Schlüssel im Schlüsselbund des Betriebssystems
-- **Aufbau:** `konten`, `ordner`, `nachrichten` (mit Message-ID gegen Doppelte), `inhalte`, `anhaenge`, `themen`, `zeichen`
+- **Datenbank:** PGlite (Postgres im Programm, ohne Server), liegt im eigenen Datenordner; Passwörter verschlüsselt über den Schlüsselbund des Betriebssystems
+- **Aufbau:** `konten`, `ordner`, `fundorte`, `nachrichten` (mit Message-ID gegen Doppelte), `absender`, `kontakte`
 - **Farben und Laserlinie:** Jedes Konto hat seine Farbe (Geschäftlich Lila, Rechnungen Goldgelb, Privat Grün, weitere frei wählbar). Beim Abholen zieht eine Laserlinie in dieser Farbe durch.
-- **Lokale KI:** Whisper für Sprache zu Text, ein offenes Sprachmodell (z. B. aus Europa) über eine lokale Laufzeit
+- **Lokale KI:** Mistral über Ollama auf dem eigenen Rechner; später Whisper für Sprache zu Text
 - **Sicherheit:** HTML-Mails nur in einem abgeschotteten Fenster, fremde Bilder erst auf Klick
 
 ## Entwicklungsschritte

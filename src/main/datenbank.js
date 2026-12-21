@@ -60,6 +60,15 @@ create table if not exists absender (
   regel text not null check (regel in ('spam')),
   seit timestamptz not null default now()
 );
+create table if not exists kontakte (
+  adresse text primary key,
+  name text not null default '',
+  firma text not null default '',
+  telefon text not null default '',
+  notiz text not null default '',
+  quelle text not null default 'hand',
+  geaendert timestamptz not null default now()
+);
 `;
 
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
@@ -216,6 +225,53 @@ async function oeffnen({ ordner } = {}) {
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },
+    /* ---------- Adressbuch ---------- */
+    async kontakte(suche = '') {
+      const s = '%' + String(suche || '').trim() + '%';
+      return q(`select adresse, name, firma, telefon, notiz, quelle from kontakte
+                where $1 = '%%' or adresse ilike $1 or name ilike $1 or firma ilike $1
+                order by lower(coalesce(nullif(name, ''), adresse))`, [s]);
+    },
+    async kontaktSpeichern(k) {
+      const a = String((k && k.adresse) || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) throw new Error('Die E-Mail-Adresse sieht nicht gültig aus.');
+      const t = (x) => String(x || '').trim().slice(0, 300);
+      await q(`insert into kontakte (adresse, name, firma, telefon, notiz, quelle) values ($1,$2,$3,$4,$5,$6)
+               on conflict (adresse) do update set name = excluded.name, firma = excluded.firma, telefon = excluded.telefon, notiz = excluded.notiz, geaendert = now()`,
+        [a, t(k.name), t(k.firma), t(k.telefon), t(k.notiz), k.quelle === 'thunderbird' ? 'thunderbird' : 'hand']);
+      return a;
+    },
+    async kontaktLoeschen(adresse) { await q('delete from kontakte where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
+    /* Übernahme (z. B. aus Thunderbird): Vorhandene bleiben, wie sie sind; fehlende Namen werden ergänzt */
+    async kontakteUebernehmen(liste) {
+      let neu = 0;
+      for (const k of liste || []) {
+        const a = String(k.adresse || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) continue;
+        const r = await q(`insert into kontakte (adresse, name, firma, telefon, quelle) values ($1,$2,$3,$4,'thunderbird')
+                           on conflict (adresse) do update set name = case when kontakte.name = '' then excluded.name else kontakte.name end
+                           returning (xmax = 0) as neu`, [a, String(k.name || '').trim(), String(k.firma || '').trim(), String(k.telefon || '').trim()]);
+        if (r[0] && r[0].neu) neu++;
+      }
+      return neu;
+    },
+    /* Vorschläge beim Tippen: Adressbuch zuerst, dann Leute, die einem geschrieben haben */
+    async vorschlaege(text, max = 8) {
+      const s = String(text || '').trim(); if (s.length < 1) return [];
+      const p = '%' + s + '%';
+      return q(`select adresse, name, 'adressbuch' as art from kontakte where adresse ilike $1 or name ilike $1
+                union all
+                select distinct on (lower(von_adresse)) lower(von_adresse) as adresse, coalesce(von_name, '') as name, 'post' as art
+                  from nachrichten where von_adresse is not null and (von_adresse ilike $1 or von_name ilike $1)
+                    and lower(von_adresse) not in (select adresse from kontakte)
+                    and lower(von_adresse) not in (select adresse from absender)
+                    and von_adresse !~* '(no-?reply|noreply|donotreply|mailer-daemon)'
+                order by 1 limit 60`, [p]).then(r => {
+        const k = s.toLowerCase();
+        const vorne = (x) => (x.name.toLowerCase().startsWith(k) || x.adresse.startsWith(k)) ? 0 : 1;
+        return r.sort((x, y) => (x.art === y.art ? 0 : x.art === 'adressbuch' ? -1 : 1) || vorne(x) - vorne(y)
+          || (x.name || x.adresse).localeCompare(y.name || y.adresse, 'de')).slice(0, max);
+      });
+    },
     async zahlen() {
       const r = await q(`select (select count(*)::int from nachrichten) as mails,
                                 (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id where f.ordner = 'INBOX' and not n.gelesen) as ungelesen,

@@ -175,6 +175,21 @@ function ipc() {
     if (a.art === 'vergessen') { await db.absenderVergessen(a.adresse); return true; }
     throw new Error('Unbekannt.');
   });
+  /* Adressbuch: liste | speichern | loeschen | vorschlaege | thunderbird (Übernahme, bleibt auf dem Rechner) */
+  ipcMain.handle('post:kontakte', async (_e, a = {}) => {
+    if (a.art === 'liste') return db.kontakte(a.suche || '');
+    if (a.art === 'speichern') return db.kontaktSpeichern(a.kontakt || {});
+    if (a.art === 'loeschen') { await db.kontaktLoeschen(a.adresse); return true; }
+    if (a.art === 'vorschlaege') return db.vorschlaege(a.text || '');
+    if (a.art === 'thunderbird') {
+      const TB = require('./thunderbird');
+      const dateien = TB.adressbuecher();
+      if (!dateien.length) return { gefunden: false, neu: 0, gelesen: 0 };
+      const liste = await TB.lesen(dateien);
+      return { gefunden: true, gelesen: liste.length, neu: await db.kontakteUebernehmen(liste) };
+    }
+    throw new Error('Unbekannt.');
+  });
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
   ipcMain.handle('post:senden', async (_e, entwurf) => {

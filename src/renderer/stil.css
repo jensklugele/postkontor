@@ -49,7 +49,7 @@ button, input, select { font: inherit; color: inherit; }
 .konto .punkt { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; background: currentColor; }
 .konto .n { font-weight: 600; }
 .konto .a { color: var(--leise); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.konto .zahl { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--lila); color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+.konto .zahl { min-width: 18px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); border: 1px solid color-mix(in srgb, currentColor 45%, transparent); color: inherit; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .konto .zahl:empty { display: none; }
 .konto .bearb { grid-column: 3; opacity: 0; border: 0; background: none; color: var(--leise); cursor: pointer; padding: 0 4px; }
 .konto:hover .bearb, .konto:focus-within .bearb { opacity: 1; }
@@ -592,7 +592,7 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 .ordner-zeile.aktiv { background: var(--lila-hauch); border-color: #4c3a7a; color: #fff; }
 .ordner-zeile.aktiv svg { stroke: #c4b5fd; }
 .o-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.o-zahl { font-size: 11.5px; font-weight: 700; color: #c4b5fd; }
+.o-zahl { font-size: 11.5px; font-weight: 600; color: var(--farbe, #c4b5fd); font-variant-numeric: tabular-nums; }
 .od-liste { display: grid; gap: 2px; max-height: 55vh; overflow: auto; }
 #ordner-dialog form { position: relative; }
 
@@ -604,3 +604,82 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 .kd-wahl { min-width: 0; background: var(--flaeche2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13.5px; }
 .kd-info { grid-column: 2 / 4; color: #d9d5e2; }
 .kd-abgleich.gefunden .kd-info { color: #a7f3d0; } .kd-abgleich.neu .kd-info { color: #fde68a; }
+
+/* ---------- Werkzeug-Kacheln: Labels und Adressbuch ---------- */
+.werkzeuge { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wz-kachel { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); font: inherit; font-size: 13px; font-weight: 600; transition: border-color .15s, background .15s, box-shadow .15s; }
+.wz-kachel svg { width: 17px; height: 17px; fill: none; stroke: var(--lila-hell); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wz-kachel:hover { background: var(--flaeche2); border-color: #4c3a7a; box-shadow: 0 0 18px -8px var(--lila); }
+.wz-kachel:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: 2px; }
+
+/* ---------- Labels-Raum: übernimmt die ganze Fläche unter dem Banner ---------- */
+.labels-raum { position: fixed; inset: 52px 0 0 0; z-index: 40; background: radial-gradient(1200px 600px at 20% -10%, #1d1530 0%, #070609 60%); display: flex; flex-direction: column; animation: lr-auf .22s ease-out; }
+.labels-raum[hidden] { display: none !important; }
+@keyframes lr-auf { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none; }
+.lr-kopf { display: flex; align-items: center; gap: 16px; padding: 18px 28px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.lr-kopf .lr-haus { position: static; }
+.lr-kopf h2 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+.lr-kopf input { flex: 1; max-width: 460px; margin-left: auto; background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); border-radius: 10px; padding: 10px 14px; font: inherit; }
+.lr-kopf input:focus { outline: none; border-color: var(--lila); box-shadow: 0 0 0 3px rgba(139,92,246,.25); }
+.lr-inhalt { flex: 1; overflow: auto; padding: 22px 28px 40px; display: grid; gap: 30px; align-content: start; }
+.lr-konto h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 15px; color: var(--kf); }
+.lr-konto h3 small { color: var(--leise); font-weight: 400; font-size: 12.5px; }
+.lr-punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--kf); box-shadow: 0 0 10px var(--kf); align-self: center; }
+.lr-gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.lr-standard { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+.lr-kachel { position: relative; overflow: hidden; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  padding: 14px 14px 14px 18px; border-radius: 12px; font: inherit; color: var(--text);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lf) 14%, #141317), #111014); border: 1px solid color-mix(in srgb, var(--lf) 30%, transparent);
+  transition: transform .12s, box-shadow .15s, border-color .15s; }
+.lr-kachel:hover { transform: translateY(-2px); border-color: var(--lf); box-shadow: 0 10px 26px -14px var(--lf); }
+.lr-kachel:focus-visible { outline: 2px solid var(--lf); outline-offset: 2px; }
+.lr-band { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--lf); }
+.lr-kachel svg { width: 20px; height: 20px; fill: none; stroke: var(--lf); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lr-name { min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-name small { display: block; font-weight: 400; font-size: 11.5px; color: var(--leise); }
+.lr-zahl { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--leise); font-variant-numeric: tabular-nums; }
+.lr-zahl b { color: var(--lf); font-weight: 700; }
+.lr-kachel.klein { padding: 9px 12px 9px 14px; background: rgba(255,255,255,.025); border-color: rgba(255,255,255,.08); }
+.lr-kachel.klein .lr-name { font-weight: 500; font-size: 13px; }
+.lr-leer { color: var(--leise); margin: 0; } .lr-leer.gross { font-size: 16px; text-align: center; padding: 60px 0; }
+
+/* ---------- Adressbuch ---------- */
+.adressbuch { width: min(760px, 94vw); }
+.adb-leiste { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.adb-leiste input { flex: 1; min-width: 200px; background: var(--flaeche2); color: var(--text); border: 1px solid var(--linie); border-radius: 9px; padding: 9px 12px; font: inherit; }
+.adb-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 38vh; overflow: auto; }
+.adb-liste li.leer { color: var(--leise); padding: 10px 4px; }
+.adb-eintrag { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.adb-eintrag:hover, .adb-eintrag.aktiv { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+.adb-eintrag:focus-visible { outline: 2px solid var(--lila-hell); }
+.adb-kreis { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--lila), var(--lila-tief)); }
+.adb-text { min-width: 0; display: grid; } .adb-text b, .adb-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .adb-text small { color: var(--leise); }
+.adb-quelle { font-size: 10.5px; color: var(--leise); border: 1px solid var(--linie); border-radius: 6px; padding: 1px 5px; }
+.adb-karte { margin: 12px 0 0; border: 1px solid #4c3a7a; border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; background: rgba(139,92,246,.05); }
+.adb-karte[hidden] { display: none !important; }
+.adb-karte legend { padding: 0 6px; color: var(--lila-hell); font-weight: 600; }
+.adb-karte label { display: grid; gap: 4px; font-size: 12.5px; color: var(--leise); }
+.adb-karte label.breit { grid-column: 1 / -1; }
+.adb-karte input { background: var(--flaeche2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; }
+.adb-knoepfe { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; } .adb-knoepfe span { flex: 1; }
+
+/* ---------- Vorschläge beim Tippen ---------- */
+.vorschlaege { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; list-style: none; margin: 4px 0 0; padding: 4px; border-radius: 10px; background: #19171e; border: 1px solid #4c3a7a; box-shadow: 0 16px 34px -14px #000; max-height: 280px; overflow: auto; }
+.vorschlaege[hidden] { display: none !important; }
+.vorschlaege li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--text); }
+.vorschlaege li[aria-selected="true"], .vorschlaege li:hover { background: var(--lila-hauch); }
+.vorschlaege small { color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vorschlaege i { font-style: normal; font-size: 10.5px; color: var(--lila-hell); opacity: .75; }
+
+/* ---------- Machine with Concrete (Banner) ---------- */
+.maschine { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-left: 18px; -webkit-app-region: no-drag; app-region: no-drag; cursor: help; opacity: .92; }
+.ms-bild { width: 214px; height: 32px; overflow: visible; }
+.ms-achse { stroke: rgba(196,181,253,.22); stroke-width: 1; }
+.ms-motor { fill: #8b5cf6; filter: drop-shadow(0 0 3px #8b5cf6); }
+.ms-rad path { stroke: rgba(0,0,0,.6); stroke-width: .45; }
+.ms-nabe { fill: #0b0a0d; } .ms-ring { fill: none; stroke: rgba(0,0,0,.35); stroke-width: .8; } .ms-speiche { stroke: #0b0a0d; stroke-width: 1; stroke-linecap: round; }
+.ms-beton { fill: #5f5c63; stroke: #85828a; stroke-width: .6; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.ms-name { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(196,181,253,.62); }
+@media (max-width: 1180px) { .maschine { display: none; } }

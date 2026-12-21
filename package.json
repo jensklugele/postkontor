@@ -34,6 +34,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "imapflow": "^1.0.0",
     "mailparser": "^3.7.0",
-    "nodemailer": "^10.6.10"
+    "nodemailer": "^10.6.10",
+    "sql.js": "^1.17.0"
   }
 }

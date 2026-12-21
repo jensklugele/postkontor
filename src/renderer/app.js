@@ -474,6 +474,7 @@ async function nachHause() {
     if (eigen && !confirm('Die angefangene Mail verwerfen und zur Startseite?')) return;
   }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (window.labelsSchliessen) window.labelsSchliessen();
   $('#lk-menue').hidden = true; $('#lokal').setAttribute('aria-expanded', 'false');
   ki.abbrechen();
   zustand.bereich = 'alle'; zustand.kontoId = null; zustand.ordner = null; zustand.suche = ''; zustand.gewaehlt = null;
@@ -540,21 +541,21 @@ function kontoDialog(k = null) {
   } else vorlageSetzen('ionos');
   farbwahl(); $('#konto-dialog').showModal();
 }
-function meldung(t, gut) { const m = $('#kd-meldung'); m.textContent = t; m.className = 'meldung ' + (gut ? 'gut' : 'schlecht'); }
+function kdMeldung(t, gut) { const m = $('#kd-meldung'); m.textContent = t; m.className = 'meldung ' + (gut ? 'gut' : 'schlecht'); }
 $('#konto-form').vorlage.addEventListener('change', (e) => { vorlageSetzen(e.target.value); if (e.target.value === 'gmail') { $('#konto-form').bereich.value = 'privat'; } farbeVorschlagen(); });
 $('#konto-form').adresse.addEventListener('input', farbeVorschlagen);
 $('#konto-form').querySelectorAll('input[name=bereich]').forEach(r => r.addEventListener('change', farbeVorschlagen));
 $('#konto-neu').addEventListener('click', () => kontoDialog());
 $('#kd-abbrechen').addEventListener('click', () => $('#konto-dialog').close());
 $('#kd-testen').addEventListener('click', async () => {
-  meldung('Teste Verbindung …', true);
-  try { const r = await api.kontoTesten(formDaten()); r.ok ? meldung(`Verbindung klappt. ${r.mails} Mails im Posteingang, ${r.ungelesen} ungelesen.`, true) : meldung(r.fehler, false); }
-  catch (e) { meldung(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), false); }
+  kdMeldung('Teste Verbindung …', true);
+  try { const r = await api.kontoTesten(formDaten()); r.ok ? kdMeldung(`Verbindung klappt. ${r.mails} Mails im Posteingang, ${r.ungelesen} ungelesen.`, true) : kdMeldung(r.fehler, false); }
+  catch (e) { kdMeldung(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), false); }
 });
 $('#konto-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try { await api.kontoSpeichern(formDaten()); $('#konto-dialog').close(); await kontenLaden(); await listeLaden(); }
-  catch (x) { meldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), false); }
+  catch (x) { kdMeldung(String(x.message || x).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), false); }
 });
 $('#kd-loeschen').addEventListener('click', async () => {
   if (!bearbeitet || !confirm(`Konto „${bearbeitet.name}“ aus Postkontor entfernen? Die Mails auf dem Server bleiben erhalten.`)) return;
@@ -612,6 +613,9 @@ if (api.beimOrdnerNeu) api.beimOrdnerNeu(async (r) => {
 const ki = window.KiOberflaeche(api, el, $);
 await ki.aktualisieren();
 setInterval(() => ki.aktualisieren().catch(() => {}), 30000);
+/* Brücke für Adressbuch und Labels (eigene Dateien) */
+window.pk = { api, el, S, zustand, meldung, schreibenOeffnen, kontenLaden, listeLaden, ORDNER_BILD,
+  ordnerOeffnen: async (kontoId, pfad, name) => { zustand.ordner = { kontoId, pfad, name }; zustand.kontoId = null; zustand.gewaehlt = null; zustand.offen.add(kontoId); $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); } };
 zustand.vorlagen = await api.vorlagen();
 await lokalZeigen();
 await kontenLaden(); await listeLaden();

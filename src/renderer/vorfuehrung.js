@@ -44,7 +44,24 @@ window.vorfuehrung = function vorfuehrung() {
       { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], passt: 110 },
       { kdnr: '57', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'], passt: 0 }] }; },
     tresor: async (a) => a.art === 'stand' ? { gesetzt: true } : { ok: true },
-    ordnerliste: async () => [], absender: async () => [], beimAussortieren: () => {}, aktion: async () => ({ ok: true }),
+    ordnerliste: async () => {
+      const o = (k, pfad, name, art, eltern, u, n) => ({ konto_id: k, pfad, name, art, eltern: eltern || '', ebene: eltern ? 1 : 0, ungelesen: u, anzahl: n });
+      return [o(1, 'INBOX', 'Posteingang', 'eingang', '', 3, 214), o(1, 'Gesendete Objekte', 'Gesendet', 'gesendet', '', 0, 388), o(1, 'Entwürfe', 'Entwürfe', 'entwuerfe', '', 0, 2), o(1, 'Archiv', 'Archiv', 'archiv', '', 0, 1210), o(1, 'Archiv/2025', '2025', 'eigen', 'Archiv', 0, 640), o(1, 'Objekte/Ahornweg 7', 'Ahornweg 7', 'eigen', 'Objekte', 1, 36), o(1, 'Objekte/Birkenweg 3', 'Birkenweg 3', 'eigen', 'Objekte', 0, 22), o(1, 'Angebote', 'Angebote', 'eigen', '', 0, 48), o(1, 'Spam', 'Spam', 'spam', '', 0, 9), o(1, 'Papierkorb', 'Papierkorb', 'papierkorb', '', 0, 31),
+        o(2, 'INBOX', 'Posteingang', 'eingang', '', 1, 96), o(2, 'Gesendete Objekte', 'Gesendet', 'gesendet', '', 0, 140), o(2, 'Bezahlt', 'Bezahlt', 'eigen', '', 0, 77), o(2, 'Mahnungen', 'Mahnungen', 'eigen', '', 0, 4),
+        o(3, 'INBOX', 'Posteingang', 'eingang', '', 2, 300), o(3, 'Urlaub', 'Urlaub', 'eigen', '', 0, 41), o(3, 'Urlaub/Ferienwohnung', 'Ferienwohnung', 'eigen', 'Urlaub', 0, 19), o(3, 'Auto', 'Auto', 'eigen', '', 0, 12), o(3, 'Steuer', 'Steuer', 'eigen', '', 0, 26), o(3, 'Newsletter', 'Newsletter', 'eigen', '', 5, 120), o(3, 'Benachrichtigungen', 'Benachrichtigungen', 'eigen', '', 0, 88), o(3, '[Gmail]/Spam', 'Spam', 'spam', '', 0, 14)];
+    },
+    kontakte: async (a) => {
+      const L = [{ adresse: 'berger@hv-nord.example', name: 'Frau Berger', firma: 'Hausverwaltung Nord', telefon: '', notiz: '', quelle: 'thunderbird' },
+        { adresse: 'kontakt@dachdecker-sued.example', name: 'Dachdeckerei Süd', firma: '', telefon: '', notiz: '', quelle: 'thunderbird' },
+        { adresse: 'max@muster.example', name: 'Max Muster', firma: 'Musterbetrieb', telefon: '', notiz: '', quelle: 'hand' },
+        { adresse: 'service@stadtwerke.example', name: 'Stadtwerke Kundenservice', firma: '', telefon: '', notiz: '', quelle: 'thunderbird' }];
+      if (a.art === 'liste') return L.filter(k => !a.suche || JSON.stringify(k).toLowerCase().includes(a.suche.toLowerCase()));
+      if (a.art === 'vorschlaege') return L.filter(k => (k.name + k.adresse).toLowerCase().includes(String(a.text).toLowerCase())).map(k => ({ adresse: k.adresse, name: k.name, art: 'adressbuch' }))
+        .concat(String(a.text).toLowerCase().startsWith('be') ? [{ adresse: 'bernd@bau.example', name: 'Bernd Bauer', art: 'post' }] : []);
+      if (a.art === 'thunderbird') return { gefunden: true, gelesen: 212, neu: 0 };
+      return true;
+    },
+    absender: async () => [], beimAussortieren: () => {}, aktion: async () => ({ ok: true }),
     kiLaden: async () => {}, kiAbbrechen: async () => {}, kiClaudeSchluessel: async () => true,
     _kiTeil: null, beimKiTeil(fn) { this._kiTeil = fn; return () => {}; }, beimKiLadenStand: () => () => {},
     async kiVorschlag(k, id) {
