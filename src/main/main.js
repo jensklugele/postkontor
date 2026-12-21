@@ -2,7 +2,9 @@
 /* Postkontor – Hauptprozess. Fenster, Datenbank, Konten, Abholen.
    Passwörter werden mit dem Schlüsselbund des Betriebssystems verschlüsselt (Windows DPAPI, macOS Schlüsselbund)
    und nie im Klartext gespeichert. Postkontor ändert im Postfach nichts: es liest nur. */
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog, protocol } = require('electron');
+const ANZEIGE = require('./anzeige');
+protocol.registerSchemesAsPrivileged([{ scheme: 'postmail', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false } }]);
 const path = require('node:path');
 const fs = require('node:fs');
 const DB = require('./datenbank');
@@ -119,6 +121,7 @@ function ipc() {
   ipcMain.handle('post:konto-loeschen', (_e, id) => db.kontoLoeschen(Number(id)));
   ipcMain.handle('post:liste', (_e, f) => db.liste(f || {}));
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
+  ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
@@ -205,13 +208,27 @@ function fensterOeffnen() {
   fenster.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   fenster.webContents.on('will-navigate', (e) => e.preventDefault());
   /* Nur für automatische Prüfungen: Bild der Oberfläche speichern und beenden */
+  if (process.env.POSTKONTOR_PRUEF_KLICK) fenster.webContents.once('did-finish-load', () => setTimeout(() => fenster.webContents.executeJavaScript(process.env.POSTKONTOR_PRUEF_KLICK).catch(() => {}), 1200));
   if (process.env.POSTKONTOR_PRUEFBILD) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {
     fs.writeFileSync(process.env.POSTKONTOR_PRUEFBILD, (await fenster.capturePage()).toPNG()); app.quit();
-  }, 2500));
+  }, Number(process.env.POSTKONTOR_PRUEF_WARTEN || 2500)));
+}
+
+/* Abgeschotteter Rahmen für HTML-Mails: postmail://mail/<id>?bilder=1 */
+function anzeigeProtokoll() {
+  protocol.handle('postmail', async (req) => {
+    const u = new URL(req.url);
+    const id = Number(u.pathname.replace(/\D+/g, ''));
+    const n = id && db ? await db.nachricht(id) : null;
+    if (!n || !n.html) return new Response('Nicht gefunden', { status: 404 });
+    const { doc, csp } = ANZEIGE.seite(n.html, { bilder: u.searchParams.get('bilder') === '1' });
+    return new Response(doc, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
+  });
 }
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
+  anzeigeProtokoll();
   if (!(await datenbankOeffnen())) return;
   ipc();
   kiIpc();

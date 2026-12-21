@@ -75,6 +75,12 @@ Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral, Qwen oder C
 
 Ein Klick auf „Für Kontor“, und Mistral oder Qwen ziehen auf dem eigenen Rechner Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail. Alles lässt sich prüfen und ändern, dann geht es als Arbeitsnotiz an das Rechnungsprogramm [Kontor](https://github.com/jensklugele/kontor-frei). Wie die Brücke funktioniert: [`docs/KONTOR-BRUECKE.md`](docs/KONTOR-BRUECKE.md).
 
+### Schöne und sichere Anzeige
+
+<p align="center"><img src="bilder/html-sicher.png" alt="HTML-Mail mit Banner im abgeschotteten Rahmen, fremde Bilder blockiert" width="90%"></p>
+
+Mails mit Bannern und Gestaltung erscheinen so, wie der Absender sie gemeint hat, aber in einem abgeschotteten Rahmen: keine Skripte, keine Formulare, keine versteckten Rahmen. Bilder aus dem Internet werden erst nach Klick auf „Bilder anzeigen“ geladen, damit der Absender nicht erfährt, wann die Mail geöffnet wurde. Links öffnen im Browser.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

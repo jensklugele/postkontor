@@ -82,9 +82,26 @@ async function oeffnen(id) {
     (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: '📎 ' + a.name }))) : null,
     el('div', { class: 'aktionen' }, el('button', { class: 'knopf haupt', text: 'Antworten', onclick: () => antworten(n) }), el('button', { class: 'knopf leise', text: 'Als ungelesen markieren', onclick: async () => { await api.ungelesen(id); zustand.gewaehlt = null; ziel.replaceChildren(); await kontenLaden(); await listeLaden(); } })),
     ki.leiste(id, ziel),
-    el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' })].filter(Boolean));
+    inhaltAnzeigen(n)].filter(Boolean));
   await kontenLaden(); await listeLaden();
 }
+/* HTML-Mails im abgeschotteten Rahmen (eigener Ursprung, keine Skripte), Bilder aus dem Netz erst auf Klick */
+function inhaltAnzeigen(n) {
+  if (!n.html || !window.post) return el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' });
+  const box = el('div', { class: 'html-box' });
+  const rahmen = el('iframe', { class: 'html-mail', title: 'Inhalt der Mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', loading: 'lazy' });
+  rahmen.src = `postmail://mail/${n.id}`;
+  const leiste = el('div', { class: 'html-leiste' });
+  api.fremdbilder(n.id).then((z) => {
+    if (!z) return;
+    leiste.append(el('span', { text: `${z} Bild${z === 1 ? '' : 'er'} aus dem Internet blockiert, damit der Absender nicht sieht, wann du die Mail öffnest.` }),
+      el('button', { type: 'button', class: 'knopf leise klein', text: 'Bilder anzeigen', onclick: (e) => { rahmen.src = `postmail://mail/${n.id}?bilder=1`; e.target.closest('.html-leiste').remove(); } }));
+  });
+  const nurText = el('button', { type: 'button', class: 'knopf leise klein', text: 'Nur Text', onclick: () => box.replaceWith(el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' })) });
+  box.append(leiste, rahmen, el('div', { class: 'html-fuss' }, nurText));
+  return box;
+}
+
 /* HTML nur in reinen Text umwandeln – kein HTML aus Mails gelangt in die Oberfläche (sichere Anzeige folgt in Schritt 2) */
 function textAusHtml(html) {
   if (!html) return '';
