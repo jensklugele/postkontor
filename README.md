@@ -6,14 +6,16 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-<sub>Status: in Entwicklung · Schritt 1 von 7 fertig (Postfächer anlegen, Mails abholen, lokal speichern, keine Doppelten)</sub>
+**In voller Entwicklung · Version 0.11 · läuft bereits im eigenen Betrieb**
+
+<sub>IONOS und Gmail · Lesen, Antworten, Senden · Löschen, Archivieren, Spam · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 
 </div>
 
 ---
 
-<p align="center"><img src="bilder/postkontor-entwurf.jpg" alt="Entwurf der Postkontor-Oberfläche" width="100%"></p>
-<p align="center"><sub>Entwurf der Oberfläche. Alle Namen und Inhalte sind erfunden.</sub></p>
+<p align="center"><img src="bilder/aktionen-mit-mistral.png" alt="Postkontor heute: geöffnete Mail mit Aktionen-Schiene, Mistral und Für Kontor" width="100%"></p>
+<p align="center"><sub>So sieht Postkontor heute aus. Alle Namen und Inhalte sind erfunden.</sub></p>
 
 ## Warum noch ein Mailprogramm?
 
