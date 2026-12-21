@@ -43,7 +43,7 @@
     if (!w) return;
     const z = document.createElement('span'); z.className = 'wz'; z.setAttribute('aria-hidden', 'true'); z.textContent = bild(w.code, w.tag);
     const t = document.createElement('b'); t.textContent = `${w.temp} °C`;
-    const s = document.createElement('span'); s.textContent = `${w.ort} · ${wort(w.code)} · ${w.min}° / ${w.max}°`;
+    const s = document.createElement('span'); s.textContent = `${wort(w.code)} · ${w.min}° / ${w.max}°`; t.title = w.ort;
     box.replaceChildren(z, t, s); box.title = `Wetter in ${w.ort}`; box.hidden = false;
   }
   holen(); setInterval(holen, 20 * 60000);
@@ -73,4 +73,18 @@
   window.post.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
   window.post.beimStart(() => blitz());
   setInterval(zeichnen, 250);
+})();
+
+/* Online-Anzeige im Banner: lila = Postfächer erreichbar, rot = Internet weg oder Fehler beim letzten Abholen */
+(function () {
+  const box = document.getElementById('st-online'); if (!box || !window.post) return;
+  let fehler = '';
+  function zeigen() {
+    const online = navigator.onLine && !fehler;
+    box.classList.toggle('stoerung', !online);
+    box.querySelector('b').textContent = !navigator.onLine ? 'Offline' : fehler ? 'Störung' : 'Online';
+    box.title = !navigator.onLine ? 'Keine Internetverbindung' : fehler ? 'Beim letzten Abholen: ' + fehler : 'Postfächer erreichbar';
+  }
+  window.post.beimEnde((erg) => { const f = (erg || []).filter(e => e && e.fehler); fehler = f.map(e => `${e.konto}: ${e.fehler}`).join(' · '); zeigen(); });
+  addEventListener('online', zeigen); addEventListener('offline', zeigen); zeigen();
 })();

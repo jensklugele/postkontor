@@ -163,6 +163,12 @@ Beim Löschen zieht sich die Mail blitzschnell auf einen leuchtenden Punkt zusam
 
 Wie in Kontor schützt Postkontor die Daten, wenn niemand hinschaut: Nach einer Minute ohne Eingabe verschwimmen Liste und Mail, nach fünf Minuten (oder mit Strg + L) erscheint der Matrix-Bildschirm mit Uhr. Zurück geht es nur mit dem Code.
 
+### Zustand auf einen Blick
+
+<p align="center"><img src="bilder/banner-zustand.png" alt="Banner mit Uhr, Online-Anzeige, Mistral-Zustand und Zeitleiste; unten links schlicht Lokal gespeichert" width="90%"></p>
+
+Oben im Banner steht der Zustand des ganzen Programms: **Online** (lila, rot bei Störung oder ohne Internet), **Mistral bereit** mit knallgrünem Punkt, beim Arbeiten gelb mit „Mistral liest“, und die Zeitleiste bis zum nächsten Abholen.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

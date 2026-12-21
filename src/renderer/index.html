@@ -13,6 +13,10 @@
   <div class="banner-apps" aria-label="Auf einen Blick">
     <div class="pk-uhr" id="pk-uhr"></div>
     <div class="pk-wetter" id="pk-wetter" hidden></div>
+    <div class="pk-status" aria-label="Zustand">
+      <span class="st-online" id="st-online" title="Verbindung zu den Postfächern"><i aria-hidden="true"></i><b>Online</b></span>
+      <span class="ki-chips" id="ki-chips"></span>
+    </div>
     <div class="pk-takt" id="pk-takt" title="Zeit bis zum nächsten Abholen" role="timer" aria-label="Nächstes Abholen">
       <span class="tk-bahn"><span class="tk-fuell"></span><svg class="tk-blitz" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
       <span class="tk-zeit">5:00</span>
@@ -34,7 +38,6 @@
     <nav id="konten" class="konten" aria-label="Konten"></nav>
     <button id="konto-neu" class="knopf leise">+ Konto hinzufügen</button>
     <section class="ki-box" aria-label="KI-Helfer">
-      <div class="ki-chips" id="ki-chips"></div>
       <p class="ki-hinweis" id="ki-hinweis" hidden></p>
     </section>
     <div class="lk-rahmen">
@@ -45,7 +48,7 @@
         <button role="menuitem" id="lk-tresor" type="button">Tresor-Passwort ändern …</button>
       </div>
       <button class="lokal" id="lokal" type="button" title="" aria-haspopup="menu" aria-expanded="false" aria-controls="lk-menue">
-        <span class="lk-bild" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lk-punkt"></span></span>
+        <span class="lk-punkt" aria-hidden="true"></span>
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
