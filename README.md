@@ -19,7 +19,7 @@ Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows
 
 ## Die ersten Fortschritte
 
-Postkontor ist an einem einzigen langen Entwicklungstag vom ersten Abholen bis zum täglichen Werkzeug gewachsen, im Gespräch zwischen Hausmeister und KI. Die Bilderreihe zeigt, wie es Schritt für Schritt entstanden ist.
+Postkontor ist in kurzer Zeit vom ersten Abholen zum täglichen Werkzeug gewachsen, im Gespräch zwischen Hausmeister und KI. Die Bilderreihe zeigt, wie es Schritt für Schritt entstanden ist.
 
 <table>
 <tr>
