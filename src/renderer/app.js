@@ -83,7 +83,7 @@ async function listeLaden() {
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
       el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', bekannt: 'Absender hat schon an deine Geschäftsadresse geschrieben', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
-      el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null),
+      el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null, m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
       zeilenKnoepfe(m));
     li.addEventListener('click', () => oeffnen(m.id));
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') oeffnen(m.id); });
@@ -241,6 +241,7 @@ const SYMBOL = {
   spam: 'M12 3 3 20h18z|M12 10v4|M12 17v.01',
   geschaeftlich: 'M4 8h16v11H4z|M9 8V5h6v3|M4 13h16',
   privat: 'M3 11l9-7 9 7v9H3z|M10 20v-5h4v5',
+  keinspam: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z|M8.5 12l2.5 2.5 4.5-5',
   rechnung: 'M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6|M9 16h3',
   drucken: 'M6 9V3h12v6|M6 18H4v-7h16v7h-2|M6 14h12v7H6z',
   loeschen: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14|M10 11v6|M14 11v6'
@@ -297,6 +298,8 @@ function schiebetuer(n) {
   const kiFeld = (bild, text, ki_, datenK, tun) => ki.regen(el('button', { type: 'button', class: 'tuer-feld ki-tf' + (ki.bereit(ki_) ? ' bereit' : ''), 'data-ki': ki_, 'data-k': datenK, title: text,
     onclick: async (e) => { await drehen(e.currentTarget); zu(); await tun(); } }, el('img', { src: bild, alt: '', class: 'ki-tf-bild' }), el('span', { text })));
   schiene.append(
+    el('button', { type: 'button', class: 'tuer-feld banner-start', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)' }, S(SYMBOL.privat), el('span', { text: 'Start' })),
+    el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
     kiFeld('assets/ki-mistral.svg', 'Mistral', 'mistral', 'mistral', () => ki.vorschlag('mistral', n.id, $('#lesen'))),
     kiFeld('assets/ki-kontor.svg', 'Für Kontor', 'mistral', 'kontor', () => ki.fuerKontor(n.id, $('#lesen'))),
     el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
@@ -313,8 +316,11 @@ function schiebetuer(n) {
     feld('geschaeftlich', 'Geschäftlich', 'lila', () => einordnen(n, 'geschaeftlich')),
     feld('rechnung', 'Rechnung', 'gold', () => einordnen(n, 'rechnung')),
     feld('privat', 'Privat', 'gruen', () => einordnen(n, 'privat')),
+    feld('keinspam', 'Kein Spam', 'gruen', async () => {
+      try { const r = await api.absender({ art: 'keinspam', id: n.id }); meldung(`Zurück im Posteingang. ${r && r.adresse ? r.adresse + ' landet' : 'Der Absender landet'} nie wieder im Spam.`); await kontenLaden(); await listeLaden(); }
+      catch (e) { meldung(sauberFehler(e), 'schlecht'); } }),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
-    feld('drucken', 'Drucken', 'silber', () => window.print()),
+    feld('drucken', 'Drucken', 'silber', async () => { meldung('Druckansicht wird vorbereitet …'); try { await api.drucken(n.id); } catch (e) { meldung('Drucken ging nicht: ' + sauberFehler(e), 'schlecht'); } }),
     feld('loeschen', 'Löschen', 'rot', () => loeschen(n.id, document.querySelector(`#mails .mail[aria-selected="true"]`))));
   tuer.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tuer.classList.contains('offen')) { e.stopPropagation(); zu(); griff.focus(); } });
   tuer.append(griff, schiene);
@@ -524,6 +530,7 @@ if (api.beimSortierStand) api.beimSortierStand((s) => {
 });
 if (api.beimSortieren) api.beimSortieren((d) => { (d.gefunden || []).forEach(id => mistralGefunden.add(id)); });
 if (api.beimSortieren) api.beimSortieren((d) => { meldung(d.geschaeftlich ? `Mistral hat ${d.gelesen} Mails angeschaut und ${d.geschaeftlich} davon ins Geschäftliche gelegt.` : `Mistral hat ${d.gelesen} Mails angeschaut, alle bleiben privat.`); listeLaden(); kontenLaden(); });
+if (api.beimGerettet) api.beimGerettet((d) => { meldung(`${d.anzahl} wichtige Mail${d.anzahl === 1 ? '' : 's'} lag${d.anzahl === 1 ? '' : 'en'} im Spam und ${d.anzahl === 1 ? 'ist' : 'sind'} jetzt rot im Posteingang.`); kontenLaden(); listeLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 

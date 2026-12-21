@@ -34,6 +34,8 @@ window.vorfuehrung = function vorfuehrung() {
     zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
     abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
     beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {},
+    doppelte: async (a) => a === 'loeschen' ? { weg: 7, fehler: [] } : { anzahl: 7 }, beimDoppelteStand: () => {},
+    mistralAufraeumen: async (an) => ({ an: !!an, offen: an === undefined ? 12 : 12 }), beimAufraeumen: () => {},
     kiStatus: async () => ({ laeuft: true, modelle: { mistral: true }, profil: true,
       info: { mistral: { name: 'Mistral', farbe: '#ff8205', modell: 'mistral-nemo', herkunft: 'Mistral AI, Frankreich' } },
       claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),

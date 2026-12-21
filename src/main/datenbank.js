@@ -46,6 +46,8 @@ create index if not exists fundorte_nachricht on fundorte (nachricht_id);
 alter table konten add column if not exists signatur text;
 alter table konten add column if not exists absendername text;
 alter table nachrichten add column if not exists dringend boolean not null default false;
+update nachrichten set dringend = true where not dringend and gelesen = false and datum > now() - interval '30 days'
+  and betreff ~* '(wasserschaden|rohrbruch|notfall|notdienst|havarie|dringend|eilt|sofort|wichtig|gasgeruch|stromausfall|heizungsausfall)';
 alter table nachrichten add column if not exists lesebestaetigung_an text;
 alter table nachrichten add column if not exists lesebestaetigung text;
 alter table nachrichten add column if not exists ablage text;
@@ -119,14 +121,16 @@ const EINORDNUNG = `
 
 /* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
    Message-ID vergibt), gilt sie als doppelt, wenn Absender und Betreff gleich sind und sie höchstens zwei Minuten auseinander liegen. */
+/* Wichtig erkennen: was im Betreff nach Notfall klingt, glüht in der Liste rot */
+const WICHTIG = /(wasserschaden|wasserrohrbruch|rohrbruch|überschwemm|notfall|notdienst|havarie|dringend|eilt|eilig|sofort|wichtig|gasgeruch|brand|einbruch|stromausfall|heizungsausfall|kein warmwasser|aufzug steckt|urgent)/i;
 function ohneDoppelte(rows) {
   const gesehen = new Map(), aus = [];
   for (const r of rows) {
     const t = r.datum ? new Date(r.datum).getTime() : 0;
     const k = String(r.von_adresse || '').toLowerCase() + '|' + String(r.betreff || '').trim().toLowerCase();
     const frueher = gesehen.get(k) || [];
-    if (t && frueher.some(x => Math.abs(x - t) <= 120000)) continue;
-    frueher.push(t); gesehen.set(k, frueher); aus.push(r);
+    if (t && frueher.some(x => Math.abs(x - t) <= 120000)) { const behalten = aus.find(y => y._k === k && Math.abs((y.datum ? new Date(y.datum).getTime() : 0) - t) <= 120000); if (behalten) behalten.doppelt = (behalten.doppelt || 0) + 1; continue; }
+    frueher.push(t); gesehen.set(k, frueher); Object.defineProperty(r, '_k', { value: k, enumerable: false }); aus.push(r);
   }
   return aus;
 }
@@ -205,7 +209,7 @@ async function oeffnen({ ordner } = {}) {
         else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an)
                           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id`,
           [mid, m.vonName || null, m.vonAdresse || null, m.an || null, m.cc || null, m.betreff || '', m.datum || null,
-           m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen, !!m.dringend,
+           m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen, !!m.dringend || WICHTIG.test(m.betreff || ''),
            // war die Mail beim Abholen schon gelesen (z. B. am Handy), wird nicht mehr nachgefragt
            m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null]);
         await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
@@ -255,18 +259,23 @@ async function oeffnen({ ordner } = {}) {
        zurück kommen nur die überflüssigen Kopien. */
     async doppelte() {
       const rows = await q(`select n.id, lower(n.von_adresse) as von, lower(trim(coalesce(n.betreff, ''))) as betreff, n.datum,
-          regexp_replace(left(coalesce(nullif(n.text, ''), n.html, ''), 4000), '\\s+', ' ', 'g') as inhalt,
+          left(coalesce(nullif(n.text, ''), regexp_replace(coalesce(n.html, ''), '<[^>]*>', ' ', 'g')), 20000) as inhalt,
           exists (select 1 from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id and k.bereich = 'geschaeftlich') as gesch
         from nachrichten n
         where exists (select 1 from fundorte f left join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner
                       where f.nachricht_id = n.id and coalesce(o.art, 'eingang') not in ('papierkorb', 'spam', 'gesendet', 'entwuerfe'))
         order by n.id`);
+      /* Inhalt vergleichbar machen: ohne Leerraum, Zitatzeichen und Weiterleitungs-Kopfzeilen. Eine weitergeleitete Kopie
+         enthält das Original vollständig; zwei verschiedene Bestellungen mit anderen Nummern enthalten sich nicht. */
+      const glatt = (s) => String(s || '').toLowerCase().replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;/g, ' ').replace(/^\s*>+/gm, '').replace(/[\s\u00a0>*_|-]+/g, '');
+      const gleich = (a, b) => { if (!a || !b) return false; if (a === b) return true; const [k, l] = a.length < b.length ? [a, b] : [b, a]; return k.length >= 40 && k.length >= l.length * 0.6 && l.includes(k); };
       const gruppen = new Map(), weg = [];
       for (const r of rows) {
-        if (!r.datum || !r.inhalt.trim()) continue;
-        const k = r.von + '|' + r.betreff + '|' + r.inhalt;
+        r.g = glatt(r.inhalt);
+        if (!r.datum || !r.g) continue;
+        const k = r.von + '|' + r.betreff;
         const t = new Date(r.datum).getTime();
-        const g = (gruppen.get(k) || []).find(x => Math.abs(x.t - t) <= 120000);
+        const g = (gruppen.get(k) || []).find(x => Math.abs(x.t - t) <= 120000 && gleich(x.liste[0].g, r.g));
         if (g) g.liste.push(r); else gruppen.set(k, [...(gruppen.get(k) || []), { t, liste: [r] }]);
       }
       for (const gs of gruppen.values()) for (const g of gs) {
@@ -372,6 +381,27 @@ async function oeffnen({ ordner } = {}) {
       return (await q(`select n.id from nachrichten n join absender a on a.adresse = lower(n.von_adresse) and a.regel = 'spam'
                        where exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')`)).map(r => r.id);
     },
+    /* Wichtiges darf nie im Spam liegen: Mails im Spam-Ordner, die nach Hausmeister-Arbeit aussehen (Zähler, Ablesung,
+       Verwaltung, Schlüssel, Wasser, Heizung ...) oder von bekannten Geschäftskontakten kommen. */
+    async spamRetten() {
+      return q(`select distinct on (n.id) n.id, f.konto_id, lower(n.von_adresse) as von,
+          exists (select 1 from absender a where a.regel = 'privat' and a.adresse = lower(n.von_adresse)) as privat from nachrichten n
+          join fundorte f on f.nachricht_id = n.id
+          join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner and o.art = 'spam'
+        where not exists (select 1 from fundorte g left join ordner p on p.konto_id = g.konto_id and p.pfad = g.ordner
+                          where g.nachricht_id = n.id and coalesce(p.art, 'eingang') <> 'spam')
+          and not exists (select 1 from absender a where a.regel = 'spam' and a.adresse = lower(n.von_adresse) and a.seit > now() - interval '1 minute')
+          and (n.von_adresse ~* '(verwaltung|immobilien|hausverw|wohnen|immo\\.)' or n.von_name ~* '(verwaltung|immobilien)'
+               or n.betreff ~* '(m(ü|ue)ll|tonne|stra(ß|ss)e|str\\.|wasserschaden|rohrbruch|notfall|dringend|wichtig|z(ä|ae)hler|ablesung|verwaltung|hausverwaltung|schl(ü|ue)ssel|wasser|heizung|keller|treppenhaus|mieter|wohnung|objekt|hausmeister|rechnung|angebot|auftrag|reparatur|schaden|notdienst|weg )'
+               or exists (select 1 from absender a where a.regel in ('geschaeftlich', 'rechnung', 'privat')
+                          and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))
+               or exists (select 1 from fundorte h join konten k on k.id = h.konto_id join nachrichten m on m.id = h.nachricht_id
+                          left join ordner q on q.konto_id = h.konto_id and q.pfad = h.ordner
+                          where k.bereich = 'geschaeftlich' and lower(m.von_adresse) = lower(n.von_adresse) and coalesce(q.art, 'eingang') not in ('spam', 'papierkorb')))
+        order by n.id`);
+    },
+    async dringendSetzen(id) { await q('update nachrichten set dringend = true, gelesen = false where id = $1', [id]); },
+    async spamRegelWeg(adresse) { await q(`delete from absender where regel = 'spam' and adresse = $1`, [String(adresse || '').toLowerCase()]); },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },

@@ -150,3 +150,17 @@ test('Doppelte: nur wirklich gleiche Mails, eine bleibt (die geschäftliche)', a
   const n = await db.nachricht(weg[0]); assert.equal(n.message_id, '<d2@x>');
   await db.schliessen();
 });
+
+test('Doppelte: weitergeleitete Kopie zählt, andere Bestellnummer nicht', async () => {
+  const db = await DB.oeffnen();
+  const ge = await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const pr = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.com', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const d = new Date('2026-12-20T10:00:00Z').getTime();
+  const m = (id, text, betreff = 'Ausführung Ihrer Order') => ({ messageId: `<w${id}@x>`, vonAdresse: 'bank@bank.example', an: 'x', betreff, datum: new Date(d + id * 1000), text });
+  await db.nachrichtSpeichern(ge, 'INBOX', 1, 1, m(1, 'Wir bestätigen die Ausführung der Order Nummer 4711 über 10 Stück.'));
+  await db.nachrichtSpeichern(pr, 'INBOX', 1, 1, m(2, '---------- Weitergeleitete Nachricht ----------\nVon: bank\n\nWir bestätigen die Ausführung der Order Nummer 4711 über 10 Stück.'));
+  await db.nachrichtSpeichern(pr, 'INBOX', 1, 2, m(3, 'Wir bestätigen die Ausführung der Order Nummer 4712 über 25 Stück.'));
+  const weg = await db.doppelte();
+  assert.equal(weg.length, 1); assert.equal((await db.nachricht(weg[0])).message_id, '<w2@x>');
+  await db.schliessen();
+});

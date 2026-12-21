@@ -22,24 +22,23 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   let aufr = { an: false, offen: 0 };
   if (api.beimAufraeumen) api.beimAufraeumen((s) => { aufr = s; aktualisieren().catch(() => {}); });
   if (api.mistralAufraeumen) setTimeout(async () => { try { aufr = await api.mistralAufraeumen(); aktualisieren(); } catch (_) {} }, 3000);
+  async function schalten(an) { try { aufr = { ...aufr, ...(await api.mistralAufraeumen(an)) }; } catch (_) {} aktualisieren(); }
   async function aktualisieren() {
-    stand = await api.kiStatus();
+    const neu = await api.kiStatus();
+    /* Ist die Grafikkarte gerade voll beschäftigt, antwortet Ollama manchmal zu spät: dann den letzten guten Stand behalten */
+    stand = (!neu.laeuft && stand && stand.laeuft && (aufr.an || sortiert)) ? stand : neu;
     const box = $('#ki-chips'); box.replaceChildren();
-    for (const k of REIHE) {
-      const i = info(k);
-      /* Unten links nur der Zustand: „Mistral online“ – ein Klick lädt ihn, falls er fehlt */
-      const text = laeuft === k ? `${i.name} liest` : sortiert && k === 'mistral' ? `${i.name} sortiert ${sortiert.fertig}/${sortiert.gesamt}` : bereit(k) ? `${i.name} bereit` : stand.laeuft ? `${i.name} nicht geladen` : `${i.name} aus`;
-      const zustand = laeuft === k || (sortiert && k === 'mistral') ? 'arbeitet' : bereit(k) ? 'online' : 'aus';
-      box.append(el('button', { type: 'button', class: 'ki-status ' + zustand, title: `${i.name} · ${i.herkunft}` + (bereit(k) ? '' : '\nKlicken zum Laden.'),
-        onclick: () => chipKlick(k) }, el('span', { class: 'ks-punkt', 'aria-hidden': 'true' }), el('span', { text })));
-    }
-    if (api.mistralAufraeumen && bereit('mistral')) {
-      const t = aufr.an ? (sortiert ? `Kehraus ${sortiert.fertig}/${sortiert.gesamt} · Stopp` : 'Kehraus läuft · Stopp') : aufr.offen ? `Kehraus · ${aufr.offen} warten` : 'Kehraus';
-      box.append(el('button', { type: 'button', class: 'ki-status aufraeumen' + (aufr.an ? ' arbeitet' : ''),
-        title: aufr.an ? 'Kehraus stoppen: Mistral geht schlafen, Grafikkarte und Speicher werden sofort frei.' : 'Mistral macht Kehraus: liest die noch nicht einsortierten Mails und legt Geschäftliches ins Geschäftliche. Ist alles sauber, geht Mistral schlafen und gibt die Grafikkarte frei.',
-        onclick: async () => { try { aufr = { ...aufr, ...(await api.mistralAufraeumen(!aufr.an)) }; } catch (_) {} aktualisieren(); } },
-        el('span', { class: 'ks-punkt', 'aria-hidden': 'true' }), el('span', { text: t })));
-    }
+    /* Ein einziger Mistral-Knopf oben rechts: wecken, Fortschritt, schlafen legen */
+    const i = info('mistral') || { name: 'Mistral', herkunft: '' };
+    let text, zust, titel, klick;
+    if (!stand.laeuft || !bereit('mistral')) { text = stand.laeuft ? 'Mistral laden' : 'Mistral aus'; zust = 'aus'; titel = `${i.name} · ${i.herkunft}\nKlicken zum Einrichten.`; klick = () => chipKlick('mistral'); }
+    else if (laeuft === 'mistral') { text = 'Mistral liest …'; zust = 'arbeitet'; titel = 'Mistral arbeitet gerade für dich.'; klick = () => {}; }
+    else if (aufr.an) { text = sortiert ? `Mistral räumt auf ${sortiert.fertig}/${sortiert.gesamt}` : 'Mistral räumt auf'; zust = 'arbeitet'; titel = 'Klicken: Mistral schlafen legen. Grafikkarte und Speicher werden sofort frei.'; klick = () => schalten(false); }
+    else { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Mistral macht Kehraus. Sie liest die noch nicht einsortierten Mails, legt Geschäftliches ins Geschäftliche und geht danach von selbst wieder schlafen.'; klick = () => schalten(true); }
+    box.append(el('button', { type: 'button', class: 'mistral-knopf ' + zust, title: titel, onclick: klick },
+      el('img', { src: 'assets/ki-mistral.svg', alt: '' }), el('span', { text }),
+      zust === 'schlaeft' && aufr.offen ? el('b', { class: 'mk-zahl', text: String(aufr.offen), title: `${aufr.offen} Mails warten aufs Einsortieren` }) : null,
+      zust === 'arbeitet' && aufr.an ? el('em', { text: 'Stopp' }) : null));
     document.querySelectorAll('[data-ki]').forEach(b => b.classList.toggle('bereit', bereit(b.dataset.ki)));
     return stand;
   }

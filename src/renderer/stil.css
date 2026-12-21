@@ -874,3 +874,51 @@ body.aktionen-offen .mail-ansicht { border-radius: 14px; outline: 1px solid colo
 .ki-status.aufraeumen .ks-punkt { background: color-mix(in srgb, var(--mistral) 55%, #555); box-shadow: none; }
 .ki-status.aufraeumen.arbeitet .ks-punkt { background: var(--mistral); box-shadow: 0 0 8px var(--mistral); animation: ki-puls 1s ease-in-out infinite; }
 .ki-status.aufraeumen.arbeitet { color: #fff; background: color-mix(in srgb, var(--mistral) 16%, transparent); }
+
+/* Klickbar in der Fensterleiste: alles Bedienbare in der oberen Leiste ist kein Zieh-Bereich */
+.banner button, .banner a, .banner .doppelt-knopf, .banner .banner-haus, .banner .maschine { -webkit-app-region: no-drag; app-region: no-drag; }
+/* Doppelte haben ihre eigene Farbe: Türkis */
+:root { --doppelt: #22d3ee; }
+.doppelt-knopf { border-color: color-mix(in srgb, var(--doppelt) 55%, transparent); background: color-mix(in srgb, var(--doppelt) 10%, transparent); }
+.doppelt-knopf b { background: var(--doppelt); color: #03252b; }
+.doppelt-knopf em { color: var(--doppelt); }
+.doppelt-knopf:hover { background: color-mix(in srgb, var(--doppelt) 20%, transparent); }
+.doppelt-knopf:focus-visible { outline-color: var(--doppelt); }
+.mail .doppelt-mark { display: inline-grid; place-items: center; height: 16px; padding: 0 5px; margin-left: 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--doppelt) 18%, transparent); color: var(--doppelt); border: 1px solid color-mix(in srgb, var(--doppelt) 50%, transparent); vertical-align: 1px; }
+
+.tuer-feld.banner-start, .tuer-feld.banner-zu { --f: #c4b5fd; }
+.tuer-feld.banner-zu { --f: #9ca3af; }
+/* Ein einziger Mistral-Knopf oben rechts */
+.ki-chips { display: flex; }
+.ki-chips .mistral-knopf { height: 36px; border-radius: 11px; background: rgba(255,255,255,.04); border: 1px solid #26232d; }
+.mistral-knopf { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 8px; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
+.mistral-knopf img { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
+.mistral-knopf:hover { border-color: color-mix(in srgb, var(--mistral) 60%, transparent); background: color-mix(in srgb, var(--mistral) 12%, transparent); }
+.mistral-knopf:focus-visible { outline: 2px solid var(--mistral); outline-offset: 2px; }
+.mistral-knopf.schlaeft img { filter: grayscale(.6) brightness(.85); }
+.mistral-knopf.aus { color: var(--leise); }
+.mistral-knopf.aus img { filter: grayscale(1) brightness(.6); }
+.ki-chips .mistral-knopf.arbeitet { border-color: color-mix(in srgb, var(--mistral) 65%, transparent); background: color-mix(in srgb, var(--mistral) 16%, transparent); box-shadow: 0 0 16px -6px var(--mistral); }
+.mistral-knopf.arbeitet img { animation: ki-puls 1.2s ease-in-out infinite; }
+.mk-zahl { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; display: inline-grid; place-items: center; background: color-mix(in srgb, var(--mistral) 25%, transparent); color: var(--mistral); font-size: 11px; }
+.mistral-knopf em { font-style: normal; font-size: 11.5px; padding: 2px 8px; border-radius: 7px; background: rgba(0,0,0,.35); color: #fff; }
+/* Obere Leiste: ruhige Inseln gleicher Höhe */
+.banner { gap: 16px; }
+.banner .marke { min-width: 0; }
+.banner-haus { margin: 0 4px 0 6px; }
+.banner-apps { gap: 8px; }
+.banner-apps > .pk-uhr, .banner-apps > .pk-status { height: 36px; border-radius: 11px; }
+.pk-status { gap: 10px; padding: 0 12px; }
+.pk-status .pk-takt { height: auto; padding: 0; border: 0; background: none; gap: 6px; color: var(--leise); }
+.pk-status .pk-takt svg { width: 15px; height: 15px; }
+.st-trenner { width: 1px; height: 16px; background: #2e2b36; }
+.doppelt-knopf { margin: 0; height: 34px; }
+
+/* Wichtig: glüht rot, solange die Mail ungelesen ist */
+.mail.dringend { box-shadow: inset 3px 0 0 #f87171, 0 0 0 1px rgba(248,113,113,.45); }
+.mail.dringend.neu { animation: wichtig-gluehen 2.4s ease-in-out infinite; }
+.mail.dringend .betreff { color: #fecaca; }
+@keyframes wichtig-gluehen { 0%,100% { box-shadow: inset 3px 0 0 #f87171, 0 0 0 1px rgba(248,113,113,.45), 0 0 0 0 rgba(248,113,113,0); }
+  50% { box-shadow: inset 3px 0 0 #ef4444, 0 0 0 1px rgba(248,113,113,.8), 0 0 18px -2px rgba(239,68,68,.55); } }
+@media (prefers-reduced-motion: reduce) { .mail.dringend.neu { animation: none; } }

@@ -144,6 +144,15 @@ async function allesAbholen() {
     let aussortiert = 0;
     for (const id of await db.spamImPosteingang()) { try { await aktionAusfuehren(id, 'spam'); aussortiert++; } catch {} }
     if (aussortiert) melden('post:aussortiert', { anzahl: aussortiert });
+    /* Wichtiges aus dem Spam zurückholen: in den Posteingang, rot als dringend */
+    let gerettet = 0;
+    try {
+      for (const r of await db.spamRetten()) {
+        try { await aktionAusfuehren(r.id, 'verschieben', { kontoId: r.konto_id, pfad: 'INBOX' }); if (!r.privat) { await db.dringendSetzen(r.id); await db.absenderMerken(r.von, 'geschaeftlich'); } await db.spamRegelWeg(r.von); gerettet++; }
+        catch (e) { protokollZeile(`Aus dem Spam holen ging nicht (Mail ${r.id}): ${e.message}`); }
+      }
+    } catch (e) { protokollZeile('Spam-Prüfung ging nicht: ' + e.message); }
+    if (gerettet) { protokollZeile(`${gerettet} wichtige Mails aus dem Spam in den Posteingang geholt`); melden('post:gerettet', { anzahl: gerettet }); }
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);
   protokoll(ergebnisse);
@@ -247,11 +256,44 @@ function ipc() {
   ipcMain.handle('post:ordnerliste', () => db.ordnerListe());
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
+  /* Drucken: die Mail als sauberes PDF mit Kopf (Von, An, Datum, Betreff) erzeugen und im PDF-Programm öffnen.
+     Dort gibt es die Seitenansicht und den Druckknopf. Fremde Bilder werden dabei nicht geladen. */
+  ipcMain.handle('post:drucken', async (_e, id) => {
+    const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden.');
+    const esc = (s) => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const inhalt = n.html ? ANZEIGE.saeubern(n.html) : `<pre style="white-space:pre-wrap;font:inherit">${esc(n.text)}</pre>`;
+    const datum = n.datum ? new Date(n.datum).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) : '';
+    const doc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<style>body{font:11pt/1.5 Arial,Helvetica,sans-serif;color:#111;margin:0} .kopf{border-bottom:1.5pt solid #6d28d9;padding-bottom:8pt;margin-bottom:14pt}
+.kopf h1{font-size:15pt;margin:0 0 6pt} .kopf div{font-size:9.5pt;color:#444} img{max-width:100%;height:auto} table{max-width:100%}</style></head><body>
+<div class="kopf"><h1>${esc(n.betreff || '(ohne Betreff)')}</h1><div><b>Von:</b> ${esc(n.von_name ? n.von_name + ' <' + n.von_adresse + '>' : n.von_adresse)}</div>
+<div><b>An:</b> ${esc(n.an)}${n.cc ? ' · <b>Kopie:</b> ' + esc(n.cc) : ''}</div><div><b>Datum:</b> ${esc(datum)}</div></div>${inhalt}</body></html>`;
+    const w = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true, partition: 'druck' } });
+    try {
+      w.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|about):/.test(d.url) }));
+      await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(doc));
+      const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.6, bottom: 0.6, left: 0.7, right: 0.7 } });
+      const datei = path.join(app.getPath('temp'), `Postkontor-Druck-${n.id}.pdf`);
+      fs.writeFileSync(datei, pdf);
+      const fehler = await shell.openPath(datei); if (fehler) throw new Error(fehler);
+      return true;
+    } finally { w.destroy(); }
+  });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
   ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
   ipcMain.handle('post:absender', async (_e, a = {}) => {
     if (a.art === 'liste') return db.absenderListe(a.regel || 'spam');
+    /* Kein Spam: zurück in den Posteingang und den Absender nie wieder in den Spam legen */
+    if (a.art === 'keinspam') {
+      const n = await db.nachricht(Number(a.id)); if (!n) return null;
+      await db.spamRegelWeg(n.von_adresse);
+      for (const f of await db.fundorte(n.id)) { try { await aktionAusfuehren(n.id, 'verschieben', { kontoId: f.konto_id, pfad: 'INBOX' }); } catch (e) { protokollZeile('Kein Spam: ' + e.message); } }
+      const privat = (await db.absenderListe('privat')).some(x => x.adresse === String(n.von_adresse || '').toLowerCase());
+      if (!privat) await db.absenderMerken(n.von_adresse, 'geschaeftlich');
+      protokollZeile(`Kein Spam: ${n.von_adresse} kommt nie wieder in den Spam`);
+      return { ok: true, adresse: n.von_adresse };
+    }
     if (a.art === 'geschaeftlich' || a.art === 'privat' || a.art === 'rechnung') {
       const n = await db.nachricht(Number(a.id)); if (!n) return null;
       await db.bereichHand(n.id, a.art);
@@ -471,6 +513,14 @@ function fensterOeffnen() {
     if (m.length) Menu.buildFromTemplate(m).popup({ window: fenster });
   });
   fenster.webContents.session.setSpellCheckerLanguages(['de-DE']);
+  /* F9: Bildschirmfoto von Postkontor in den Datenordner (bildschirm.png), damit Claude es sich ansehen kann. Bleibt auf dem Rechner. */
+  fenster.webContents.on('before-input-event', async (e, ein) => {
+    if (ein.type !== 'keyDown' || ein.key !== 'F9') return;
+    e.preventDefault();
+    try { const bild = await fenster.webContents.capturePage(); fs.writeFileSync(path.join(datenOrdner(), 'bildschirm.png'), bild.toPNG());
+      melden('post:hinweis', { text: 'Bildschirmfoto gespeichert (bildschirm.png im Postkontor-Datenordner).' }); protokollZeile('Bildschirmfoto gespeichert'); }
+    catch (err) { protokollZeile('Bildschirmfoto ging nicht: ' + err.message); }
+  });
   /* Nur für automatische Prüfungen: Bild der Oberfläche speichern und beenden */
   if (process.env.POSTKONTOR_PRUEF_KLICK) fenster.webContents.once('did-finish-load', () => setTimeout(() => fenster.webContents.executeJavaScript(process.env.POSTKONTOR_PRUEF_KLICK).catch(() => {}), 1200));
   if (process.env.POSTKONTOR_PRUEFBILD) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {

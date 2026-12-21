@@ -1,7 +1,7 @@
 /* Knopf oben neben der Googol-Maschine: zeigt wirklich doppelte Mails und löscht die Kopien auf Klick. */
 (function () {
   'use strict';
-  const api = window.post; if (!api || !api.doppelte) return;
+  const api = window.post || window.pk && window.pk.api; if (!api || !api.doppelte) return;
   const k = document.getElementById('doppelt-knopf'), z = document.getElementById('doppelt-zahl');
   let laeuft = false;
   async function zaehlen() {
