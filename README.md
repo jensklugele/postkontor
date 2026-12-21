@@ -55,6 +55,30 @@ Die Maschine ist mehr als Schmuck, sie beschreibt, wie Postkontor arbeitet. Viel
 
 Noch nicht dabei und als Nächstes geplant: ein Setup zum Installieren, der Scanner-Knopf, Textbausteine, Unterhaltungen als Faden, Volltextsuche, der Kalender und die Übernahme alter Mails aus Thunderbird.
 
+## Erfahrungen mit Mistral auf dem eigenen Rechner
+
+Der KI-Helfer in Postkontor ist **Mistral NeMo** von Mistral AI aus Frankreich, ein offenes Sprachmodell mit rund zwölf Milliarden Parametern. Es läuft über Ollama direkt auf dem Arbeitsrechner im Büro. Keine Mail, kein Kundenname und kein Entwurf verlässt dafür den Rechner, und es gibt keine Kosten pro Anfrage.
+
+Die größte Überraschung im Alltag: wie schnell das geht. Kein Rechenzentrum, sondern ein ganz normaler Büro-PC mit Gaming-Grafikkarte:
+
+| | |
+|---|---|
+| Prozessor | AMD Ryzen 7 7700X, 8 Kerne |
+| Arbeitsspeicher | 32 GB |
+| Grafikkarte | NVIDIA GeForce RTX 4070 mit 12 GB |
+| System | Windows, 64 Bit |
+
+Das Modell passt vollständig in den Speicher der Grafikkarte. Antwortvorschläge, Zusammenfassungen und das Herauslesen eines Auftrags für Kontor kommen in wenigen Sekunden, und das Aufräumen im Hintergrund läuft nebenher, ohne dass die Arbeit stockt. Wer selbst ausprobieren will: Ollama installieren, `mistral-nemo` laden, Postkontor starten. Postkontor startet Ollama selbst, wenn es installiert ist, und zeigt oben im Banner, ob Mistral bereit ist, gerade liest oder sortiert.
+
+Was Mistral in Postkontor tut:
+
+- **Lesen:** lange Mails in einem Satz zusammenfassen und eine Antwort vorschlagen, im Ton des Absenders und ohne Floskeln
+- **Schreiben:** aus Stichworten eine fertige Mail machen, verbessern, kürzen, freundlicher oder förmlicher formulieren, mit „Rückgängig“
+- **Aufräumen:** im privaten Postfach erkennen, was eigentlich geschäftlich ist oder eine Rechnung, und es dorthin legen
+- **Für Kontor:** Kunde, Ansprechpartner, Objekt, Auftrag und Frist aus einer Auftragsmail herauslesen
+
+Mistral entscheidet dabei nie allein über Wichtiges: Gesendet wird nur auf Klick, an Kontor geht nur, was man vorher gesehen hat, und was man selbst einordnet, gilt immer vor der Einschätzung der KI.
+
 ## Was Postkontor ausmacht
 
 **Aufgeräumt lesen.** Drei Konten, drei Farben, eine Liste: Lila für das Geschäft, Goldgelb für Rechnungen, Grün für Privates. Keine Mail doppelt, keine Werbeflut im Blick, und wer etwas sucht, öffnet den Labels-Raum und hat alle Ordner auf einen Blick.
