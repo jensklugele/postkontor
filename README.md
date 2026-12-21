@@ -66,7 +66,7 @@ Die größte Überraschung im Alltag: wie schnell das geht. Kein Rechenzentrum, 
 | Prozessor | AMD Ryzen 7 7700X, 8 Kerne |
 | Arbeitsspeicher | 32 GB |
 | Grafikkarte | NVIDIA GeForce RTX 4070 mit 12 GB |
-| System | Windows, 64 Bit |
+| System | Windows 11 Home, 64 Bit |
 
 Das Modell passt vollständig in den Speicher der Grafikkarte. Antwortvorschläge, Zusammenfassungen und das Herauslesen eines Auftrags für Kontor kommen in wenigen Sekunden, und das Aufräumen im Hintergrund läuft nebenher, ohne dass die Arbeit stockt. Wer selbst ausprobieren will: Ollama installieren, `mistral-nemo` laden, Postkontor starten. Postkontor startet Ollama selbst, wenn es installiert ist, und zeigt oben im Banner, ob Mistral bereit ist, gerade liest oder sortiert.
 
