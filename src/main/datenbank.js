@@ -126,6 +126,13 @@ async function oeffnen({ ordner } = {}) {
       return r[0] && r[0].m != null ? Number(r[0].m) : 0;
     },
     /* Speichert eine Mail. Ergebnis: 'neu' | 'doppelt' (gleiche Mail schon aus anderem Weg da) | 'bekannt' (genau dieser Fundort schon da) */
+    /* Kennt Postkontor die Mail schon (gleiche Message-ID)? Dann nur den neuen Fundort eintragen und true melden. */
+    async fundortWennBekannt(kontoId, ordner, uidvalidity, uid, messageId) {
+      const mid = String(messageId || '').trim().toLowerCase(); if (!mid) return false;
+      const n = await q('select id from nachrichten where message_id = $1', [mid]); if (!n.length) return false;
+      await q('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5) on conflict do nothing', [n[0].id, kontoId, ordner, uidvalidity, uid]);
+      return true;
+    },
     async nachrichtSpeichern(kontoId, ordner, uidvalidity, uid, m) {
       const mid = kennung(m);
       return db.transaction(async (tx) => {

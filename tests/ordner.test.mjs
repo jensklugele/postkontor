@@ -61,3 +61,20 @@ test('Alle Ordner werden abgeholt; Verschieben gilt auf dem Server und sofort in
     await db.schliessen();
   } finally { await new Promise(r => server.close(r)); }
 });
+
+test('Gmail-Labels: bekannte Mails nur verknüpfen, Wichtig und Alle Nachrichten auslassen', async () => {
+  const { createRequire } = await import('node:module'); const req = createRequire(import.meta.url);
+  const DB = req('../src/main/datenbank.js'); const A = req('../src/main/abholen.js');
+  const o = (path, extra = {}) => ({ path, name: path.split('/').pop(), delimiter: '/', flags: new Set(), parentPath: path.includes('/') ? path.split('/').slice(0, -1).join('/') : '', ...extra });
+  const liste = A.ordnerAufbereiten([o('INBOX'), o('[Gmail]/Wichtig'), o('[Gmail]/Alle Nachrichten'), o('[Gmail]/Markiert'), o('Spanien'), o('Spanien/Ecolex Steuerberater')]);
+  assert.deepEqual(liste.map(x => x.pfad), ['INBOX', 'Spanien', 'Spanien/Ecolex Steuerberater']);
+  const db = await DB.oeffnen();
+  const k = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.example', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  await db.nachrichtSpeichern(k, 'INBOX', 1, 10, { messageId: '<Abc@x>', vonAdresse: 'a@b.example', betreff: 'Steuer Spanien', datum: new Date(), text: 'x' });
+  assert.equal(await db.fundortWennBekannt(k, 'Spanien/Ecolex Steuerberater', 7, 3, '<ABC@x>'), true);
+  assert.equal(await db.fundortWennBekannt(k, 'Spanien/Ecolex Steuerberater', 7, 3, '<ABC@x>'), true, 'zweites Mal ohne Fehler');
+  assert.equal(await db.fundortWennBekannt(k, 'Spanien', 7, 4, '<neu@x>'), false);
+  const im = await db.liste({ ordner: { kontoId: k, pfad: 'Spanien/Ecolex Steuerberater' } });
+  assert.deepEqual(im.map(x => x.betreff), ['Steuer Spanien']);
+  await db.schliessen();
+});

@@ -93,6 +93,11 @@ const AUSLASSEN = new Set(['alle', 'markiert', 'wichtig']);
 function ordnerArt(o) {
   if (String(o.path).toUpperCase() === 'INBOX') return 'eingang';
   if (o.specialUse && ART_USE[o.specialUse]) return ART_USE[o.specialUse];
+  /* Gmail-Sammelordner ohne eigene Mails (doppeln nur, was schon woanders liegt) */
+  const g = /^\[(?:Gmail|Google Mail)\][/.](.+)$/i.exec(String(o.path));
+  if (g && /^(wichtig|important)$/i.test(g[1])) return 'wichtig';
+  if (g && /^(markiert|starred|mit stern)$/i.test(g[1])) return 'markiert';
+  if (g && /^(alle nachrichten|all mail)$/i.test(g[1])) return 'alle';
   for (const [re, art] of ART_NAME) if (re.test(o.name || '') && !(o.parentPath || '').length) return art;
   return 'eigen';
 }
@@ -121,13 +126,16 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
     const hoechste = await db.hoechsteUid(konto.id, ordner, uidv);
     let bereich, nachUid;
     if (hoechste > 0) { bereich = `${hoechste + 1}:*`; nachUid = true; }
-    else { if (!mb.exists) bereich = null; else bereich = `${Math.max(1, mb.exists - MAX_ERST + 1)}:*`; nachUid = false; }
+    else { const max = /spam|papierkorb|trash|junk/i.test(ordner) ? 100 : MAX_ERST; if (!mb.exists) bereich = null; else bereich = `${Math.max(1, mb.exists - max + 1)}:*`; nachUid = false; }
     const liste = [];
     if (bereich) for await (const e of c.fetch(bereich, { uid: true, envelope: true, flags: true, size: true, internalDate: true }, { uid: nachUid })) {
       if (e.uid > hoechste) liste.push(e);
     }
     let n = 0;
     for (const e of liste) {
+      /* Schon bekannt (z. B. dieselbe Mail im Posteingang und unter einem Gmail-Label)? Dann nur den Fundort merken, nichts neu laden. */
+      const mid = e.envelope && e.envelope.messageId;
+      if (mid && db.fundortWennBekannt && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid)) { ergebnis.doppelt++; fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length }); continue; }
       const voll = await c.fetchOne(String(e.uid), { source: true }, { uid: true });
       const m = await zerlegen(voll.source, e);
       const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m);
@@ -146,7 +154,9 @@ async function abholen(db, konto, passwort, fortschritt = () => {}) {
     const ordner = ordnerAufbereiten(await c.list());
     if (db.ordnerSpeichern) await db.ordnerSpeichern(konto.id, ordner);
     const fehler = [];
-    for (const o of ordner) {
+    /* Reihenfolge beim Holen: Posteingang, dann eigene Ordner und Labels, dann Gesendet und Co., Spam und Papierkorb zuletzt */
+    const vorrang = { eingang: 0, eigen: 1, entwuerfe: 2, gesendet: 3, archiv: 4, spam: 5, papierkorb: 6 };
+    for (const o of [...ordner].sort((a, b) => (vorrang[a.art] ?? 1) - (vorrang[b.art] ?? 1))) {
       try { await ordnerAbholen(c, db, konto, o.pfad, fortschritt, ergebnis); }
       catch (e) { if (o.art === 'eingang') throw e; fehler.push(o.name); }
     }
