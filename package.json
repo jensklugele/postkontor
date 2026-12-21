@@ -1,6 +1,6 @@
 {
   "name": "postkontor",
-  "version": "0.22.0",
+  "version": "1.0.0",
   "description": "Postkontor – Mailprogramm im Kontor-Stil. Mehrere Postfächer, Daten bleiben auf dem eigenen Rechner.",
   "main": "src/main/main.js",
   "author": "Jens Kutzscher · JK Soft",

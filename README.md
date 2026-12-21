@@ -6,16 +6,54 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.22 · läuft bereits im eigenen Betrieb**
+**Version 1.0 · erster großer Meilenstein · täglich im eigenen Betrieb · Setup folgt**
 
-<sub>IONOS und Gmail · Lesen, Antworten, Senden · Labels und Ordner · Adressbuch · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
+<sub>IONOS und Gmail · Lesen, Schreiben mit Formatierung und Anhängen · Labels und Ordner · Adressbuch · Geschäftlich und Privat sauber getrennt · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was noch kommt, steht ehrlich im Fahrplan.</sub>
 
 </div>
 
 ---
 
 <p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Kurze Vorführung: Geschäftlich und Privat umschalten, Mail öffnen, Für Kontor mit Kundenabgleich, Labels, Adressbuch, Vorschläge beim Schreiben" width="100%"></p>
-<p align="center"><sub>Eine kleine Vorführung in 38 Sekunden (<a href="bilder/postkontor-vorfuehrung.mp4">auch als Video</a>). Alle Namen und Inhalte sind erfunden.</sub></p>
+<p align="center"><sub>Eine kleine Vorführung (<a href="bilder/postkontor-vorfuehrung.mp4">auch als Video</a>). Alle Namen und Inhalte sind erfunden.</sub></p>
+
+## Die Maschine im Banner
+
+<p align="center"><img src="bilder/googol-maschine.png" alt="Banner von Postkontor mit der kleinen Googol-Maschine zwischen Programmname und Uhr" width="100%"></p>
+
+Oben im Banner läuft eine kleine Googol-Maschine, eine Verbeugung vor dem Kunstwerk von Daniel de Bruin: Zahnräder, jedes zehnmal langsamer als das vorige. Das erste dreht sich in sechs Sekunden einmal, das zweite in einer Minute, das dritte in zehn Minuten, und weiter hinten sieht man keine Bewegung mehr. Beim Original mit hundert Rädern müsste das erste ein Googol Mal herum, eine Eins mit hundert Nullen, bis sich das letzte einmal dreht.
+
+Die Maschine ist mehr als Schmuck, sie beschreibt, wie Postkontor arbeitet. Viele kleine Räder greifen ineinander: Abholen, Sortieren, Mistral, Adressbuch, die Brücke zu Kontor. Vorne dreht sich ständig etwas, ganz hinten steht das Ziel ruhig und fest: Ordnung im Postfach und die Daten zu Hause. Wenn Post abgeholt wird, legt die Maschine zu und leuchtet in der Farbe des Postfachs, das gerade dran ist. Und überall, wo Postkontor arbeitet oder zählt, sitzt ein kleines Zahnrad: an den Zahlen der Konten, an den Kontopunkten, am Absenderbild und als Ladezeichen.
+
+## Alles, was Version 1.0 kann
+
+<table>
+<tr><td valign="top" width="50%">
+
+**Post**
+<br><sub>Mehrere Postfächer (IONOS, Gmail) mit eigener Farbe · alle Ordner und Gmail-Labels · keine doppelten Mails · Labels-Raum über den ganzen Bildschirm · Suche über alle Ordner · Löschen, Archivieren, Spam, Verschieben, Markieren, Drucken · Spam-Absender merken</sub>
+
+**Schreiben**
+<br><sub>Schriftart, Größe, fett, kursiv, unterstrichen, Farben · Bilder im Text · Anhänge, Fotos und ganze Ordner · Dringend und Lesebestätigung · Signatur je Konto · Adressbuch mit Vorschlägen beim Tippen, Übernahme aus Thunderbird</sub>
+
+**Ordnung**
+<br><sub>Geschäftlich und Privat streng getrennt: Weitergeleitete Geschäftspost, gemerkte Geschäftsabsender und Mistrals Einschätzung landen im Geschäftlichen, Rechnungen beim Rechnungskonto · „Geschäftlich“ und „Privat“ von Hand gelten immer vor</sub>
+
+</td><td valign="top" width="50%">
+
+**Mistral auf dem eigenen Rechner**
+<br><sub>Zusammenfassen und Antworten vorschlagen · aus Stichworten eine fertige Mail schreiben, verbessern, kürzen, freundlicher oder förmlicher machen · im Hintergrund aufräumen · Aufträge für Kontor herauslesen</sub>
+
+**Kontor**
+<br><sub>Aus einer Auftragsmail eine Arbeitsnotiz im Rechnungsprogramm · Kundenabgleich mit Kundennummer · neue Kunden als Vorschlag, angelegt erst nach Bestätigung</sub>
+
+**Ruhe und Sicherheit**
+<br><sub>Tresor vor „Für Kontor“ · Sichtschutz und Sperrbildschirm · sichere Anzeige fremder Mails · Häuschen und Ausweg in jedem Fenster · Uhr, Wetter, Zeitleiste mit Düsenjet, Googol-Maschine</sub>
+
+</td></tr>
+</table>
+
+Noch nicht dabei und als Nächstes geplant: ein Setup zum Installieren, der Scanner-Knopf, Textbausteine, Unterhaltungen als Faden, Volltextsuche, der Kalender und die Übernahme alter Mails aus Thunderbird.
 
 ## Was Postkontor ausmacht
 
