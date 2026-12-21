@@ -814,3 +814,29 @@ dialog.schreiben[open] { display: flex; height: min(94vh, 980px); max-height: 94
 .schreiben .sw-fuss { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--linie); }
 .schreiben .sw-fuss .sw-schalter { margin-right: auto; }
 .schreiben .meldung:empty { display: none; }
+
+.doppelt-knopf { display: inline-flex; align-items: center; gap: 8px; margin-left: 14px; padding: 6px 12px 6px 8px; border-radius: 999px; border: 1px solid rgba(242,201,76,.45);
+  background: rgba(242,201,76,.10); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.doppelt-knopf[hidden] { display: none; }
+.doppelt-knopf b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--gold); color: #1a1406; display: inline-grid; place-items: center; font-size: 12px; }
+.doppelt-knopf em { font-style: normal; font-weight: 700; color: var(--gold); }
+.doppelt-knopf:hover { background: rgba(242,201,76,.2); }
+.doppelt-knopf:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.doppelt-knopf.arbeitet { opacity: .7; cursor: progress; }
+
+/* Apple-Linie: Zahlen, Punkte und Absenderbild wieder ruhig und rund.
+   Zahnräder bleiben dort, wo etwas arbeitet: Maschine, Ladeanzeigen, Aktionen. */
+.konto .zahl::before, .konto .punkt::before, .ma-bild::before, .mail.neu .zeile-knoepfe .punkt::before { content: none; }
+.konto .zahl { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px; display: inline-grid; place-items: center;
+  background: color-mix(in srgb, currentColor 22%, transparent); border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  -webkit-text-fill-color: currentColor; color: inherit; text-shadow: none; font-size: 11.5px; font-weight: 600; line-height: 1; }
+.konto .punkt { width: 10px; height: 10px; border-radius: 50%; background: currentColor; filter: none; box-shadow: 0 0 8px color-mix(in srgb, currentColor 60%, transparent); }
+.ma-bild { border-radius: 50%; background: linear-gradient(145deg, color-mix(in srgb, var(--farbe) 80%, #fff 20%), color-mix(in srgb, var(--farbe) 65%, #000 35%)); }
+.mail.neu .zeile-knoepfe .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--lila); filter: none; box-shadow: 0 0 6px var(--lila); }
+
+/* Start oben in der festen Leiste: der Ausweg ist immer an derselben Stelle */
+.banner-haus { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 11px; margin: 0 6px 0 18px; border-radius: 999px;
+  border: 1px solid rgba(167,139,250,.45); background: rgba(139,92,246,.14); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+.banner-haus svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.banner-haus:hover { background: rgba(139,92,246,.28); }
+.banner-haus:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: 2px; }

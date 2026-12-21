@@ -10,7 +10,9 @@
 <body>
 <header class="banner">
   <div class="marke"><img src="assets/postkontor.svg" alt="" width="34" height="34"><div><b>Postkontor</b><span>Mailprogramm</span></div></div>
+  <button type="button" class="banner-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
   <div class="maschine" id="maschine" role="img" aria-label="Googol-Maschine: Zahnräder, jedes zehnmal langsamer als das vorige"></div>
+  <button type="button" class="doppelt-knopf" id="doppelt-knopf" hidden title="Wirklich doppelte Mails: gleicher Absender, gleicher Betreff, gleicher Inhalt. Eine bleibt stehen, die Kopien gehen in den Papierkorb."><b id="doppelt-zahl">0</b><span>doppelte Mails erkannt</span><em>Jetzt löschen</em></button>
   <div class="banner-apps" aria-label="Auf einen Blick">
     <div class="pk-uhr" id="pk-uhr"></div>
     <div class="pk-wetter" id="pk-wetter" hidden></div>
@@ -66,7 +68,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 1.0.4 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 1.0.5 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -147,7 +149,7 @@
         <button type="button" class="knopf haupt" id="adb-speichern">Speichern</button>
       </div>
     </fieldset>
-    <div class="knoepfe"><span></span><button type="submit" class="knopf haupt">Schließen</button></div>
+    <div class="knoepfe"><span></span><button type="submit" class="knopf haupt" formnovalidate>Schließen</button></div>
   </form>
 </dialog>
 <dialog id="absender-dialog" aria-labelledby="ab-titel">
@@ -270,6 +272,7 @@
 <script src="vorfuehrung.js"></script>
 <script src="uhr.js"></script>
 <script src="maschine.js"></script>
+<script src="doppelte.js"></script>
 <script src="sperre.js"></script>
 <script src="matrix.js"></script>
 <script src="ki-oberflaeche.js"></script>

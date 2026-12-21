@@ -133,3 +133,20 @@ test('Rechnung von Hand: Mail und künftige Mails des Absenders stehen im Rechnu
   assert.deepEqual(await db.liste({ kontoId: priv }), []);
   await db.schliessen();
 });
+
+test('Doppelte: nur wirklich gleiche Mails, eine bleibt (die geschäftliche)', async () => {
+  const db = await DB.oeffnen();
+  const ge = await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const pr = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.com', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const d = new Date('2026-12-20T10:00:00Z');
+  const m = (id, text, plus = 0) => ({ messageId: `<d${id}@x>`, vonAdresse: 'verwalter@hv.example', an: 'x', betreff: 'Zählerstand', datum: new Date(d.getTime() + plus), text });
+  await db.nachrichtSpeichern(ge, 'INBOX', 1, 1, m(1, 'Bitte  Zähler ablesen.'));
+  await db.nachrichtSpeichern(pr, 'INBOX', 1, 1, m(2, 'Bitte Zähler ablesen.', 30000));
+  await db.nachrichtSpeichern(pr, 'INBOX', 1, 2, m(3, 'Bitte auch den Keller prüfen.', 40000));
+  await db.nachrichtSpeichern(pr, 'INBOX', 1, 3, m(4, 'Bitte Zähler ablesen.', 3600000));
+  const weg = await db.doppelte();
+  const alle = await db.liste({}); const id = (mid) => alle.find(x => x.betreff && true) && null;
+  assert.equal(weg.length, 1);
+  const n = await db.nachricht(weg[0]); assert.equal(n.message_id, '<d2@x>');
+  await db.schliessen();
+});

@@ -250,6 +250,32 @@ async function oeffnen({ ordner } = {}) {
       return q(`select f.ordner, f.uidvalidity, f.uid, k.id as konto_id from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = $1`, [id]);
     },
     /* Nach Papierkorb/Archiv/Spam: die Mail verschwindet aus dem Posteingang. Ist sie noch woanders im Posteingang, bleibt sie sichtbar. */
+    /* Wirklich doppelte Mails: gleicher Absender, gleicher Betreff, höchstens 2 Minuten auseinander
+       und Wort für Wort derselbe Inhalt. Eine bleibt immer stehen (bevorzugt die im Geschäftspostfach),
+       zurück kommen nur die überflüssigen Kopien. */
+    async doppelte() {
+      const rows = await q(`select n.id, lower(n.von_adresse) as von, lower(trim(coalesce(n.betreff, ''))) as betreff, n.datum,
+          regexp_replace(left(coalesce(nullif(n.text, ''), n.html, ''), 4000), '\\s+', ' ', 'g') as inhalt,
+          exists (select 1 from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id and k.bereich = 'geschaeftlich') as gesch
+        from nachrichten n
+        where exists (select 1 from fundorte f left join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner
+                      where f.nachricht_id = n.id and coalesce(o.art, 'eingang') not in ('papierkorb', 'spam', 'gesendet', 'entwuerfe'))
+        order by n.id`);
+      const gruppen = new Map(), weg = [];
+      for (const r of rows) {
+        if (!r.datum || !r.inhalt.trim()) continue;
+        const k = r.von + '|' + r.betreff + '|' + r.inhalt;
+        const t = new Date(r.datum).getTime();
+        const g = (gruppen.get(k) || []).find(x => Math.abs(x.t - t) <= 120000);
+        if (g) g.liste.push(r); else gruppen.set(k, [...(gruppen.get(k) || []), { t, liste: [r] }]);
+      }
+      for (const gs of gruppen.values()) for (const g of gs) {
+        if (g.liste.length < 2) continue;
+        const bleibt = g.liste.find(r => r.gesch) || g.liste[0];
+        for (const r of g.liste) if (r !== bleibt) weg.push(r.id);
+      }
+      return weg;
+    },
     async ablegen(id, wohin, erledigt) {
       for (const f of erledigt) {
         await q('delete from fundorte where nachricht_id=$1 and konto_id=$2 and ordner=$3 and uidvalidity=$4 and uid=$5', [id, f.konto_id, f.ordner, f.uidvalidity, f.uid]);
