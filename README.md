@@ -55,6 +55,14 @@ Die Maschine ist mehr als Schmuck, sie beschreibt, wie Postkontor arbeitet. Viel
 
 Noch nicht dabei und als Nächstes geplant: ein Setup zum Installieren, der Scanner-Knopf, Textbausteine, Unterhaltungen als Faden, Volltextsuche, der Kalender und die Übernahme alter Mails aus Thunderbird.
 
+## Was das im Alltag bedeutet
+
+> Drei Postfächer, ein Programm. Postkontor führt meine geschäftliche Post, die Rechnungspost und mein privates Gmail in einer Ansicht zusammen, jedes in seiner Farbe, ohne doppelte Mails. Was über die Weiterleitung im falschen Postfach landet, erkennt Postkontor und legt es dorthin, wo es hingehört. Mistral liest im Hintergrund mit und trennt Geschäftliches, Rechnungen und Privates. Meine Ordner und Gmail-Labels sind alle da und gefüllt, mit einem Klick auf einen Blick.
+>
+> Das Sortieren von Hand, das Suchen und das Hin- und Herschieben, das jeden Tag Zeit gefressen hat, fällt weg. Es läuft einfach von selbst, und ich habe die Zeit wieder für die eigentliche Arbeit. Aufgeräumt und überschaubar. Ehrlich gesagt hat es mich überrascht, dass es so etwas in dieser Form noch nicht gab: lokal auf dem eigenen Rechner, ohne Cloud, und genau auf einen Handwerksbetrieb zugeschnitten.
+>
+> <sub>Jens Kutzscher, Hausmeisterservice Kutzscher, Leipzig</sub>
+
 ## Erfahrungen mit Mistral auf dem eigenen Rechner
 
 Der KI-Helfer in Postkontor ist **Mistral NeMo** von Mistral AI aus Frankreich, ein offenes Sprachmodell mit rund zwölf Milliarden Parametern. Es läuft über Ollama direkt auf dem Arbeitsrechner im Büro. Keine Mail, kein Kundenname und kein Entwurf verlässt dafür den Rechner, und es gibt keine Kosten pro Anfrage.
