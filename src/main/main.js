@@ -216,10 +216,16 @@ function ipc() {
   });
   /* Doppelte Mails: zählen, und nur auf Jens' Klick in den Papierkorb legen (30 Tage zurückholbar) */
   ipcMain.handle('post:doppelte', async (_e, art) => {
-    const ids = await db.doppelte();
-    if (art !== 'loeschen') return { anzahl: ids.length };
+    let ids;
+    try { ids = await db.doppelte(); } catch (e) { protokollZeile('Doppelte suchen ging nicht: ' + e.message); throw e; }
+    if (art !== 'loeschen') { protokollZeile(`Doppelte Mails erkannt: ${ids.length}`); return { anzahl: ids.length }; }
+    protokollZeile(`Doppelte Mails löschen: ${ids.length} Kopien gehen in den Papierkorb`);
     let weg = 0; const fehler = [];
-    for (const id of ids) { try { await aktionAusfuehren(id, 'papierkorb'); weg++; } catch (e) { fehler.push(e.message); } }
+    for (const id of ids) {
+      try { await Promise.race([aktionAusfuehren(id, 'papierkorb'), new Promise((_, n) => setTimeout(() => n(new Error('Server antwortet nicht')), 30000))]); weg++; }
+      catch (e) { fehler.push(e.message); protokollZeile(`Doppelte: Mail ${id} ging nicht: ${e.message}`); }
+      melden('post:doppelte-stand', { weg, gesamt: ids.length });
+    }
     protokollZeile(`Doppelte Mails in den Papierkorb: ${weg} von ${ids.length}`);
     return { weg, fehler: fehler.slice(0, 3) };
   });

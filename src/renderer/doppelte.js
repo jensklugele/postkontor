@@ -12,11 +12,12 @@
     if (laeuft) return; laeuft = true; k.classList.add('arbeitet'); k.querySelector('em').textContent = 'wird gelöscht …';
     try {
       const r = await api.doppelte('loeschen');
-      if (window.pk) window.pk.meldung(`${r.weg} doppelte Mails liegen jetzt im Papierkorb. Von jeder ist eine stehen geblieben.`);
+      if (window.pk) window.pk.meldung(`${r.weg} doppelte Mails liegen jetzt im Papierkorb. Von jeder ist eine stehen geblieben.` + (r.fehler && r.fehler.length ? ` Nicht geklappt: ${r.fehler.join(', ')}` : ''));
       if (window.pk) { window.pk.listeLaden(); window.pk.kontenLaden(); }
     } catch (e) { if (window.pk) window.pk.meldung('Löschen ging nicht: ' + e.message); }
     finally { laeuft = false; k.classList.remove('arbeitet'); k.querySelector('em').textContent = 'Jetzt löschen'; zaehlen(); }
   });
+  if (api.beimDoppelteStand) api.beimDoppelteStand((s) => { k.querySelector('em').textContent = `${s.weg} von ${s.gesamt} gelöscht …`; });
   api.beimEnde(() => zaehlen()); if (api.beimSortieren) api.beimSortieren(() => zaehlen());
   setTimeout(zaehlen, 4000);
 })();
