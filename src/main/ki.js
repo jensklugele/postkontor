@@ -140,3 +140,46 @@ async function auftrag(schluessel, mail, signal) {
 module.exports.FELDER = FELDER;
 module.exports.auftrag = auftrag;
 module.exports.auftragLesen = auftragLesen;
+
+
+/* ---------- Schreibhilfe im Schreibfenster (nur lokal) ---------- */
+const AUFGABEN = {
+  verbessern: 'Verbessere Rechtschreibung, Zeichensetzung und Satzbau. Inhalt, Ton und Länge bleiben gleich.',
+  kuerzer: 'Mach den Text deutlich kürzer und klarer. Alles Wichtige bleibt drin.',
+  freundlicher: 'Formuliere den Text freundlicher und wärmer, ohne übertrieben zu werden.',
+  foermlicher: 'Formuliere den Text förmlich und geschäftlich (Sie-Form), höflich und klar.',
+  entwurf: 'Die Notizen sind Stichworte. Schreibe daraus eine fertige, kurze Mail mit Anrede und Gruß.'
+};
+function schreibNachrichten(a, profil) {
+  const aufgabe = AUFGABEN[a.art] || AUFGABEN.verbessern;
+  const system = `Du bist der Schreibhelfer in einem Mailprogramm und schreibst für diesen Menschen:
+${(profil || 'Keine Angaben hinterlegt.').trim()}
+
+Aufgabe: ${aufgabe}
+- Schreibe in der Ich-Form des Absenders, nicht „wir“, außer der Text sagt selbst „wir“.
+- Beginne NIE mit Dankesfloskeln wie „Vielen Dank für Ihre Nachricht“.
+- Keine Gedankenstriche (–, —), keine Emojis, keine Signatur und keinen Namen am Ende.
+- Erfinde nichts: keine Termine, Preise oder Zusagen, die nicht im Text stehen. Fehlendes als Platzhalter in eckigen Klammern.
+- Gib NUR den fertigen Mailtext zurück, ohne Einleitung und ohne Erklärung.`;
+  const user = `${a.betreff ? 'Betreff: ' + a.betreff + '\n' : ''}${a.an ? 'An: ' + a.an + '\n' : ''}\n${String(a.text || '').slice(0, 7000)}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+function schreibSaeubern(s) {
+  return String(s || '').replace(/\r/g, '').replace(/^\s*(hier (ist|kommt)[^\n]*:|überarbeitete? (fassung|version)[^\n]*:)\s*\n/i, '')
+    .replace(/\s+[–—]\s+/g, ', ').replace(/[–—]/g, '-').trim();
+}
+async function schreiben(schluessel, a, profil, teil = () => {}, signal) {
+  const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
+  if (!String(a.text || '').trim()) throw new Error('Erst ein paar Worte schreiben, dann hilft Mistral weiter.');
+  nurLokal(BASIS());
+  const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
+    body: JSON.stringify({ model: m.modell, stream: true, messages: schreibNachrichten(a, profil), options: { temperature: 0.3, num_ctx: 8192 } }) });
+  if (!r.ok) throw new Error(r.status === 404 ? `${m.name} ist noch nicht geladen.` : 'Die KI antwortet nicht (' + r.status + ')');
+  let ganz = '';
+  for await (const z of zeilen(r)) { if (z.error) throw new Error(z.error); const t = z.message && z.message.content || ''; if (t) { ganz += t; teil(t); } }
+  return { text: schreibSaeubern(ganz) };
+}
+module.exports.schreiben = schreiben;
+module.exports.schreibNachrichten = schreibNachrichten;
+module.exports.schreibSaeubern = schreibSaeubern;
+module.exports.AUFGABEN = AUFGABEN;

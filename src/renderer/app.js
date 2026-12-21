@@ -366,11 +366,12 @@ function schreibenOeffnen(e = {}) {
   const sel = $('#sw-von'); sel.replaceChildren(...zustand.konten.map(k => el('option', { value: k.id, text: `${k.name} · ${k.adresse}` })));
   sel.value = String(e.kontoId || zustand.kontoId || zustand.konten[0].id);
   f.an.value = e.an || ''; f.cc.value = e.cc || ''; f.betreff.value = e.betreff || ''; f.text.value = e.text || '';
+  if (window.swEditor) window.swEditor.laden(e.text || '');
   $('#sw-titel').textContent = e.inReplyTo ? 'Antworten' : 'Neue Mail';
   $('#sw-meldung').textContent = ''; $('#sw-meldung').className = 'meldung';
   sigZeigen(); senderKnopf();
   $('#schreiben').showModal();
-  (e.an ? f.text : f.an).focus();
+  if (e.an) { const ed = $('#sw-editor'); ed.focus(); const r = document.createRange(); r.setStart(ed, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } else f.an.focus();
 }
 function senderKnopf() {
   const an = $('#sw-form').an.value.split(/[,;]/)[0].trim();
@@ -400,13 +401,16 @@ $('#sw-von').addEventListener('change', sigZeigen);
 $('#sw-form').an.addEventListener('input', senderKnopf);
 $('#sw-abbrechen').addEventListener('click', () => {
   const f = $('#sw-form');
-  if (f.text.value.trim() && !confirm('Diese Mail verwerfen?')) return;
+  if (window.swEditor && !window.swEditor.leer() && !confirm('Diese Mail verwerfen?')) return;
   $('#schreiben').close();
 });
+/* Esc schließt das Schreibfenster nicht mehr aus Versehen: Bei angefangenem Text erst nachfragen */
+$('#schreiben').addEventListener('cancel', (ev) => { ev.preventDefault(); $('#sw-abbrechen').click(); });
 $('#sw-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = $('#sw-form');
-  const entwurf = { kontoId: Number(f.kontoId.value), an: f.an.value, cc: f.cc.value, betreff: f.betreff.value, text: f.text.value,
+  const inh = window.swEditor ? window.swEditor.inhalt() : { text: f.text.value, html: '', anhangIds: [] };
+  const entwurf = { kontoId: Number(f.kontoId.value), an: f.an.value, cc: f.cc.value, betreff: f.betreff.value, text: inh.text, html: inh.html, anhangIds: inh.anhangIds,
     dringend: f.dringend.checked, lesebestaetigung: f.lesebestaetigung.checked,
     inReplyTo: swEntwurf.inReplyTo, references: swEntwurf.inReplyTo };
   $('#sw-senden').disabled = true;

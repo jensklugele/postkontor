@@ -43,6 +43,8 @@ window.vorfuehrung = function vorfuehrung() {
     kontorKunden: async () => { await new Promise(r => setTimeout(r, 300)); return { verbunden: true, kunden: [
       { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], passt: 110 },
       { kdnr: '57', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'], passt: 0 }] }; },
+    kiSchreiben: async (a) => { await new Promise(r => setTimeout(r, 900)); return { text: 'Hallo Frau Berger,\n\nich schaue mir das Licht im Treppenhaus Ahornweg 7 am Donnerstag an und tausche das Leuchtmittel im 2. OG.\n\nViele Grüße' }; },
+    anhaengeWaehlen: async (art) => art === 'ordner' ? [{ id: 'o1', name: 'Fotos Treppenhaus › 01.jpg', groesse: 2400000 }, { id: 'o2', name: 'Fotos Treppenhaus › 02.jpg', groesse: 2100000 }] : [{ id: 'd1', name: 'Angebot Leuchtmittel.pdf', groesse: 184000 }],
     tresor: async (a) => a.art === 'stand' ? { gesetzt: true } : { ok: true },
     ordnerliste: async () => {
       const o = (k, pfad, name, art, eltern, u, n) => ({ konto_id: k, pfad, name, art, eltern: eltern || '', ebene: eltern ? 1 : 0, ungelesen: u, anzahl: n });

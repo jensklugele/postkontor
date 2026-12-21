@@ -17,18 +17,53 @@ function adressenPruefen(feld, pflicht) {
   return liste.join(', ');
 }
 
+/* HTML aus dem Schreibfenster: Die Oberfläche säubert schon, hier wird zur Sicherheit noch einmal alles Gefährliche entfernt */
+function htmlSaeubern(html) {
+  return String(html || '')
+    .replace(/<(script|style|iframe|object|embed|form|textarea|select|button|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<\/?(script|style|iframe|object|embed|form|input|button|textarea|select|link|meta|base|noscript|template)\b[^>]*>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*("|')\s*(javascript|vbscript|file):[^"']*\2/gi, '$1=$2#$2');
+}
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* Eingefügte Bilder (data:-Adressen) werden zu Anhängen mit cid, damit sie überall angezeigt werden */
+function bilderAlsAnhang(html) {
+  const anhaenge = []; let n = 0;
+  const neu = html.replace(/src\s*=\s*("|')data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=\s]+)\1/gi, (_, q, typ, b64) => {
+    const cid = `bild${++n}.${Date.now()}@postkontor`;
+    anhaenge.push({ cid, filename: `bild-${n}.${typ.split('/')[1].replace('jpeg', 'jpg')}`, content: Buffer.from(b64.replace(/\s+/g, ''), 'base64'), contentType: typ, contentDisposition: 'inline' });
+    return `src=${q}cid:${cid}${q}`;
+  });
+  return { html: neu, anhaenge };
+}
+
+const GRENZE = 24 * 1024 * 1024;   // viele Anbieter nehmen nicht mehr als 25 MB
+
 function nachricht(konto, entwurf) {
   const an = adressenPruefen(entwurf.an, true);
   const cc = adressenPruefen(entwurf.cc, false);
   const betreff = String(entwurf.betreff || '').trim();
   if (!betreff) throw new Error('Bitte einen Betreff eintragen.');
   const text = String(entwurf.text || '').replace(/\r\n/g, '\n').trimEnd();
-  if (!text.trim()) throw new Error('Die Mail ist leer.');
+  if (!text.trim() && !/<img/i.test(String(entwurf.html || '')) && !(entwurf.anhaenge || []).length) throw new Error('Die Mail ist leer.');
   const signatur = String(konto.signatur || '').trim();
+  let html, bilder = [];
+  if (entwurf.html && String(entwurf.html).trim()) {
+    const sauber = htmlSaeubern(entwurf.html);
+    const sigHtml = signatur ? `<div class="pk-signatur" style="color:#555">-- <br>${esc(signatur).replace(/\n/g, '<br>')}</div>` : '';
+    const mitSig = !sigHtml ? sauber : sauber.includes('<div class="pk-zitat"') ? sauber.replace('<div class="pk-zitat"', sigHtml + '<br><div class="pk-zitat"') : sauber + '<br>' + sigHtml;
+    const b = bilderAlsAnhang(mitSig); bilder = b.anhaenge;
+    html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111">${b.html}</body></html>`;
+  }
+  const dateien = (entwurf.anhaenge || []).map(a => ({ filename: a.name, path: a.pfad }));
+  const groesse = (entwurf.anhaenge || []).reduce((s, a) => s + (Number(a.groesse) || 0), 0) + bilder.reduce((s, a) => s + a.content.length, 0);
+  if (groesse > GRENZE) throw new Error(`Die Anhänge sind zusammen ${Math.round(groesse / 1048576)} MB groß. Viele Postfächer nehmen höchstens 25 MB an. Bitte weniger oder kleinere Dateien anhängen.`);
   return {
     from: { name: konto.absendername || konto.name, address: konto.adresse },
     to: an, cc: cc || undefined, subject: betreff,
     text: mitSignatur(text, signatur),
+    html, attachments: [...bilder, ...dateien].length ? [...bilder, ...dateien] : undefined,
     inReplyTo: entwurf.inReplyTo || undefined,
     references: entwurf.references || entwurf.inReplyTo || undefined,
     headers: { 'X-Mailer': 'Postkontor (JK Soft)',
@@ -122,4 +157,4 @@ async function lesebestaetigung(konto, passwort, n) {
   return { ok: true, an };
 }
 
-module.exports = { senden, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh };
+module.exports = { senden, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh, htmlSaeubern, bilderAlsAnhang };

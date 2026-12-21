@@ -192,7 +192,32 @@ function ipc() {
   });
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
+  /* Anhänge: Dateien werden nur über das Auswahlfenster gewählt. Die Oberfläche bekommt Kennungen, nie selbst gewählte Pfade. */
+  const ANHAENGE = new Map();
+  const anhangMerken = (pfad, name) => { const st = fs.statSync(pfad); const id = require('node:crypto').randomUUID(); ANHAENGE.set(id, { pfad, name, groesse: st.size }); return { id, name, groesse: st.size }; };
+  ipcMain.handle('post:anhaenge-waehlen', async (_e, art = 'dateien') => {
+    const bilder = { name: 'Bilder und Fotos', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp', 'tif', 'tiff'] };
+    if (art === 'ordner') {
+      const r = await dialog.showOpenDialog(fenster, { title: 'Ordner anhängen', buttonLabel: 'Ordner anhängen', properties: ['openDirectory'] });
+      if (r.canceled || !r.filePaths[0]) return [];
+      const wurzel = r.filePaths[0], basis = path.basename(wurzel), aus = [];
+      (function lauf(d, tiefe) {
+        for (const n of fs.readdirSync(d, { withFileTypes: true })) {
+          if (aus.length >= 60 || n.name.startsWith('.') || /^(desktop\.ini|thumbs\.db)$/i.test(n.name)) continue;
+          const p = path.join(d, n.name);
+          if (n.isDirectory() && tiefe < 3) lauf(p, tiefe + 1);
+          else if (n.isFile()) aus.push(anhangMerken(p, path.join(basis, path.relative(wurzel, p)).split(path.sep).join(' › ')));
+        }
+      })(wurzel, 0);
+      return aus;
+    }
+    const r = await dialog.showOpenDialog(fenster, { title: art === 'fotos' ? 'Fotos anhängen' : 'Dateien anhängen', buttonLabel: 'Anhängen', properties: ['openFile', 'multiSelections'],
+      filters: art === 'fotos' ? [bilder] : [{ name: 'Alle Dateien', extensions: ['*'] }, bilder, { name: 'PDF und Dokumente', extensions: ['pdf', 'docx', 'doc', 'xlsx', 'xls', 'odt', 'ods', 'txt'] }] });
+    if (r.canceled) return [];
+    return r.filePaths.map(p => anhangMerken(p, path.basename(p)));
+  });
   ipcMain.handle('post:senden', async (_e, entwurf) => {
+    if (entwurf) entwurf.anhaenge = (entwurf.anhangIds || []).map(id => ANHAENGE.get(id)).filter(Boolean);
     const k = await db.kontoMitPasswort(Number(entwurf && entwurf.kontoId));
     if (!k) throw new Error('Bitte das Konto wählen, von dem gesendet wird.');
     if (!k.smtp_host) throw new Error('Für dieses Konto ist kein Postausgangsserver eingetragen.');
@@ -308,6 +333,13 @@ function kiIpc() {
     const alt = EINST().lesen().kontor || {};
     EINST().schreiben({ kontor: { adresse, schluessel: v.schluessel ? verschluesseln(String(v.schluessel).trim()) : alt.schluessel || null } });
     return { adresse, eingerichtet: true };
+  });
+  /* Mistral im Schreibfenster: verbessern, kürzen, freundlicher, förmlicher oder aus Stichworten schreiben */
+  ipcMain.handle('post:ki-schreiben', async (_e, a = {}) => {
+    if (kiLauf) kiLauf.abort();
+    kiLauf = new AbortController(); const sig = kiLauf.signal;
+    try { return await KI.schreiben('mistral', a, kiProfil(), (t) => melden('post:ki-schreib-teil', { t }), sig); }
+    finally { kiLauf = null; }
   });
   ipcMain.handle('post:ki-abbrechen', () => { if (kiLauf) kiLauf.abort(); return true; });
 }

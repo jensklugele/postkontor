@@ -66,7 +66,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 0.15 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 0.16 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -208,7 +208,47 @@
     <label>An<input name="an" autocomplete="off" placeholder="name@beispiel.de, weitere mit Komma"></label>
     <label>Kopie<input name="cc" autocomplete="off"></label>
     <label>Betreff<input name="betreff" autocomplete="off"></label>
-    <label class="sw-text">Text<textarea name="text" rows="14" spellcheck="true"></textarea></label>
+    <div class="sw-text">
+      <span class="sw-text-titel" id="sw-text-titel">Text</span>
+      <div class="sw-werkzeug" role="toolbar" aria-label="Schrift und Einfügen" id="sw-werkzeug">
+        <select id="sw-schriftart" title="Schriftart" aria-label="Schriftart">
+          <option value="">Schriftart</option><option value="Arial, Helvetica, sans-serif">Arial</option><option value="Verdana, sans-serif">Verdana</option>
+          <option value="Georgia, serif">Georgia</option><option value="'Times New Roman', serif">Times</option><option value="'Courier New', monospace">Courier</option>
+        </select>
+        <select id="sw-groesse" title="Schriftgröße" aria-label="Schriftgröße">
+          <option value="">Größe</option><option value="2">Klein</option><option value="3">Normal</option><option value="4">Groß</option><option value="5">Sehr groß</option>
+        </select>
+        <span class="sw-trenner" aria-hidden="true"></span>
+        <button type="button" data-befehl="bold" title="Fett (Strg + B)" aria-label="Fett"><b>F</b></button>
+        <button type="button" data-befehl="italic" title="Kursiv (Strg + I)" aria-label="Kursiv"><i>K</i></button>
+        <button type="button" data-befehl="underline" title="Unterstrichen (Strg + U)" aria-label="Unterstrichen"><u>U</u></button>
+        <span class="sw-farbe-rahmen">
+          <button type="button" id="sw-farbe-knopf" title="Schriftfarbe" aria-label="Schriftfarbe" aria-haspopup="true" aria-expanded="false"><span class="sw-a">A</span><span class="sw-farbstrich" id="sw-farbstrich"></span></button>
+          <span class="sw-farben" id="sw-farben" role="group" aria-label="Farbe wählen" hidden></span>
+        </span>
+        <button type="button" data-befehl="insertUnorderedList" title="Aufzählung" aria-label="Aufzählung"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg></button>
+        <button type="button" data-befehl="removeFormat" title="Formatierung entfernen" aria-label="Formatierung entfernen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h12M12 5l-3 14M4 20l16-16"/></svg></button>
+        <span class="sw-trenner" aria-hidden="true"></span>
+        <button type="button" id="sw-bild" title="Bild in den Text einfügen" aria-label="Bild einfügen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg><span>Bild</span></button>
+        <button type="button" id="sw-anhang" title="Dateien anhängen" aria-label="Dateien anhängen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5 12.6 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.8 7.4"/></svg><span>Datei</span></button>
+        <button type="button" id="sw-fotos" title="Fotos anhängen" aria-label="Fotos anhängen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg><span>Fotos</span></button>
+        <button type="button" id="sw-ordner" title="Ganzen Ordner anhängen" aria-label="Ordner anhängen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Ordner</span></button>
+        <input type="file" id="sw-bild-datei" accept="image/*" multiple hidden>
+      </div>
+      <div class="sw-ki" role="group" aria-label="Mistral hilft beim Schreiben" id="sw-ki">
+        <span class="sw-ki-name"><i aria-hidden="true"></i>Mistral</span>
+        <button type="button" data-ki="entwurf" title="Aus deinen Stichworten eine fertige Mail machen">Aus Stichworten</button>
+        <button type="button" data-ki="verbessern" title="Rechtschreibung und Satzbau verbessern">Verbessern</button>
+        <button type="button" data-ki="kuerzer">Kürzer</button>
+        <button type="button" data-ki="freundlicher">Freundlicher</button>
+        <button type="button" data-ki="foermlicher">Förmlicher</button>
+        <span class="sw-ki-stand" id="sw-ki-stand" aria-live="polite"></span>
+        <button type="button" class="sw-ki-zurueck" id="sw-ki-zurueck" hidden title="Den Text von vor Mistral zurückholen">Rückgängig</button>
+      </div>
+      <div class="sw-editor" id="sw-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sw-text-titel" spellcheck="true"></div>
+      <textarea name="text" hidden aria-hidden="true" tabindex="-1"></textarea>
+      <ul class="sw-anhaenge" id="sw-anhaenge" aria-label="Anhänge"></ul>
+    </div>
     <div class="sw-schalter" role="group" aria-label="Versandoptionen">
       <label class="schalter dringend"><input type="checkbox" name="dringend"><span>❗ Dringend</span></label>
       <label class="schalter lese"><input type="checkbox" name="lesebestaetigung"><span>✓ Lesebestätigung anfordern</span></label>
@@ -234,6 +274,7 @@
 <script src="sperre.js"></script>
 <script src="matrix.js"></script>
 <script src="ki-oberflaeche.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 <script src="adressbuch.js"></script>
 <script src="labels.js"></script>
