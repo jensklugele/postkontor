@@ -926,3 +926,14 @@ body.aktionen-offen .mail-ansicht { border-radius: 14px; outline: 1px solid colo
 .ki-chips .mistral-knopf.arbeitet img { animation: mistral-dreh 2.4s linear infinite; filter: drop-shadow(0 0 5px var(--mistral)); }
 @keyframes mistral-dreh { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ki-chips .mistral-knopf.arbeitet img { animation: none; } }
+
+.sw-ki .sw-ki-antwort { border-color: color-mix(in srgb, var(--mistral) 60%, transparent); background: color-mix(in srgb, var(--mistral) 14%, transparent); color: #fff; font-weight: 600; }
+.sw-ki .sw-ki-antwort:hover { background: color-mix(in srgb, var(--mistral) 26%, transparent); }
+/* Leiste zuckt nicht mehr: feste Breiten, gleich breite Ziffern, weiche Übergänge */
+.banner, .banner * { font-variant-numeric: tabular-nums; }
+.ki-chips .mistral-knopf { width: 236px; justify-content: flex-start; overflow: hidden; }
+.ki-chips .mistral-knopf > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.pk-status .tk-zeit { min-width: 4ch; text-align: right; }
+.banner .maschine { flex: 1 1 auto; min-width: 0; }
+.banner .doppelt-knopf { flex-shrink: 0; transition: opacity .3s; }
+.banner-apps > *, .ki-chips .mistral-knopf { transition: background .3s, border-color .3s, box-shadow .3s, color .3s; }

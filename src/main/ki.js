@@ -148,7 +148,8 @@ const AUFGABEN = {
   kuerzer: 'Mach den Text deutlich kürzer und klarer. Alles Wichtige bleibt drin.',
   freundlicher: 'Formuliere den Text freundlicher und wärmer, ohne übertrieben zu werden.',
   foermlicher: 'Formuliere den Text förmlich und geschäftlich (Sie-Form), höflich und klar.',
-  entwurf: 'Die Notizen sind Stichworte. Schreibe daraus eine fertige, kurze Mail mit Anrede und Gruß.'
+  entwurf: 'Die Notizen sind Stichworte. Schreibe daraus eine fertige, kurze Mail mit Anrede und Gruß.',
+  antwort: 'Lies die ORIGINALMAIL gründlich, verstehe, was der Absender will oder fragt, und schreibe eine logische, passende Antwort darauf mit Anrede und Gruß. Gehe auf jede Frage und jedes Anliegen ein. Stehen eigene NOTIZEN dabei, geben sie vor, was inhaltlich geantwortet wird. Übernimm den Ton der Originalmail (Du oder Sie, locker oder förmlich). Was du nicht wissen kannst (Termine, Preise, Zusagen), setzt du als Platzhalter in eckige Klammern.'
 };
 function schreibNachrichten(a, profil) {
   const aufgabe = AUFGABEN[a.art] || AUFGABEN.verbessern;
@@ -161,7 +162,9 @@ Aufgabe: ${aufgabe}
 - Keine Gedankenstriche (–, —), keine Emojis, keine Signatur und keinen Namen am Ende.
 - Erfinde nichts: keine Termine, Preise oder Zusagen, die nicht im Text stehen. Fehlendes als Platzhalter in eckigen Klammern.
 - Gib NUR den fertigen Mailtext zurück, ohne Einleitung und ohne Erklärung.`;
-  const user = `${a.betreff ? 'Betreff: ' + a.betreff + '\n' : ''}${a.an ? 'An: ' + a.an + '\n' : ''}\n${String(a.text || '').slice(0, 7000)}`;
+  const user = a.art === 'antwort'
+    ? `${a.betreff ? 'Betreff: ' + a.betreff + '\n' : ''}${a.an ? 'Antwort an: ' + a.an + '\n' : ''}\nORIGINALMAIL:\n${String(a.original || '').slice(0, 6000)}\n\nNOTIZEN:\n${String(a.text || '').trim() || '(keine)'}`
+    : `${a.betreff ? 'Betreff: ' + a.betreff + '\n' : ''}${a.an ? 'An: ' + a.an + '\n' : ''}\n${String(a.text || '').slice(0, 7000)}`;
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 function schreibSaeubern(s) {
@@ -170,7 +173,7 @@ function schreibSaeubern(s) {
 }
 async function schreiben(schluessel, a, profil, teil = () => {}, signal) {
   const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
-  if (!String(a.text || '').trim()) throw new Error('Erst ein paar Worte schreiben, dann hilft Mistral weiter.');
+  if (a.art === 'antwort' ? !String(a.original || '').trim() : !String(a.text || '').trim()) throw new Error(a.art === 'antwort' ? 'Hier gibt es keine Mail, auf die Mistral antworten könnte. Das geht beim Antworten.' : 'Erst ein paar Worte schreiben, dann hilft Mistral weiter.');
   nurLokal(BASIS());
   const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
     body: JSON.stringify({ model: m.modell, stream: true, messages: schreibNachrichten(a, profil), options: { temperature: 0.3, num_ctx: 8192 } }) });

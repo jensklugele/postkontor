@@ -142,11 +142,15 @@
     if (laeuft) return;
     sync();
     const t = form.text.value.replace(ZITAT, '').trim();
-    if (!t) { melden('Erst ein paar Worte oder Stichworte schreiben, dann hilft Mistral weiter.'); ed.focus(); return; }
+    const zitatEl = ed.querySelector('.pk-zitat');
+    const original = zitatEl ? zitatEl.innerText.trim() : '';
+    if (b.dataset.ki === 'antwort' && !original) { melden('„Lesen und antworten“ geht, wenn du auf eine Mail antwortest.'); return; }
+    if (!t && b.dataset.ki !== 'antwort') { melden('Erst ein paar Worte oder Stichworte schreiben, dann hilft Mistral weiter.'); ed.focus(); return; }
     laeuft = true; kiBox.classList.add('arbeitet'); const st = $('#sw-ki-stand'); st.textContent = 'Mistral schreibt …'; if (window.zahnradLader) st.prepend(window.zahnradLader()); melden('');
     const zitat = ed.querySelector('.pk-zitat');
     try {
-      const r = await api().kiSchreiben({ art: b.dataset.ki, text: t, betreff: form.betreff.value, an: form.an.value });
+      if (b.dataset.ki === 'antwort') { st.textContent = 'Mistral liest die Mail und denkt nach …'; if (window.zahnradLader) st.prepend(window.zahnradLader()); }
+      const r = await api().kiSchreiben({ art: b.dataset.ki, text: t, original, betreff: form.betreff.value, an: form.an.value });
       vorKi = ed.innerHTML;
       const z = zitat ? zitat.outerHTML : '';
       ed.innerHTML = zuHtml(r.text) + (z ? '<br>' + z : ''); sync();
