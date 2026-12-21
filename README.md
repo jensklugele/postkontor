@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-<sub>Status: in Planung · Entwurf steht · Bau beginnt mit Abschnitt 1</sub>
+<sub>Status: in Entwicklung · Konzept und Oberflächenentwurf stehen</sub>
 
 </div>
 
@@ -57,7 +57,7 @@ Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
 - **Lokale KI:** Whisper für Sprache zu Text, ein offenes Sprachmodell (z. B. aus Europa) über eine lokale Laufzeit
 - **Sicherheit:** HTML-Mails nur in einem abgeschotteten Fenster, fremde Bilder erst auf Klick
 
-## Bauabschnitte
+## Entwicklungsschritte
 
 1. Gerüst, Konten anlegen, Mails abholen und lokal speichern, ohne Doppelte
 2. Lesen: Ampel, sichere Anzeige, Anhänge, gelesen und ungelesen, Geschäftlich und Privat
@@ -69,7 +69,7 @@ Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
 
 ## Mitmachen
 
-Postkontor steht ganz am Anfang. Wer Erfahrung mit IMAP, Electron oder lokalen Sprachmodellen hat,
+Postkontor ist in der frühen Entwicklung. Wer Erfahrung mit IMAP, Electron oder lokalen Sprachmodellen hat,
 ist herzlich eingeladen: Ideen als **Issue**, Code als **Pull Request**.
 
 ## Lizenz
