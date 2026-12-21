@@ -209,6 +209,33 @@ $('#sw-form').addEventListener('submit', async (ev) => {
 });
 $('#neu').addEventListener('click', () => schreibenOeffnen({}));
 
+/* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */
+function amStart() { return zustand.bereich === 'alle' && !zustand.kontoId && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }
+function hausStand() { $('#haus').hidden = amStart(); }
+async function nachHause() {
+  const sw = $('#schreiben');
+  if (sw.open) {
+    const f = $('#sw-form'); const eigen = f.text.value.replace(/\n\nAm [^\n]* schrieb [\s\S]*$/, '').trim();
+    if (eigen && !confirm('Die angefangene Mail verwerfen und zur Startseite?')) return;
+  }
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('#lk-menue').hidden = true; $('#lokal').setAttribute('aria-expanded', 'false');
+  ki.abbrechen();
+  zustand.bereich = 'alle'; zustand.kontoId = null; zustand.suche = ''; zustand.gewaehlt = null;
+  $('#suche').value = '';
+  document.querySelectorAll('.bereiche button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.bereich === 'alle')));
+  $('#lesen').replaceChildren();
+  await kontenLaden(); await listeLaden();
+  $('#mails').scrollTop = 0;
+  hausStand(); $('#neu').focus();
+}
+document.addEventListener('click', (e) => { const h = e.target.closest('[data-haus]'); if (h) { e.preventDefault(); nachHause(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && e.key === 'Home') { e.preventDefault(); nachHause(); }
+  else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'n' || e.key === 'N') && !document.querySelector('dialog[open]')) { e.preventDefault(); schreibenOeffnen({}); }
+});
+setInterval(hausStand, 400);
+
 /* ---------- Konto-Dialog ---------- */
 let farbe = FARBEN[0], bearbeitet = null, farbeVonHand = false;
 /* Feste Farben: Geschäftlich lila, Rechnungen goldgelb, privat (Gmail) grün – gelten auch für die Laserlinie beim Abholen */

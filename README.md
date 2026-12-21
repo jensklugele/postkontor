@@ -90,6 +90,16 @@ Beim Schreiben gibt es zwei Schalter: **Dringend** (rot) und **Lesebestätigung 
 
 Die KI-Helfer haben eigene Zeichen in ihren Farben (eigene Gestaltung, keine Firmenlogos).
 
+### Eigener Banner, Uhr, Wetter, Häuschen
+
+<p align="center"><img src="bilder/banner-uhr-wetter.png" alt="Postkontor mit eigenem Banner, Uhr, Wetter, goldenem Knopf E-Mail schreiben und Häuschen" width="90%"></p>
+
+Statt der grauen Windows-Leiste hat Postkontor einen eigenen Banner mit Uhr (wie in Kontor), Datum, Kalenderwoche und Wetter (Open-Meteo, ohne Konto). Der goldene Knopf **E-Mail schreiben** steht ganz oben. Das **Häuschen** führt von überall mit einem Klick zurück zur Startansicht, auch aus offenen Fenstern heraus (Alt + Pos1).
+
+<p align="center"><img src="bilder/ki-matrix-aktiv.png" alt="KI-Knöpfe mit Matrix-Regen; Mistral arbeitet gerade, Laserkante in Mistral-Farben" width="70%"></p>
+
+In den Zeichen der KI-Helfer rieselt ein kleiner Matrix-Regen in ihren Farben. Arbeitet ein Helfer, läuft eine Laserkante in seinen Farben um Knopf und Antwortfeld.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

@@ -149,6 +149,7 @@ function ipc() {
     await db.lesebestaetigungErledigt(n.id, 'gesendet');
     return erg;
   });
+  ipcMain.handle('post:wetter', () => wetter());
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));
   ipcMain.handle('post:ordner-waehlen', async () => {
@@ -159,7 +160,39 @@ function ipc() {
   });
 }
 
+/* ---------- Wetter (Open-Meteo, ohne Konto, keine persönlichen Daten; nur der Ort wird abgefragt) ---------- */
+let wetterSpeicher = null;
+async function wetter() {
+  if (wetterSpeicher && Date.now() - wetterSpeicher.zeit < 20 * 60000) return wetterSpeicher.daten;
+  const ort = EINST().lesen().wetterOrt || { name: 'Leipzig', lat: 51.34, lon: 12.37 };
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${Number(ort.lat)}&longitude=${Number(ort.lon)}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FBerlin&forecast_days=1`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    const daten = { ort: ort.name, temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, tag: !!j.current.is_day,
+      max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]) };
+    wetterSpeicher = { zeit: Date.now(), daten };
+    return daten;
+  } catch { return wetterSpeicher ? wetterSpeicher.daten : null; }
+}
+
 /* ---------- KI-Helfer ---------- */
+/* Ist Ollama installiert, läuft aber nicht, startet Postkontor es leise im Hintergrund (höchstens alle 60 s ein Versuch). */
+let ollamaVersuch = 0;
+function ollamaPfad() {
+  if (process.platform !== 'win32') return null;
+  const orte = [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama', 'ollama.exe'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama', 'ollama.exe')];
+  return orte.find(o => { try { return fs.existsSync(o); } catch { return false; } }) || null;
+}
+async function ollamaStatus() {
+  const s = await KI.status();
+  const exe = ollamaPfad();
+  if (!s.laeuft && exe && Date.now() - ollamaVersuch > 60000) {
+    ollamaVersuch = Date.now();
+    try { require('node:child_process').spawn(exe, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch {}
+  }
+  return { ...s, installiert: s.laeuft || !!exe };
+}
 let kiLauf = null;
 function kiProfil() {
   try { return fs.readFileSync(path.join(datenOrdner(), 'ki-profil.txt'), 'utf8').slice(0, 4000); } catch { return ''; }
@@ -169,7 +202,7 @@ function claudeSchluessel() {
   try { return entschluesseln(e); } catch { return null; }
 }
 function kiIpc() {
-  ipcMain.handle('post:ki-status', async () => ({ ...(await KI.status()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])),
+  ipcMain.handle('post:ki-status', async () => ({ ...(await ollamaStatus()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])),
     claude: { name: KI.CLAUDE.name, farbe: KI.CLAUDE.farbe, herkunft: KI.CLAUDE.herkunft, eingerichtet: !!claudeSchluessel() }, profil: !!kiProfil() }));
   ipcMain.handle('post:ki-laden', async (_e, k) => {
     await KI.laden(k, (f) => melden('post:ki-laden-stand', { k, ...f }));
@@ -214,9 +247,26 @@ function kiIpc() {
   ipcMain.handle('post:ki-abbrechen', () => { if (kiLauf) kiLauf.abort(); return true; });
 }
 
+/* Einmalige Übergabe der Kontor-Verbindung: liegt „kontor-verbindung.json“ im Datenordner, wird sie
+   verschlüsselt übernommen und die Datei danach gelöscht (der Schlüssel liegt dann nirgends mehr im Klartext). */
+function verbindungUebernehmen() {
+  const datei = path.join(datenOrdner(), 'kontor-verbindung.json');
+  if (!fs.existsSync(datei)) return;
+  try {
+    const v = JSON.parse(fs.readFileSync(datei, 'utf8'));
+    const adresse = String(v.adresse || '').trim().replace(/\/+$/, '');
+    const schluessel = String(v.schluessel || '').trim();
+    if (!/^https:\/\/[^\s/]+/i.test(adresse) || schluessel.length < 32) throw new Error('unvollständig');
+    EINST().schreiben({ kontor: { adresse, schluessel: verschluesseln(schluessel) } });
+    fs.rmSync(datei, { force: true });
+  } catch (e) { console.error('Kontor-Verbindung nicht übernommen:', e.message); }
+}
+
 function fensterOeffnen() {
   fenster = new BrowserWindow({
     width: 1440, height: 900, minWidth: 980, minHeight: 620, backgroundColor: '#0b0a0d', title: 'Postkontor',
+    /* keine graue Windows-Leiste: eigener Banner, die Fensterknöpfe zeichnet Windows passend dunkel darüber */
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#c4b5fd', height: 52 },
     icon: path.join(__dirname, '..', 'renderer', 'assets', 'postkontor.png'),
     webPreferences: { preload: path.join(__dirname, '..', 'preload', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true }
   });
@@ -224,6 +274,20 @@ function fensterOeffnen() {
   /* Links aus Mails nie im Programm öffnen, sondern im Browser – und nur http(s) */
   fenster.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   fenster.webContents.on('will-navigate', (e) => e.preventDefault());
+  /* Rechtsklick: Ausschneiden, Kopieren, Einfügen, Alles markieren und Rechtschreibvorschläge */
+  fenster.webContents.on('context-menu', (_e, p) => {
+    const f = p.editFlags || {}; const m = [];
+    for (const w of (p.dictionarySuggestions || []).slice(0, 5)) m.push({ label: w, click: () => fenster.webContents.replaceMisspelling(w) });
+    if (p.misspelledWord) m.push({ label: 'Zum Wörterbuch hinzufügen', click: () => fenster.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
+    if (p.isEditable) m.push({ label: 'Rückgängig', role: 'undo', enabled: f.canUndo }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo }, { type: 'separator' },
+      { label: 'Ausschneiden', role: 'cut', enabled: f.canCut });
+    if (p.isEditable || p.selectionText) m.push({ label: 'Kopieren', role: 'copy', enabled: f.canCopy });
+    if (p.isEditable) m.push({ label: 'Einfügen', role: 'paste', enabled: f.canPaste }, { label: 'Als reinen Text einfügen', role: 'pasteAndMatchStyle', enabled: f.canPaste });
+    if (p.isEditable || p.selectionText) m.push({ type: 'separator' }, { label: 'Alles markieren', role: 'selectAll' });
+    if (p.linkURL && /^https?:/i.test(p.linkURL)) m.push({ type: 'separator' }, { label: 'Link-Adresse kopieren', click: () => require('electron').clipboard.writeText(p.linkURL) });
+    if (m.length) Menu.buildFromTemplate(m).popup({ window: fenster });
+  });
+  fenster.webContents.session.setSpellCheckerLanguages(['de-DE']);
   /* Nur für automatische Prüfungen: Bild der Oberfläche speichern und beenden */
   if (process.env.POSTKONTOR_PRUEF_KLICK) fenster.webContents.once('did-finish-load', () => setTimeout(() => fenster.webContents.executeJavaScript(process.env.POSTKONTOR_PRUEF_KLICK).catch(() => {}), 1200));
   if (process.env.POSTKONTOR_PRUEFBILD) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -247,6 +311,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   anzeigeProtokoll();
   if (!(await datenbankOeffnen())) return;
+  verbindungUebernehmen();
   ipc();
   kiIpc();
   fensterOeffnen();

@@ -3,7 +3,17 @@
 window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   const REIHE = ['mistral', 'qwen', 'claude'];
   const BILD = { mistral: 'assets/ki-mistral.svg', qwen: 'assets/ki-qwen.svg', claude: 'assets/ki-claude.svg', kontor: 'assets/ki-kontor.svg' };
-  const zeichen = (k) => el('span', { class: 'ki-zeichen', 'aria-hidden': 'true' }, el('img', { src: BILD[k], alt: '' }));
+  const zeichen = (k) => {
+    const c = el('canvas', { class: 'ki-matrix' });
+    const s = el('span', { class: 'ki-zeichen', 'data-k': k, 'aria-hidden': 'true' }, c, el('img', { src: BILD[k], alt: '' }));
+    if (window.KiMatrix) window.KiMatrix.anbringen(c, k);
+    return s;
+  };
+  let hinweisUhr = null;
+  function hinweis(inhalt, dauer = 14000) {
+    const h = $('#ki-hinweis'); h.hidden = false; h.replaceChildren(...[].concat(inhalt));
+    clearTimeout(hinweisUhr); if (dauer) hinweisUhr = setTimeout(() => { h.hidden = true; }, dauer);
+  }
   let stand = null, laeuft = null;
 
   function info(k) { return k === 'claude' ? stand.claude : stand.info[k]; }
@@ -14,26 +24,22 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const box = $('#ki-chips'); box.replaceChildren();
     for (const k of REIHE) {
       const i = info(k);
-      const c = el('button', { type: 'button', class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
+      const c = el('button', { type: 'button', 'data-k': k, class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
         title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : k === 'claude' ? 'Klicken, um einen Zugangsschlüssel einzutragen.' : 'Noch nicht geladen. Klicken zum Laden.'),
         onclick: () => chipKlick(k) }, el('span', { class: 'p', 'aria-hidden': 'true' }), zeichen(k), document.createTextNode(i.name));
       box.append(c);
     }
-    const h = $('#ki-hinweis');
-    if (!stand.laeuft) {
-      h.hidden = false; h.replaceChildren(document.createTextNode('Mistral und Qwen brauchen das kostenlose Programm Ollama. Einmal in PowerShell eingeben: '), el('code', { text: 'winget install Ollama.Ollama' }));
-    } else h.hidden = true;
     return stand;
   }
 
   async function chipKlick(k) {
     if (k === 'claude') return claudeEinrichten();
-    if (!stand.laeuft) return aktualisieren();
-    if (bereit(k)) return;
-    const h = $('#ki-hinweis'); h.hidden = false;
-    const ab = api.beimKiLadenStand((f) => { if (f.k === k) h.textContent = `${info(k).name} wird geladen (einmalig, einige GB): ${f.prozent != null ? f.prozent + ' %' : f.text}`; });
-    try { await api.kiLaden(k); h.textContent = `${info(k).name} ist bereit.`; }
-    catch (e) { h.textContent = 'Laden fehlgeschlagen: ' + sauber(e); }
+    if (!stand.laeuft) { await aktualisieren(); if (!stand.laeuft) return ollamaFehlt(); }
+    if (bereit(k)) return hinweis(`${info(k).name} ist bereit.`, 4000);
+    hinweis(`${info(k).name} wird vorbereitet …`, 0);
+    const ab = api.beimKiLadenStand((f) => { if (f.k === k) hinweis(`${info(k).name} wird geladen (einmalig, einige GB): ${f.prozent != null ? f.prozent + ' %' : f.text}`, 0); });
+    try { await api.kiLaden(k); hinweis(`${info(k).name} ist bereit.`, 5000); }
+    catch (e) { hinweis('Laden fehlgeschlagen: ' + sauber(e), 15000); }
     finally { ab && ab(); await aktualisieren(); }
   }
 
@@ -44,6 +50,17 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     await aktualisieren();
   }
 
+  function ollamaFehlt() {
+    hinweis([document.createTextNode(stand.installiert ? 'Ollama ist installiert, startet aber noch. Bitte in einer halben Minute noch einmal klicken.'
+      : 'Mistral und Qwen brauchen das kostenlose Programm Ollama. Einmal in PowerShell eingeben: '), stand.installiert ? null : el('code', { text: 'winget install Ollama.Ollama' })].filter(Boolean), 20000);
+  }
+
+  /* Laserkante in den Farben des arbeitenden Helfers: um seinen Knopf und um sein Antwortfeld */
+  function aktivSetzen(ziel, feld, k) {
+    ziel.querySelectorAll('.ki-knopf').forEach(b => b.classList.toggle('aktiv', !!k && b.dataset.k === k));
+    if (feld) feld.classList.toggle('aktiv', !!k);
+  }
+
   function sauber(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
 
   /* Knöpfe unter einer geöffneten Mail */
@@ -51,12 +68,12 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const box = el('div', { class: 'ki-leiste', role: 'group', 'aria-label': 'Antwort vorschlagen lassen' });
     for (const k of REIHE) {
       const i = info(k);
-      box.append(el('button', { type: 'button', class: 'ki-knopf', style: `--kf:${i.farbe}`, title: i.herkunft,
+      box.append(el('button', { type: 'button', class: 'ki-knopf', 'data-k': k, title: i.herkunft,
         onclick: () => vorschlag(k, mailId, ziel) },
         zeichen(k), document.createTextNode(i.name + ' '),
         el('small', { text: k === 'claude' ? 'geschwärzt' : 'lokal' })));
     }
-    box.append(el('button', { type: 'button', class: 'ki-knopf', style: '--kf:#f2c94c', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
+    box.append(el('button', { type: 'button', class: 'ki-knopf', 'data-k': 'kontor', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
       onclick: () => fuerKontor(mailId, ziel) }, zeichen('kontor'), document.createTextNode('Für Kontor '), el('small', { text: 'Auftrag' })));
     return box;
   }
@@ -67,10 +84,10 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     if (!k) { const h = $('#ki-hinweis'); h.hidden = false; h.textContent = 'Für Kontor wird Mistral oder Qwen gebraucht. Bitte erst einen der beiden laden.'; return; }
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
-    const feld = el('section', { class: 'ki-feld', style: '--kf:#f2c94c', 'aria-live': 'polite' },
+    const feld = el('section', { class: 'ki-feld aktiv', 'data-k': 'kontor', 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen('kontor'), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
     ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    laeuft = k; aktualisieren();
+    laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, 'kontor');
     try {
       const a = await api.kiAuftrag(k, mailId);
       denkt.remove(); feld.querySelector('.wer').textContent = 'Für Kontor: bitte prüfen und bei Bedarf ändern';
@@ -95,7 +112,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
         meldung));
     } catch (e) {
       denkt.remove(); feld.append(el('p', { class: 'ki-fehler', text: sauber(e) }));
-    } finally { laeuft = null; aktualisieren(); }
+    } finally { laeuft = null; aktualisieren(); aktivSetzen(ziel, feld, null); }
   }
 
   async function vorschlag(k, mailId, ziel) {
@@ -104,11 +121,11 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const roh = el('div', { class: 'ki-roh' });
     const denkt = el('span', { class: 'ki-denkt', 'aria-label': 'denkt nach' }, el('i'), el('i'), el('i'));
-    const feld = el('section', { class: 'ki-feld', style: `--kf:${i.farbe}`, 'aria-live': 'polite' },
+    const feld = el('section', { class: 'ki-feld aktiv', 'data-k': k, 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen(k), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
       roh);
     ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    laeuft = k; aktualisieren();
+    laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, k);
     const ab = api.beimKiTeil((d) => { if (d.k === k && d.id === mailId) roh.textContent += d.t; });
     try {
       const r = await api.kiVorschlag(k, mailId);
@@ -125,7 +142,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     } catch (e) {
       denkt.remove(); feld.querySelector('.wer').textContent = i.name;
       if (!/abort/i.test(String(e))) roh.replaceChildren(el('span', { class: 'ki-fehler', text: sauber(e) }));
-    } finally { ab && ab(); laeuft = null; aktualisieren(); }
+    } finally { ab && ab(); laeuft = null; aktualisieren(); aktivSetzen(ziel, feld, null); }
   }
 
   return { aktualisieren, leiste, abbrechen: () => api.kiAbbrechen() };

@@ -8,9 +8,20 @@
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
+<header class="banner">
+  <div class="marke"><img src="assets/postkontor.svg" alt="" width="34" height="34"><div><b>Postkontor</b><span>Mailprogramm</span></div></div>
+  <div class="banner-apps" aria-label="Auf einen Blick">
+    <div class="pk-uhr" id="pk-uhr"></div>
+    <div class="pk-wetter" id="pk-wetter" hidden></div>
+  </div>
+</header>
 <div class="rahmen">
   <aside class="leiste" aria-label="Postfächer">
-    <div class="marke"><img src="assets/postkontor.svg" alt="" width="40" height="40"><div><b>Postkontor</b><span>Mailprogramm</span></div></div>
+    <button id="neu" class="schreib-knopf" type="button" title="Neue E-Mail schreiben (Strg + N)">
+      <span class="sk-glanz" aria-hidden="true"></span>
+      <svg class="sk-bild" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h11A1.5 1.5 0 0 1 17 6.5V9"/><path d="M3 6.5v10A1.5 1.5 0 0 0 4.5 18H10"/><path d="m3.5 6.5 6.5 5 6.5-5"/><path d="M19.6 11.4a1.6 1.6 0 0 1 2.3 2.3l-6.1 6.1-3.1.8.8-3.1z"/></svg>
+      <span>E-Mail schreiben</span>
+    </button>
     <div class="bereiche" role="tablist" aria-label="Bereich">
       <button role="tab" data-bereich="alle" aria-selected="true">Alle</button>
       <button role="tab" data-bereich="geschaeftlich">Geschäftlich</button>
@@ -39,7 +50,6 @@
 
   <section class="liste" aria-label="Mails">
     <header class="kopf">
-      <button id="neu" class="knopf" title="Neue Mail schreiben" aria-label="Neue Mail">✎</button>
       <input id="suche" type="search" placeholder="Suchen: Absender, Betreff …" aria-label="Mails durchsuchen">
       <button id="abholen" class="knopf haupt"><span class="ring" aria-hidden="true"></span><span class="txt">Abholen</span></button>
     </header>
@@ -53,8 +63,10 @@
   </main>
 </div>
 
+<button type="button" id="haus" class="haus-knopf" data-haus hidden title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
 <dialog id="konto-dialog" aria-labelledby="kd-titel">
   <form method="dialog" id="konto-form">
+    <button type="button" class="dlg-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
     <h2 id="kd-titel">Konto hinzufügen</h2>
     <label>Anbieter
       <select name="vorlage"><option value="ionos">IONOS</option><option value="gmail">Gmail</option><option value="andere">Anderer Anbieter</option></select>
@@ -95,6 +107,7 @@
 </dialog>
 <dialog id="schreiben" aria-labelledby="sw-titel" class="schreiben">
   <form method="dialog" id="sw-form">
+    <button type="button" class="dlg-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
     <h2 id="sw-titel">Neue Mail</h2>
     <label>Von<select name="kontoId" id="sw-von"></select></label>
     <label>An<input name="an" autocomplete="off" placeholder="name@beispiel.de, weitere mit Komma"></label>
@@ -121,6 +134,8 @@
 </div>
 <div id="sg-ansage" class="sr-nur" aria-live="assertive"></div>
 <script src="vorfuehrung.js"></script>
+<script src="uhr.js"></script>
+<script src="matrix.js"></script>
 <script src="ki-oberflaeche.js"></script>
 <script src="app.js"></script>
 </body>
