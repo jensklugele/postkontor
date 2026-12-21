@@ -800,3 +800,17 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 /* Zeichen dominieren, Zahnrad nur als feiner Rahmen */
 .tuer.offen .tuer-feld svg { width: 20px; height: 20px; stroke-width: 1.9; }
 .tuer-feld::after { width: 32px !important; height: 32px !important; left: calc(50% - 16px) !important; top: -3px !important; background: color-mix(in srgb, var(--f) 28%, transparent); }
+
+/* Neue Mail: alles im Bild, nur der Text scrollt. Start oben und Senden unten sind immer zu sehen */
+dialog.schreiben[open] { display: flex; height: min(94vh, 980px); max-height: 94vh; overflow: hidden; }
+.schreiben form { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 16px 22px 14px; }
+.schreiben form > h2 { font-size: 22px; margin: 0; }
+.schreiben form > label { grid-template-columns: 64px 1fr; align-items: center; gap: 10px; }
+.schreiben form > label input, .schreiben form > label select { padding: 7px 10px; }
+.schreiben .sw-text { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.schreiben .sw-editor { flex: 1 1 auto; height: auto; min-height: 110px; resize: none; }
+.schreiben .sw-anhaenge { max-height: 76px; overflow: auto; flex-shrink: 0; }
+.schreiben .sw-sig { max-height: 3.2em; overflow: auto; flex-shrink: 0; }
+.schreiben .sw-fuss { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--linie); }
+.schreiben .sw-fuss .sw-schalter { margin-right: auto; }
+.schreiben .meldung:empty { display: none; }
