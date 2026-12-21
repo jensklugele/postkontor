@@ -177,6 +177,11 @@ $('#sp-aendern').addEventListener('click', async () => {
   } catch (e) { speicherZeigen(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); }
 });
 $('#sp-oeffnen').addEventListener('click', () => api.ordnerOeffnen());
+if (api.beimOrdnerNeu) api.beimOrdnerNeu(async (r) => {
+  if (r && r.fehler) return speicherZeigen('Umzug nach D nicht möglich: ' + r.fehler);
+  await speicherZeigen(r.kopiert ? `Automatisch umgezogen: ${r.mails} Mails liegen jetzt hier.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`);
+  await kontenLaden(); await listeLaden();
+});
 
 zustand.vorlagen = await api.vorlagen();
 await speicherZeigen();

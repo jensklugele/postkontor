@@ -146,6 +146,12 @@ app.whenReady().then(async () => {
   if (!(await datenbankOeffnen())) return;
   ipc();
   fensterOeffnen();
+  /* Ist noch kein Speicherort gewählt und gibt es D:\\kontor (wie bei Kontor), zieht Postkontor einmalig selbst dorthin um */
+  const vorschlag = process.env.POSTKONTOR_VORSCHLAG || (process.platform === 'win32' ? 'D:\\kontor' : null);
+  if (!EINST().lesen().datenOrdner && vorschlag && fs.existsSync(vorschlag)) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {
+    try { const r = await ordnerWechseln(vorschlag, { vorhandeneNutzen: true }); melden('post:ordner-neu', r); }
+    catch (e) { melden('post:ordner-neu', { fehler: e.message }); }
+  }, 600));
   /* Nur für automatische Prüfungen: Ordnerwechsel ohne Auswahlfenster durchspielen */
   if (process.env.POSTKONTOR_PRUEF_UMZUG) setTimeout(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
