@@ -1,0 +1,79 @@
+<div align="center">
+
+# Postkontor
+
+**Ein Mailprogramm, das dem Handwerk gehört, nicht der Cloud.**
+
+Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
+
+<sub>Status: in Planung · Entwurf steht · Bau beginnt mit Abschnitt 1</sub>
+
+</div>
+
+---
+
+<p align="center"><img src="bilder/postkontor-entwurf.jpg" alt="Entwurf der Postkontor-Oberfläche" width="100%"></p>
+<p align="center"><sub>Entwurf der Oberfläche. Alle Namen und Inhalte sind erfunden.</sub></p>
+
+## Warum noch ein Mailprogramm?
+
+In einem kleinen Handwerksbetrieb kommt alles per Mail: Aufträge von Hausverwaltungen, Mängelmeldungen
+von Mietern, Rechnungen, Behörden, dazu die private Post. Die großen Programme sind entweder schwer zu
+bedienen oder schicken die Daten über fremde Server. Postkontor ist die Antwort aus der Praxis:
+aufgeräumt wie ein gutes Büro, und die Mails bleiben auf dem eigenen Rechner.
+
+Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-frei), dem Rechnungsprogramm,
+und sieht genauso aus: Schwarz, Lila, Weiß, große klare Schrift.
+
+## Was Postkontor können soll
+
+| | |
+|---|---|
+| 📬 **Viele Postfächer, eine Ansicht** | Beliebig viele Konten (IMAP/SMTP, Gmail), jedes mit eigener Farbe. |
+| 🗂️ **Geschäftlich und Privat** | Zwei klare Bereiche, mit einem Klick umschalten. |
+| 🏷️ **Themen mit Zeichen** | Jedes Objekt, jeder Kunde bekommt ein Symbol und eine Farbe. Regeln sortieren automatisch. |
+| 🧹 **Keine Doppelten, keine Werbung im Blick** | Gleiche Mail über zwei Wege wird nur einmal gezeigt. Werbung landet in einem eigenen Fach. |
+| 🚦 **Sicherheitsampel** | SPF, DKIM und DMARC prüfen, Linkziele vergleichen, gefährliche Anhänge erkennen: Grün, Gelb, Rot. |
+| 🎙️ **Diktier-Knopf in jeder Mail** | Sprechen statt tippen. Spracherkennung läuft komplett auf dem eigenen Rechner. |
+| 🧠 **Lokale KI** | Ein kleines offenes Sprachmodell auf dem eigenen Rechner formuliert, übersetzt und fasst zusammen. Kein Text verlässt den PC. |
+| 🔐 **Tresor und Sperre** | Nach einer Weile verschwimmt der Bildschirm und sperrt sich. Datenbank und Anhänge verschlüsselt. |
+| 💾 **Offline und wiederherstellbar** | Mails liegen lokal, Lesen geht immer. Neuer Rechner: installieren, anmelden, alles ist wieder da. |
+| 🧾 **Verbunden mit Kontor** | Kunden und Objekte aus Kontor, aus einer Mail direkt eine Arbeitsnotiz anlegen. |
+
+## Datenschutz zuerst
+
+Die wichtigste Regel: **Mails verlassen den Rechner nicht für die KI.** Alle Helfer laufen lokal.
+Soll ausnahmsweise doch ein Cloud-Assistent helfen, dann nur auf ausdrücklichen Klick, und Postkontor
+schwärzt vorher Namen, Adressen, Telefonnummern, IBAN und E-Mail-Adressen. Der Assistent sieht dann nur
+„[KUNDE 1] meldet flackerndes Licht im 2. OG“, die echten Angaben setzt Postkontor danach lokal wieder ein.
+Gesendet wird immer nur, wenn der Mensch auf Senden drückt.
+
+## Technik
+
+- **Gerüst:** Electron wie Kontor, ein Quellcode für Windows, macOS und Linux
+- **Mail:** `imapflow` (IMAP mit IDLE und CONDSTORE), `nodemailer` (SMTP), `mailparser`
+- **Datenbank:** SQLite, verschlüsselt (SQLCipher), Volltextsuche über FTS5, Schlüssel im Schlüsselbund des Betriebssystems
+- **Aufbau:** `konten`, `ordner`, `nachrichten` (mit Message-ID gegen Doppelte), `inhalte`, `anhaenge`, `themen`, `zeichen`
+- **Lokale KI:** Whisper für Sprache zu Text, ein offenes Sprachmodell (z. B. aus Europa) über eine lokale Laufzeit
+- **Sicherheit:** HTML-Mails nur in einem abgeschotteten Fenster, fremde Bilder erst auf Klick
+
+## Bauabschnitte
+
+1. Gerüst, Konten anlegen, Mails abholen und lokal speichern, ohne Doppelte
+2. Lesen: Ampel, sichere Anzeige, Anhänge, gelesen und ungelesen, Geschäftlich und Privat
+3. Schreiben: Editor mit Schrift, Farben, Signatur je Konto, Antworten und Weiterleiten
+4. Ordnung: Themen mit Zeichen und Farben, Regeln, Werbung, Suche
+5. Lokale Helfer: Diktat, Übersetzung, Sprachmodell, Schwärzen
+6. Kontor-Anbindung, Statistik „Wer schreibt am meisten“, Zähler, Glitzern bei neuer Post
+7. Offline-Ordner, Sicherung, Wiederherstellung, Installer für Windows und Mac
+
+## Mitmachen
+
+Postkontor steht ganz am Anfang. Wer Erfahrung mit IMAP, Electron oder lokalen Sprachmodellen hat,
+ist herzlich eingeladen: Ideen als **Issue**, Code als **Pull Request**.
+
+## Lizenz
+
+Apache-2.0, siehe [LICENSE](LICENSE).
+
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig</sub></p>
