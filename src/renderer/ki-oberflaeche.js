@@ -53,6 +53,22 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     if (feld) feld.classList.toggle('aktiv', !!k);
   }
 
+  /* Ausweg aus jedem Feld: „Verwerfen“ oben rechts und Esc. Läuft Mistral noch, wird er angehalten. */
+  function ausweg(feld) {
+    const weg = () => { api.kiAbbrechen().catch(() => {}); feld.remove(); };
+    const k = el('span', { class: 'ki-ausweg' },
+      el('button', { type: 'button', class: 'ki-weg', title: 'Verwerfen (Esc)', 'aria-label': 'Verwerfen', onclick: weg }, el('span', { text: 'Verwerfen' })),
+      el('button', { type: 'button', class: 'ki-haus', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)', 'aria-label': 'Zur Startseite', onclick: () => api.kiAbbrechen().catch(() => {}) }, hausBild()));
+    feld.tabIndex = -1;
+    feld.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); weg(); } });
+    return k;
+  }
+
+  function hausBild() {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'); s.append(p); return s;
+  }
+
   function sauber(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
 
   /* Knöpfe unter einer geöffneten Mail */
@@ -79,6 +95,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
     const feld = el('section', { class: 'ki-feld aktiv', 'data-k': 'kontor', 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen('kontor'), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
+    feld.querySelector('.ki-kopf').append(ausweg(feld));
     (ziel.querySelector('.ma-ki-platz') || ziel).append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, 'kontor');
     try {
@@ -102,6 +119,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
           } catch (x) { meldung.textContent = sauber(x); e.target.disabled = false; }
         } }),
         el('button', { type: 'button', class: 'knopf leise', text: 'Kopieren', onclick: () => navigator.clipboard.writeText(Object.entries(werte()).filter(([, v]) => v).map(([f, v]) => BESCHRIFTUNG[f] + ': ' + v).join('\n')) }),
+        el('button', { type: 'button', class: 'knopf leise', text: 'Verwerfen', onclick: () => feld.remove() }),
         meldung));
     } catch (e) {
       denkt.remove(); feld.append(el('p', { class: 'ki-fehler', text: sauber(e) }));
@@ -117,6 +135,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const feld = el('section', { class: 'ki-feld aktiv', 'data-k': k, 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen(k), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
       roh);
+    feld.querySelector('.ki-kopf').append(ausweg(feld));
     (ziel.querySelector('.ma-ki-platz') || ziel).append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, k);
     const ab = api.beimKiTeil((d) => { if (d.k === k && d.id === mailId) roh.textContent += d.t; });
@@ -131,6 +150,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
           el('button', { type: 'button', class: 'knopf haupt', text: 'Als Antwort übernehmen', onclick: () => window.postkontorAntworten && window.postkontorAntworten(mailId, text.value) }),
           el('button', { type: 'button', class: 'knopf leise', text: 'Kopieren', onclick: async (e) => { await navigator.clipboard.writeText(text.value); e.target.textContent = 'Kopiert ✓'; setTimeout(() => e.target.textContent = 'Kopieren', 1800); } }),
           el('button', { type: 'button', class: 'knopf leise', text: 'Nochmal', onclick: () => vorschlag(k, mailId, ziel) }),
+          el('button', { type: 'button', class: 'knopf leise', text: 'Verwerfen', onclick: () => feld.remove() }),
           el('span', { class: 'klein', text: 'Lief nur auf diesem Rechner.' })));
     } catch (e) {
       denkt.remove(); feld.querySelector('.wer').textContent = i.name;
