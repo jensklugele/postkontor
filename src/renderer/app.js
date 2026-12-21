@@ -264,6 +264,16 @@ function menue(auf) { $('#lk-menue').hidden = !auf; $('#lokal').setAttribute('ar
 $('#lokal').addEventListener('click', (e) => { e.stopPropagation(); menue($('#lk-menue').hidden); });
 document.addEventListener('click', (e) => { if (!$('#lk-menue').hidden && !e.target.closest('#lk-menue')) menue(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lk-menue').hidden) { menue(false); $('#lokal').focus(); } });
+$('#lk-kontor').addEventListener('click', async () => {
+  menue(false);
+  const jetzt = await api.kontorVerbindung();
+  const adresse = prompt('Adresse deines Kontor-Servers (beginnt mit https://). Leer lassen = Verbindung entfernen.', jetzt ? jetzt.adresse : 'https://');
+  if (adresse === null) return;
+  let schluessel = '';
+  if (adresse.trim()) { schluessel = prompt('Zugangsschlüssel für Postkontor (wird verschlüsselt gespeichert). Leer lassen = bisherigen behalten.', ''); if (schluessel === null) return; }
+  try { const r = await api.kontorVerbindung({ adresse: adresse.trim(), schluessel }); $('#stand').textContent = r ? 'Verbindung zu Kontor gespeichert.' : 'Verbindung zu Kontor entfernt.'; }
+  catch (e) { $('#stand').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+});
 $('#lk-oeffnen').addEventListener('click', () => { menue(false); api.ordnerOeffnen(); });
 $('#lk-aendern').addEventListener('click', async () => {
   menue(false);

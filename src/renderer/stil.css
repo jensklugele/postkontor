@@ -132,6 +132,11 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes sgRing { 0%, 70% { opacity: 0; transform: scale(1); } 74% { opacity: 1; } 100% { opacity: 0; transform: scale(40); } }
 @media (prefers-reduced-motion: reduce) { .singularitaet { animation-duration: .01s; } }
 
+.kontor-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
+.kontor-raster label { display: grid; gap: 3px; font-size: 12px; color: var(--leise); }
+.kontor-raster label.breit { grid-column: 1 / -1; }
+.kontor-raster input, .kontor-raster textarea { background: #111015; color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 7px 9px; font: 14px/1.4 var(--schrift); }
+
 /* Knöpfe */
 .knopf { border: 1px solid var(--linie); background: var(--flaeche); padding: 9px 16px; border-radius: 10px; cursor: pointer; transition: transform .15s var(--kurve), background .2s; }
 .knopf:hover { transform: translateY(-1px); }

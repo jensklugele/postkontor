@@ -55,7 +55,46 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
         el('span', { class: 'ki-zeichen', 'aria-hidden': 'true', text: ZEICHEN[k] }), document.createTextNode(i.name + ' '),
         el('small', { text: k === 'claude' ? 'geschwärzt' : 'lokal' })));
     }
+    box.append(el('button', { type: 'button', class: 'ki-knopf', style: '--kf:#f2c94c', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
+      onclick: () => fuerKontor(mailId, ziel) }, el('span', { class: 'ki-zeichen', 'aria-hidden': 'true', text: 'K' }), document.createTextNode('Für Kontor '), el('small', { text: 'Auftrag' })));
     return box;
+  }
+
+  const BESCHRIFTUNG = { kunde: 'Kunde', ansprechpartner: 'Ansprechpartner', anschrift: 'Anschrift', telefon: 'Telefon', email: 'E-Mail', objekt: 'Objekt', auftrag: 'Auftrag', frist: 'Frist' };
+  async function fuerKontor(mailId, ziel) {
+    const k = bereit('mistral') ? 'mistral' : bereit('qwen') ? 'qwen' : null;
+    if (!k) { const h = $('#ki-hinweis'); h.hidden = false; h.textContent = 'Für Kontor wird Mistral oder Qwen gebraucht. Bitte erst einen der beiden laden.'; return; }
+    ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
+    const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
+    const feld = el('section', { class: 'ki-feld', style: '--kf:#f2c94c', 'aria-live': 'polite' },
+      el('div', { class: 'ki-kopf' }, el('span', { class: 'ki-zeichen', text: 'K' }), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
+    ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    laeuft = k; aktualisieren();
+    try {
+      const a = await api.kiAuftrag(k, mailId);
+      denkt.remove(); feld.querySelector('.wer').textContent = 'Für Kontor: bitte prüfen und bei Bedarf ändern';
+      const raster = el('div', { class: 'kontor-raster' });
+      for (const [f, name] of Object.entries(BESCHRIFTUNG)) {
+        const inp = f === 'auftrag' ? el('textarea', { rows: 3, name: f }) : el('input', { name: f, autocomplete: 'off' });
+        inp.value = a[f] || '';
+        raster.append(el('label', { class: f === 'auftrag' ? 'breit' : '' }, document.createTextNode(name), inp));
+      }
+      const meldung = el('span', { class: 'klein' });
+      const werte = () => Object.fromEntries([...raster.querySelectorAll('input,textarea')].map(i => [i.name, i.value.trim()]));
+      feld.append(raster, el('div', { class: 'ki-aktionen' },
+        el('button', { type: 'button', class: 'knopf haupt', text: 'Als Arbeitsnotiz an Kontor', onclick: async (e) => {
+          e.target.disabled = true;
+          try {
+            const r = await api.anKontor(mailId, werte());
+            meldung.textContent = r.weg === 'server' ? 'Liegt in Kontor unter Arbeitsnotizen.' + (r.nachgereicht ? ` (${r.nachgereicht} ältere nachgereicht)` : '')
+              : 'Gespeichert zur Übergabe. Sobald die Verbindung zu Kontor eingerichtet ist, wird es automatisch nachgereicht.';
+          } catch (x) { meldung.textContent = sauber(x); e.target.disabled = false; }
+        } }),
+        el('button', { type: 'button', class: 'knopf leise', text: 'Kopieren', onclick: () => navigator.clipboard.writeText(Object.entries(werte()).filter(([, v]) => v).map(([f, v]) => BESCHRIFTUNG[f] + ': ' + v).join('\n')) }),
+        meldung));
+    } catch (e) {
+      denkt.remove(); feld.append(el('p', { class: 'ki-fehler', text: sauber(e) }));
+    } finally { laeuft = null; aktualisieren(); }
   }
 
   async function vorschlag(k, mailId, ziel) {

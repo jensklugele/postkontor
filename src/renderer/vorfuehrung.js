@@ -38,6 +38,8 @@ window.vorfuehrung = function vorfuehrung() {
       info: { mistral: { name: 'Mistral', farbe: '#ff8205', modell: 'mistral-nemo', herkunft: 'Mistral AI, Frankreich' }, qwen: { name: 'Qwen', farbe: '#7c6cff', modell: 'qwen2.5:7b', herkunft: 'Alibaba Qwen, offenes Modell' } },
       claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),
     senden: async (e) => { await new Promise(r => setTimeout(r, 400)); return { ok: true, an: e.an, abgelegt: 'Gesendet' }; },
+    kiAuftrag: async () => { await new Promise(r => setTimeout(r, 500)); return { kunde: 'Hausverwaltung Nord', ansprechpartner: 'Frau Berger', anschrift: '', telefon: '', email: 'berger@hv-nord.example', objekt: 'Ahornweg 7', auftrag: 'Flackerndes Licht im Treppenhaus, 2. OG, prüfen und Leuchtmittel tauschen.', frist: 'diese Woche' }; },
+    anKontor: async () => ({ weg: 'datei' }), kontorVerbindung: async () => null,
     kiLaden: async () => {}, kiAbbrechen: async () => {}, kiClaudeSchluessel: async () => true,
     _kiTeil: null, beimKiTeil(fn) { this._kiTeil = fn; return () => {}; }, beimKiLadenStand: () => () => {},
     async kiVorschlag(k, id) {

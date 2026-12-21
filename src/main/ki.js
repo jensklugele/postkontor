@@ -160,3 +160,38 @@ module.exports.CLAUDE = CLAUDE;
 module.exports.schwaerzen = schwaerzen;
 module.exports.zurueck = zurueck;
 module.exports.claudeVorschlag = claudeVorschlag;
+
+/* ---------- Für Kontor: Auftrag und Kundendaten aus einer Mail herausziehen (nur lokal) ---------- */
+const FELDER = ['kunde', 'ansprechpartner', 'anschrift', 'telefon', 'email', 'objekt', 'auftrag', 'frist'];
+function auftragNachrichten(mail) {
+  const system = `Du ziehst aus einer Mail an einen Hausmeisterbetrieb die Angaben für einen Auftrag heraus.
+Antworte NUR mit JSON in genau diesem Aufbau, ohne weiteren Text:
+{"kunde":"","ansprechpartner":"","anschrift":"","telefon":"","email":"","objekt":"","auftrag":"","frist":""}
+kunde = Firma oder Hausverwaltung bzw. Person, die den Auftrag gibt. ansprechpartner = Name der schreibenden Person.
+anschrift = Postanschrift des Kunden, falls genannt (Straße Nr, PLZ Ort). objekt = Haus oder Adresse, an dem gearbeitet werden soll.
+auftrag = kurz und sachlich, was zu tun ist (ein bis zwei Sätze). frist = Termin oder Frist, falls genannt.
+Was nicht in der Mail steht, bleibt leer. Nichts erfinden.`;
+  const user = `Von: ${mail.von_name || ''} <${mail.von_adresse || ''}>\nBetreff: ${mail.betreff || ''}\n\n${String(mail.text || '').slice(0, 7000)}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+function auftragLesen(roh, mail) {
+  let j = {};
+  try { const m = String(roh).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : {}; } catch { j = {}; }
+  const aus = {};
+  for (const f of FELDER) aus[f] = typeof j[f] === 'string' ? j[f].trim().slice(0, 500) : '';
+  if (!aus.email && mail.von_adresse) aus.email = mail.von_adresse;
+  if (!aus.ansprechpartner && mail.von_name) aus.ansprechpartner = mail.von_name;
+  return aus;
+}
+async function auftrag(schluessel, mail, signal) {
+  const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
+  nurLokal(BASIS());
+  const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
+    body: JSON.stringify({ model: m.modell, stream: false, format: 'json', messages: auftragNachrichten(mail), options: { temperature: 0.1, num_ctx: 8192 } }) });
+  if (!r.ok) throw new Error(r.status === 404 ? `${m.name} ist noch nicht geladen.` : 'Die KI antwortet nicht (' + r.status + ')');
+  const j = await r.json();
+  return auftragLesen(j.message && j.message.content || '', mail);
+}
+module.exports.FELDER = FELDER;
+module.exports.auftrag = auftrag;
+module.exports.auftragLesen = auftragLesen;

@@ -10,6 +10,7 @@ const POST = require('./abholen');
 const ABLAGE = require('./ablage');
 const KI = require('./ki');
 const SENDEN = require('./senden');
+const BRUECKE = require('./kontor-bruecke');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
 const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
@@ -169,6 +170,26 @@ function kiIpc() {
     try {
       return k === 'claude' ? await KI.claudeVorschlag(n, claudeSchluessel(), teil, sig) : await KI.vorschlag(k, n, kiProfil(), teil, sig);
     } finally { kiLauf = null; }
+  });
+  ipcMain.handle('post:ki-auftrag', async (_e, { k, id }) => {
+    const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
+    if (!n.text && n.html) n.text = String(n.html).replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ');
+    return KI.auftrag(k === 'qwen' ? 'qwen' : 'mistral', n);
+  });
+  ipcMain.handle('post:an-kontor', async (_e, { id, angaben }) => {
+    const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
+    const e = EINST().lesen().kontor || null;
+    const einst = e && e.adresse && e.schluessel ? { adresse: e.adresse, schluessel: entschluesseln(e.schluessel) } : null;
+    return BRUECKE.senden(einst, angaben || {}, n, datenOrdner());
+  });
+  ipcMain.handle('post:kontor-verbindung', (_e, v) => {
+    if (v === undefined) { const e = EINST().lesen().kontor; return e && e.adresse ? { adresse: e.adresse, eingerichtet: !!e.schluessel } : null; }
+    if (!v || !v.adresse) { EINST().schreiben({ kontor: null }); return null; }
+    const adresse = String(v.adresse).trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[^\s/]+/i.test(adresse)) throw new Error('Die Adresse muss mit https:// beginnen.');
+    const alt = EINST().lesen().kontor || {};
+    EINST().schreiben({ kontor: { adresse, schluessel: v.schluessel ? verschluesseln(String(v.schluessel).trim()) : alt.schluessel || null } });
+    return { adresse, eingerichtet: true };
   });
   ipcMain.handle('post:ki-abbrechen', () => { if (kiLauf) kiLauf.abort(); return true; });
 }

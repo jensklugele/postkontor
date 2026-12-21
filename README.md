@@ -69,6 +69,12 @@ Unter jeder Mail stehen drei Knöpfe. **Mistral** und **Qwen** laufen komplett a
 
 Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral, Qwen oder Claude. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
 
+### Für Kontor: Auftrag aus der Mail
+
+<p align="center"><img src="bilder/fuer-kontor.png" alt="Auftrag und Kundendaten aus einer Mail, bereit als Arbeitsnotiz für Kontor" width="80%"></p>
+
+Ein Klick auf „Für Kontor“, und Mistral oder Qwen ziehen auf dem eigenen Rechner Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail. Alles lässt sich prüfen und ändern, dann geht es als Arbeitsnotiz an das Rechnungsprogramm [Kontor](https://github.com/jensklugele/kontor-frei). Wie die Brücke funktioniert: [`docs/KONTOR-BRUECKE.md`](docs/KONTOR-BRUECKE.md).
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll
