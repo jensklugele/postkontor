@@ -34,7 +34,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 0.2 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 0.6 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -101,6 +101,10 @@
     <label>Kopie<input name="cc" autocomplete="off"></label>
     <label>Betreff<input name="betreff" autocomplete="off"></label>
     <label class="sw-text">Text<textarea name="text" rows="14" spellcheck="true"></textarea></label>
+    <div class="sw-schalter" role="group" aria-label="Versandoptionen">
+      <label class="schalter dringend"><input type="checkbox" name="dringend"><span>❗ Dringend</span></label>
+      <label class="schalter lese"><input type="checkbox" name="lesebestaetigung"><span>✓ Lesebestätigung anfordern</span></label>
+    </div>
     <p class="sw-sig" id="sw-sig" title="Die Signatur wird beim Senden über dem zitierten Original eingesetzt."></p>
     <p class="meldung" id="sw-meldung" role="status"></p>
     <div class="knoepfe">

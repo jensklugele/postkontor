@@ -2,7 +2,8 @@
    Inhalte werden nur als Text eingesetzt. Gesendet wird hier nichts: der Vorschlag ist zum Ändern und Kopieren. */
 window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   const REIHE = ['mistral', 'qwen', 'claude'];
-  const ZEICHEN = { mistral: 'M', qwen: 'Q', claude: 'C' };
+  const BILD = { mistral: 'assets/ki-mistral.svg', qwen: 'assets/ki-qwen.svg', claude: 'assets/ki-claude.svg', kontor: 'assets/ki-kontor.svg' };
+  const zeichen = (k) => el('span', { class: 'ki-zeichen', 'aria-hidden': 'true' }, el('img', { src: BILD[k], alt: '' }));
   let stand = null, laeuft = null;
 
   function info(k) { return k === 'claude' ? stand.claude : stand.info[k]; }
@@ -15,7 +16,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
       const i = info(k);
       const c = el('button', { type: 'button', class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
         title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : k === 'claude' ? 'Klicken, um einen Zugangsschlüssel einzutragen.' : 'Noch nicht geladen. Klicken zum Laden.'),
-        onclick: () => chipKlick(k) }, el('span', { class: 'p', 'aria-hidden': 'true' }), document.createTextNode(i.name));
+        onclick: () => chipKlick(k) }, el('span', { class: 'p', 'aria-hidden': 'true' }), zeichen(k), document.createTextNode(i.name));
       box.append(c);
     }
     const h = $('#ki-hinweis');
@@ -52,11 +53,11 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
       const i = info(k);
       box.append(el('button', { type: 'button', class: 'ki-knopf', style: `--kf:${i.farbe}`, title: i.herkunft,
         onclick: () => vorschlag(k, mailId, ziel) },
-        el('span', { class: 'ki-zeichen', 'aria-hidden': 'true', text: ZEICHEN[k] }), document.createTextNode(i.name + ' '),
+        zeichen(k), document.createTextNode(i.name + ' '),
         el('small', { text: k === 'claude' ? 'geschwärzt' : 'lokal' })));
     }
     box.append(el('button', { type: 'button', class: 'ki-knopf', style: '--kf:#f2c94c', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
-      onclick: () => fuerKontor(mailId, ziel) }, el('span', { class: 'ki-zeichen', 'aria-hidden': 'true', text: 'K' }), document.createTextNode('Für Kontor '), el('small', { text: 'Auftrag' })));
+      onclick: () => fuerKontor(mailId, ziel) }, zeichen('kontor'), document.createTextNode('Für Kontor '), el('small', { text: 'Auftrag' })));
     return box;
   }
 
@@ -67,7 +68,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
     const feld = el('section', { class: 'ki-feld', style: '--kf:#f2c94c', 'aria-live': 'polite' },
-      el('div', { class: 'ki-kopf' }, el('span', { class: 'ki-zeichen', text: 'K' }), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
+      el('div', { class: 'ki-kopf' }, zeichen('kontor'), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
     ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren();
     try {
@@ -104,7 +105,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const roh = el('div', { class: 'ki-roh' });
     const denkt = el('span', { class: 'ki-denkt', 'aria-label': 'denkt nach' }, el('i'), el('i'), el('i'));
     const feld = el('section', { class: 'ki-feld', style: `--kf:${i.farbe}`, 'aria-live': 'polite' },
-      el('div', { class: 'ki-kopf' }, el('span', { class: 'ki-zeichen', text: ZEICHEN[k] }), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
+      el('div', { class: 'ki-kopf' }, zeichen(k), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
       roh);
     ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren();

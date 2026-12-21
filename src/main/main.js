@@ -138,6 +138,17 @@ function ipc() {
     if (!k.passwort) throw new Error('Für dieses Konto ist kein Passwort hinterlegt.');
     return SENDEN.senden(k, entschluesseln(k.passwort), entwurf);
   });
+  ipcMain.handle('post:lesebestaetigung', async (_e, id, senden) => {
+    const n = await db.nachricht(Number(id));
+    if (!n || !n.lesebestaetigung_an || n.lesebestaetigung) return { ok: false };
+    if (!senden) { await db.lesebestaetigungErledigt(n.id, 'abgelehnt'); return { ok: true, abgelehnt: true }; }
+    const kid = n.wege && n.wege[0] && n.wege[0].konto_id;
+    const k = kid && await db.kontoMitPasswort(kid);
+    if (!k || !k.passwort || !k.smtp_host) throw new Error('Für dieses Konto ist kein Versand eingerichtet.');
+    const erg = await SENDEN.lesebestaetigung(k, entschluesseln(k.passwort), n);
+    await db.lesebestaetigungErledigt(n.id, 'gesendet');
+    return erg;
+  });
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));
   ipcMain.handle('post:ordner-waehlen', async () => {

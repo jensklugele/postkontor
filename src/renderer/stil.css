@@ -71,7 +71,10 @@ button, input, select { font: inherit; color: inherit; }
 /* KI-Helfer */
 .ki-box { display: grid; gap: 6px; }
 .ki-titel { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); padding-left: 4px; }
-.ki-chips { display: flex; gap: 6px; }
+.ki-chips { display: flex; gap: 5px; }
+.ki-chip .p { display: none; }
+.ki-chip.bereit .ki-zeichen { box-shadow: 0 0 0 1.5px #34d399, 0 0 8px -1px #34d399; }
+.ki-chip:not(.bereit) .ki-zeichen { opacity: .6; filter: grayscale(.5); }
 .ki-chip { --kf: var(--lila); flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 6px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 600;
   background: color-mix(in srgb, var(--kf) 12%, var(--flaeche)); border: 1px solid color-mix(in srgb, var(--kf) 45%, transparent); color: #fff; }
 .ki-chip:hover { box-shadow: 0 0 12px -2px var(--kf); }
@@ -84,6 +87,9 @@ button, input, select { font: inherit; color: inherit; }
 .ki-hinweis code { color: var(--gold); user-select: all; }
 .ki-zeichen { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
   background: linear-gradient(135deg, color-mix(in srgb, var(--kf) 60%, #fff), var(--kf)); box-shadow: 0 0 8px -2px var(--kf); }
+.ki-zeichen img { width: 14px; height: 14px; display: block; filter: drop-shadow(0 0 1px rgba(0,0,0,.35)); }
+.ki-chip .ki-zeichen { width: 16px; height: 16px; border-radius: 5px; }
+.ki-chip .ki-zeichen img { width: 11px; height: 11px; }
 .ki-leiste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
 .ki-knopf { --kf: var(--lila); display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 11px; cursor: pointer; font-weight: 600;
   border: 1.5px solid color-mix(in srgb, var(--kf) 70%, #fff 0%); background: linear-gradient(180deg, color-mix(in srgb, var(--kf) 22%, #1c1b1f), color-mix(in srgb, var(--kf) 8%, #1c1b1f));
@@ -136,6 +142,21 @@ button, input, select { font: inherit; color: inherit; }
 .kontor-raster label { display: grid; gap: 3px; font-size: 12px; color: var(--leise); }
 .kontor-raster label.breit { grid-column: 1 / -1; }
 .kontor-raster input, .kontor-raster textarea { background: #111015; color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 7px 9px; font: 14px/1.4 var(--schrift); }
+
+/* Dringend und Lesebestätigung */
+.sw-schalter { display: flex; flex-wrap: wrap; gap: 8px; }
+.schalter { position: relative; display: inline-flex; cursor: pointer; }
+.schalter input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.schalter span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linie); color: var(--leise); font-size: 13px; transition: all .2s; }
+.schalter input:focus-visible + span { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.schalter.dringend input:checked + span { color: #fff; background: rgba(239,68,68,.22); border-color: #ef4444; box-shadow: 0 0 12px -2px #ef4444; }
+.schalter.lese input:checked + span { color: #fff; background: rgba(52,211,153,.18); border-color: #34d399; box-shadow: 0 0 12px -2px #34d399; }
+.mail.dringend { box-shadow: inset 3px 0 0 #ef4444; }
+.dr-mark { margin-right: 5px; font-size: 12px; }
+.dr-band { margin: 10px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #fecaca; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.45); }
+.lese-anfrage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #a7f3d0; background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.35); }
+.lese-anfrage span { flex: 1 1 100%; }
+.lese-anfrage .knopf { white-space: nowrap; }
 
 /* HTML-Mails */
 .html-box { margin-top: 18px; display: grid; gap: 8px; max-width: 900px; }

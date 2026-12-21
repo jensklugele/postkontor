@@ -31,7 +31,9 @@ function nachricht(konto, entwurf) {
     text: mitSignatur(text, signatur),
     inReplyTo: entwurf.inReplyTo || undefined,
     references: entwurf.references || entwurf.inReplyTo || undefined,
-    headers: { 'X-Mailer': 'Postkontor (JK Soft)' }
+    headers: { 'X-Mailer': 'Postkontor (JK Soft)',
+      ...(entwurf.dringend ? { 'X-Priority': '1 (Highest)', 'X-MSMail-Priority': 'High', Importance: 'High', Priority: 'urgent' } : {}),
+      ...(entwurf.lesebestaetigung ? { 'Disposition-Notification-To': konto.adresse } : {}) }
   };
 }
 
@@ -83,4 +85,41 @@ async function senden(konto, passwort, entwurf) {
   return { ok: true, messageId: info.messageId, abgelegt, an: msg.to };
 }
 
-module.exports = { senden, nachricht, adressenPruefen, mitSignatur };
+/* Lesebestätigung (RFC 8098) – nur auf ausdrücklichen Klick, nie von selbst */
+function lesebestaetigungRoh(konto, n, jetzt = new Date()) {
+  const an = String(n.lesebestaetigung_an || '').trim();
+  const reine = (an.match(/<([^>]+)>/) || [null, an])[1].trim();
+  if (!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(reine)) throw new Error('Die Adresse für die Lesebestätigung ist ungültig.');
+  const grenze = 'pk-mdn-' + jetzt.getTime().toString(36);
+  const betreff = 'Gelesen: ' + String(n.betreff || '').replace(/[\r\n]+/g, ' ').slice(0, 180);
+  const kodiert = (s) => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, 'utf8').toString('base64')}?=`;
+  const name = konto.absendername || konto.name || '';
+  const wann = jetzt.toLocaleString('de-DE', { dateStyle: 'long', timeStyle: 'short' });
+  const text = `Ihre Nachricht\r\n\r\n  An: ${konto.adresse}\r\n  Betreff: ${n.betreff || ''}\r\n\r\nwurde am ${wann} angezeigt.`;
+  const zeilen = [
+    `From: ${name ? kodiert(name) + ' ' : ''}<${konto.adresse}>`, `To: <${reine}>`, `Subject: ${kodiert(betreff)}`,
+    `Date: ${jetzt.toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${grenze}@postkontor>`,
+    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`In-Reply-To: ${n.message_id}`, `References: ${n.message_id}`] : []),
+    'MIME-Version: 1.0', 'Auto-Submitted: auto-replied', 'X-Mailer: Postkontor (JK Soft)',
+    `Content-Type: multipart/report; report-type=disposition-notification; boundary="${grenze}"`, '',
+    `--${grenze}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '',
+    Buffer.from(text, 'utf8').toString('base64').replace(/.{76}/g, '$&\r\n'), '',
+    `--${grenze}`, 'Content-Type: message/disposition-notification', '',
+    'Reporting-UA: Postkontor; JK Soft', `Final-Recipient: rfc822;${konto.adresse}`,
+    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`Original-Message-ID: ${n.message_id}`] : []),
+    'Disposition: manual-action/MDN-sent-manually; displayed', '', `--${grenze}--`, ''];
+  return { roh: zeilen.join('\r\n'), an: reine };
+}
+
+async function lesebestaetigung(konto, passwort, n) {
+  const { roh, an } = lesebestaetigungRoh(konto, n);
+  const t = nurTest(konto); const port = Number(konto.smtp_port) || 465;
+  const transport = nodemailer.createTransport({ host: konto.smtp_host, port, secure: !t && port === 465, requireTLS: !t && port !== 465, ignoreTLS: t,
+    auth: { user: konto.benutzer, pass: passwort }, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 60000 });
+  try { await transport.sendMail({ envelope: { from: konto.adresse, to: [an] }, raw: roh }); }
+  catch (e) { throw new Error('Lesebestätigung nicht gesendet: ' + String(e.response || e.message || e).slice(0, 160)); }
+  finally { transport.close(); }
+  return { ok: true, an };
+}
+
+module.exports = { senden, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh };

@@ -50,8 +50,8 @@ async function listeLaden() {
   const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche });
   const ol = $('#mails'); ol.replaceChildren();
   for (const m of liste) {
-    const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu'), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
-      el('span', { class: 'von', text: m.von_name || m.von_adresse || 'Unbekannt' }),
+    const li = el('li', { class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
+      el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null, document.createTextNode(m.von_name || m.von_adresse || 'Unbekannt')),
       el('span', { class: 'zeit', text: zeit(m.datum) }),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null));
     li.addEventListener('click', () => oeffnen(m.id));
@@ -79,12 +79,29 @@ async function oeffnen(id) {
       ...(n.cc ? [el('span', { text: 'Kopie' }), el('span', { text: n.cc })] : []),
       el('span', { text: 'Datum' }), el('span', { text: n.datum ? new Date(n.datum).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) : '' })),
     wege,
+    n.dringend ? el('div', { class: 'dr-band', text: '❗ Der Absender hat diese Mail als dringend markiert.' }) : null,
+    leseAnfrageLeiste(n),
     (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: '📎 ' + a.name }))) : null,
     el('div', { class: 'aktionen' }, el('button', { class: 'knopf haupt', text: 'Antworten', onclick: () => antworten(n) }), el('button', { class: 'knopf leise', text: 'Als ungelesen markieren', onclick: async () => { await api.ungelesen(id); zustand.gewaehlt = null; ziel.replaceChildren(); await kontenLaden(); await listeLaden(); } })),
     ki.leiste(id, ziel),
     inhaltAnzeigen(n)].filter(Boolean));
   await kontenLaden(); await listeLaden();
 }
+/* Lesebestätigung: nur auf Klick, nie von selbst */
+function leseAnfrageLeiste(n) {
+  if (!n.lesebestaetigung_an || n.lesebestaetigung) return null;
+  const box = el('div', { class: 'lese-anfrage', role: 'group', 'aria-label': 'Lesebestätigung' });
+  const fertig = (t) => box.replaceChildren(el('span', { text: t }));
+  box.append(el('span', { text: `${n.von_name || n.lesebestaetigung_an} bittet um eine Lesebestätigung.` }),
+    el('button', { type: 'button', class: 'knopf klein', text: 'Bestätigung senden', onclick: async (e) => {
+      e.target.disabled = true;
+      try { await api.lesebestaetigung(n.id, true); fertig('✓ Lesebestätigung gesendet.'); }
+      catch (err) { e.target.disabled = false; fertig(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); }
+    } }),
+    el('button', { type: 'button', class: 'knopf leise klein', text: 'Nicht senden', onclick: async () => { await api.lesebestaetigung(n.id, false); fertig('Keine Lesebestätigung gesendet.'); } }));
+  return box;
+}
+
 /* HTML-Mails im abgeschotteten Rahmen (eigener Ursprung, keine Skripte), Bilder aus dem Netz erst auf Klick */
 function inhaltAnzeigen(n) {
   if (!n.html || !window.post) return el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' });
@@ -176,6 +193,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = $('#sw-form');
   const entwurf = { kontoId: Number(f.kontoId.value), an: f.an.value, cc: f.cc.value, betreff: f.betreff.value, text: f.text.value,
+    dringend: f.dringend.checked, lesebestaetigung: f.lesebestaetigung.checked,
     inReplyTo: swEntwurf.inReplyTo, references: swEntwurf.inReplyTo };
   $('#sw-senden').disabled = true;
   $('#schreiben').close();

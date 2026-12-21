@@ -81,6 +81,15 @@ Ein Klick auf „Für Kontor“, und Mistral oder Qwen ziehen auf dem eigenen Re
 
 Mails mit Bannern und Gestaltung erscheinen so, wie der Absender sie gemeint hat, aber in einem abgeschotteten Rahmen: keine Skripte, keine Formulare, keine versteckten Rahmen. Bilder aus dem Internet werden erst nach Klick auf „Bilder anzeigen“ geladen, damit der Absender nicht erfährt, wann die Mail geöffnet wurde. Links öffnen im Browser.
 
+### Dringend und Lesebestätigung
+
+<p align="center"><img src="bilder/dringend-lesebestaetigung.png" alt="Dringende Mail mit rotem Hinweis und Bitte um Lesebestätigung" width="90%"></p>
+<p align="center"><img src="bilder/schreiben-dringend.png" alt="Schreibfenster mit den Schaltern Dringend und Lesebestätigung anfordern" width="80%"></p>
+
+Beim Schreiben gibt es zwei Schalter: **Dringend** (rot) und **Lesebestätigung anfordern** (grün). Eingehende dringende Mails bekommen in der Liste ein rotes Ausrufezeichen und oben einen roten Hinweis. Bittet ein Absender um eine Lesebestätigung, fragt Postkontor nach; gesendet wird sie nur auf Klick, nie von selbst. Wurde die Mail schon am Handy gelesen, fragt Postkontor nicht noch einmal.
+
+Die KI-Helfer haben eigene Zeichen in ihren Farben (eigene Gestaltung, keine Firmenlogos).
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

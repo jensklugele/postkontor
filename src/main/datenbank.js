@@ -45,6 +45,9 @@ create table if not exists fundorte (
 create index if not exists fundorte_nachricht on fundorte (nachricht_id);
 alter table konten add column if not exists signatur text;
 alter table konten add column if not exists absendername text;
+alter table nachrichten add column if not exists dringend boolean not null default false;
+alter table nachrichten add column if not exists lesebestaetigung_an text;
+alter table nachrichten add column if not exists lesebestaetigung text;
 `;
 
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
@@ -107,10 +110,12 @@ async function oeffnen({ ordner } = {}) {
         let ergebnis = 'neu';
         let n = await t('select id from nachrichten where message_id = $1', [mid]);
         if (n.length) ergebnis = 'doppelt';
-        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen)
-                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
+        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an)
+                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id`,
           [mid, m.vonName || null, m.vonAdresse || null, m.an || null, m.cc || null, m.betreff || '', m.datum || null,
-           m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen]);
+           m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen, !!m.dringend,
+           // war die Mail beim Abholen schon gelesen (z. B. am Handy), wird nicht mehr nachgefragt
+           m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null]);
         await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
         return ergebnis;
       });
@@ -124,7 +129,7 @@ async function oeffnen({ ordner } = {}) {
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       const rows = await q(`
         with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id)
-        select n.id, n.von_name, n.von_adresse, n.betreff, n.datum, n.gelesen, n.markiert,
+        select n.id, n.von_name, n.von_adresse, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
@@ -139,6 +144,7 @@ async function oeffnen({ ordner } = {}) {
                          from nachrichten n where n.id = $1`, [id]);
       return r[0] || null;
     },
+    async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },
     async zahlen() {
       const r = await q(`select (select count(*)::int from nachrichten) as mails,

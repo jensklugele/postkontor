@@ -46,6 +46,22 @@ function adressen(feld) {
   return liste.flatMap(a => a.value || []).map(v => v.name ? `${v.name} <${v.address}>` : v.address).join(', ') || null;
 }
 
+/* Dringend: Priority/Importance/X-Priority 1–2 */
+function dringlichkeit(p) {
+  const h = p.headers;
+  // mailparser fasst X-Priority, Importance und Priority zu „priority“ = high/normal/low zusammen
+  if (p.priority === 'high' || h.get('priority') === 'high') return true;
+  const xp = String(h.get('x-priority') || ''); const imp = String(h.get('importance') || ''); const pr = String(h.get('priority') || '');
+  return /^\s*[12]\b/.test(xp) || /high/i.test(imp) || /urgent/i.test(pr);
+}
+/* Bittet der Absender um eine Lesebestätigung? Dann die Adresse, sonst null */
+function leseAnfrage(p) {
+  const v = p.headers.get('disposition-notification-to');
+  if (!v) return null;
+  const a = (v.value && v.value[0] && v.value[0].address) || (typeof v === 'string' ? (v.match(/<([^>]+)>/) || [null, v])[1] : v.text);
+  return a ? String(a).trim().slice(0, 254) : null;
+}
+
 async function zerlegen(quelle, eintrag) {
   const p = await simpleParser(quelle, { skipImageLinks: true });
   const von = p.from && p.from.value && p.from.value[0] || {};
@@ -59,6 +75,8 @@ async function zerlegen(quelle, eintrag) {
     anhaenge: (p.attachments || []).filter(a => a.contentDisposition !== 'inline' || !a.cid)
       .map(a => ({ name: a.filename || 'Anhang', typ: a.contentType, groesse: a.size })),
     groesse: eintrag.size || null,
+    dringend: dringlichkeit(p),
+    lesebestaetigungAn: leseAnfrage(p),
     gelesen: eintrag.flags ? eintrag.flags.has('\\Seen') : false
   };
 }
