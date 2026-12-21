@@ -135,12 +135,14 @@ async function mistralSortiert() {
   sortiertGerade = true; let gesch = 0, fertig = 0;
   try {
     const liste = await db.unsortiert(40);
+    if (liste.length) melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: liste.length });
     for (const m of liste) {
       if (kiLauf || laeuft) break;                       // der Mensch hat Vorrang
-      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(60000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') gesch++; }
-      catch { break; }
+      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(90000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') gesch++; }
+      catch (e) { console.error('Mistral sortiert nicht:', e && e.message); break; }
+      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length });
     }
-  } finally { sortiertGerade = false; }
+  } finally { sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false }); }
   if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch });
   if (fertig >= 40) setTimeout(() => mistralSortiert().catch(() => {}), 5000);   // es ist noch mehr da
 }

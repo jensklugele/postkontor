@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.21 · läuft bereits im eigenen Betrieb**
+**In voller Entwicklung · Version 0.22 · läuft bereits im eigenen Betrieb**
 
 <sub>IONOS und Gmail · Lesen, Antworten, Senden · Labels und Ordner · Adressbuch · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 

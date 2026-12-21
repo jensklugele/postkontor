@@ -11,7 +11,9 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const h = $('#ki-hinweis'); h.hidden = false; h.replaceChildren(...[].concat(inhalt));
     clearTimeout(hinweisUhr); if (dauer) hinweisUhr = setTimeout(() => { h.hidden = true; }, dauer);
   }
-  let stand = null, laeuft = null;
+  let stand = null, laeuft = null, sortiert = null;
+  /* Sortieren im Hintergrund sichtbar machen: „Mistral sortiert 12/40“ */
+  if (api.beimSortierStand) api.beimSortierStand((s) => { sortiert = s && s.laeuft ? s : null; aktualisieren().catch(() => {}); });
 
   function info(k) { return stand.info[k]; }
   function bereit(k) { return !!(stand.laeuft && stand.modelle[k]); }
@@ -22,8 +24,8 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     for (const k of REIHE) {
       const i = info(k);
       /* Unten links nur der Zustand: „Mistral online“ – ein Klick lädt ihn, falls er fehlt */
-      const text = laeuft === k ? `${i.name} liest` : bereit(k) ? `${i.name} bereit` : stand.laeuft ? `${i.name} nicht geladen` : `${i.name} aus`;
-      const zustand = laeuft === k ? 'arbeitet' : bereit(k) ? 'online' : 'aus';
+      const text = laeuft === k ? `${i.name} liest` : sortiert && k === 'mistral' ? `${i.name} sortiert ${sortiert.fertig}/${sortiert.gesamt}` : bereit(k) ? `${i.name} bereit` : stand.laeuft ? `${i.name} nicht geladen` : `${i.name} aus`;
+      const zustand = laeuft === k || (sortiert && k === 'mistral') ? 'arbeitet' : bereit(k) ? 'online' : 'aus';
       box.append(el('button', { type: 'button', class: 'ki-status ' + zustand, title: `${i.name} · ${i.herkunft}` + (bereit(k) ? '' : '\nKlicken zum Laden.'),
         onclick: () => chipKlick(k) }, el('span', { class: 'ks-punkt', 'aria-hidden': 'true' }), el('span', { text })));
     }

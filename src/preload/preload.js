@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('post', {
   fremdbilder: (id) => ipcRenderer.invoke('post:fremdbilder', id),
   absender: (a) => ipcRenderer.invoke('post:absender', a),
   beimSortieren: auf('post:ki-sortiert'),
+  beimSortierStand: auf('post:ki-sortier-stand'),
   kontakte: (a) => ipcRenderer.invoke('post:kontakte', a),
   beimAussortieren: auf('post:aussortiert'),
   aktion: (id, art, wert) => ipcRenderer.invoke('post:aktion', id, art, wert),
