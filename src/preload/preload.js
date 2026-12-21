@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('post', {
   nachricht: (id) => ipcRenderer.invoke('post:nachricht', id),
   lesebestaetigung: (id, senden) => ipcRenderer.invoke('post:lesebestaetigung', id, !!senden),
   wetter: () => ipcRenderer.invoke('post:wetter'),
+  takt: () => ipcRenderer.invoke('post:takt'),
+  beimTakt: auf('post:takt'),
   fremdbilder: (id) => ipcRenderer.invoke('post:fremdbilder', id),
   aktion: (id, art, wert) => ipcRenderer.invoke('post:aktion', id, art, wert),
   ungelesen: (id) => ipcRenderer.invoke('post:ungelesen', id),
@@ -32,7 +34,6 @@ contextBridge.exposeInMainWorld('post', {
   anKontor: (id, angaben) => ipcRenderer.invoke('post:an-kontor', { id, angaben }),
   kontorVerbindung: (v) => ipcRenderer.invoke('post:kontor-verbindung', v),
   kiAbbrechen: () => ipcRenderer.invoke('post:ki-abbrechen'),
-  kiClaudeSchluessel: (s) => ipcRenderer.invoke('post:ki-claude-schluessel', s),
   beimKiTeil: auf('post:ki-teil'),
   beimKiLadenStand: auf('post:ki-laden-stand')
 });

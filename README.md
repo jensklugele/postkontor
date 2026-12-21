@@ -54,11 +54,11 @@ Postkontor liest nur und ändert nichts im Postfach.
 
 </td></tr></table>
 
-### KI-Helfer: Mistral und Claude
+### KI-Helfer: Mistral, nur auf dem eigenen Rechner
 
 <p align="center"><img src="bilder/ki-helfer.png" alt="Antwortvorschlag von Mistral direkt unter der Mail, frei änderbar" width="100%"></p>
 
-Unter jeder Mail stehen die Knöpfe der Helfer. **Mistral** läuft komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Mistral liest die Mail, sagt in einem Satz, worum es geht, und schreibt einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. **Claude** (Anthropic) ist als stärkerer Helfer dabei, aber nur auf ausdrücklichen Klick und nur geschwärzt: Namen, Adressen, Telefonnummern, Mailadressen und IBAN werden vorher durch Platzhalter ersetzt und erst auf dem Rechner wieder eingesetzt. Unten links sieht man jederzeit, welche Helfer bereitstehen.
+Unter jeder Mail stehen die Knöpfe der Helfer. **Mistral** läuft komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Mistral liest die Mail, sagt in einem Satz, worum es geht, und schreibt einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. Kein Cloud-Dienst, kein Konto, keine Kosten.
 
 ### Antworten und Senden
 
@@ -67,7 +67,7 @@ Unter jeder Mail stehen die Knöpfe der Helfer. **Mistral** läuft komplett auf 
 <td width="35%" valign="top"><img src="bilder/singularitaet.png" alt="Singularität: das Postkontor-Zeichen schrumpft beim Senden zu einem leuchtenden Punkt"><br><sub>Beim Senden schrumpft das Postkontor-Zeichen zu einem leuchtenden Punkt.</sub></td>
 </tr></table>
 
-Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral oder Claude. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
+Antworten mit einem Klick, auf Wunsch mit dem Vorschlag von Mistral. Signatur je Konto, sie steht über dem zitierten Original. Gesendet wird per SMTP über das jeweilige Konto, eine Kopie landet im Ordner „Gesendet“, damit sie auch im Webmail und am Handy erscheint. Gesendet wird nur auf ausdrücklichen Klick.
 
 ### Für Kontor: Auftrag aus der Mail
 
@@ -98,7 +98,7 @@ Statt der grauen Windows-Leiste hat Postkontor einen eigenen Banner mit Uhr (wie
 
 <p align="center"><img src="bilder/ki-matrix-aktiv.png" alt="KI-Knöpfe mit Matrix-Regen; Mistral arbeitet gerade, Laserkante in Mistral-Farben" width="70%"></p>
 
-In den Zeichen der KI-Helfer rieselt ein kleiner Matrix-Regen in ihren Farben. Arbeitet ein Helfer, läuft eine Laserkante in seinen Farben um Knopf und Antwortfeld.
+In den Zeichen der KI-Helfer rieselt ein kleiner Matrix-Regen in ihren Farben. Arbeitet Mistral, läuft zusätzlich eine Laserkante um Knopf und Antwortfeld.
 
 ### Aktionen als Schiebetür
 
@@ -108,27 +108,34 @@ Damit die Mail nicht voller Symbole ist, gibt es einen einzigen Knopf **Aktionen
 
 <p align="center"><img src="bilder/aktionen-schiebetuer.png" alt="Postkontor mit geöffneter Mail und ausgefahrener Aktionen-Schiene" width="90%"></p>
 
-## Die KI-Helfer im Überblick
+## Der KI-Helfer im Überblick
 
-| | **Mistral** | **Claude** |
-|---|---|---|
-| Wo läuft er? | Auf dem eigenen PC (über Ollama), Mistral AI aus Frankreich | Bei Anthropic (USA), nur auf Klick |
-| Was sieht er? | Die ganze Mail, sie verlässt den Rechner nicht | Eine geschwärzte Fassung: Namen, Adressen, Telefon, IBAN werden vorher ersetzt |
-| Kosten | Kostenlos | Wenige Cent pro Mail, eigener Zugangsschlüssel |
+**Mistral** (Mistral AI, Frankreich) läuft über das freie Programm Ollama **komplett auf dem eigenen PC**. Die Mails verlassen den Rechner nicht, es gibt kein Konto und keine Kosten. Bewusst nur ein Helfer: lieber einer, der zu Hause arbeitet, als mehrere, von denen einer in fremde Rechenzentren funkt.
 
-**Was die Helfer heute schon können**
+<p align="center"><img src="bilder/mistral-regen.png" alt="Knöpfe Mistral und Für Kontor mit Matrix-Regen: golden, weil Mistral gerade arbeitet" width="60%"></p>
 
-- **Mitlesen:** Sie sagen in einem Satz, worum es in der Mail geht.
-- **Kontext verstehen:** Sie kennen über eine lokale Profildatei den Betrieb, die Objekte und die eigenen Schreibregeln, und sie übernehmen den Ton des Absenders („Hallo …“ bleibt „Hallo …“).
-- **Schreiben:** Sie entwerfen eine Antwort, die man ändern, kopieren oder mit einem Klick ins Schreibfenster übernehmen kann. Gesendet wird nur auf eigenen Klick.
+**Der Regen ist die Rückmeldung:** Im ganzen Knopf rieselt ein Matrix-Regen. Ruhiger lila Regen heißt verbunden und bereit, goldener und schnellerer Regen heißt, Mistral arbeitet gerade. Regnet es gar nicht, ist Mistral nicht verbunden.
+
+**Was Mistral heute schon kann**
+
+- **Mitlesen:** Mistral sagt in einem Satz, worum es in der Mail geht.
+- **Kontext verstehen:** Mistral kennt über eine lokale Profildatei den Betrieb, die Objekte und die eigenen Schreibregeln und übernimmt den Ton des Absenders („Hallo …“ bleibt „Hallo …“).
+- **Schreiben:** Mistral entwirft eine Antwort, die man ändern, kopieren oder mit einem Klick ins Schreibfenster übernehmen kann. Gesendet wird nur auf eigenen Klick.
 - **Aufträge erkennen:** Mistral zieht Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail und gibt sie als Arbeitsnotiz an Kontor weiter.
 
-Arbeitet ein Helfer, läuft eine Laserkante in seinen Farben um Knopf und Antwortfeld.
+Arbeitet Mistral, läuft zusätzlich eine Laserkante um Knopf und Antwortfeld.
 
 **In Arbeit**
 
 - **Überwachen und Sortieren:** Neue Mails einordnen (Auftrag, Rechnung, Termin, Werbung), Werbung aussortieren und aus den eigenen Korrekturen dazulernen.
 - **Im Schreibfenster helfen:** Text verbessern, kürzen, freundlicher oder förmlicher machen.
+
+### Zeitleiste und Blitz
+
+<p align="center"><img src="bilder/zeitleiste.png" alt="Zeitleiste im Banner, von Weiß nach Lila gefüllt, 3 Sekunden bis zum Abholen" width="70%"></p>
+<p align="center"><img src="bilder/zeitleiste-blitz.png" alt="Blitz schießt aus der Zeitleiste, die Post wird abgeholt" width="45%"></p>
+
+Postkontor holt alle fünf Minuten die Post. Im Banner läuft dafür eine Zeitleiste, die sich von Weiß bis ins tiefste Lila füllt. Im Moment des Abholens schießt ein Blitz heraus, und die Leiste beginnt von vorn. Holt man per Knopf ab, startet die Uhr ebenfalls neu.
 
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 

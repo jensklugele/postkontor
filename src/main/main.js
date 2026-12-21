@@ -94,9 +94,18 @@ function pruefeKonto(k) {
 
 function melden(kanal, daten) { if (fenster && !fenster.isDestroyed()) fenster.webContents.send(kanal, daten); }
 
+/* Alle 5 Minuten abholen. Jedes Abholen (auch per Knopf) startet die Uhr neu; die Zeitleiste im Banner zeigt sie an. */
+const TAKT = Number(process.env.POSTKONTOR_TAKT_MS) || 5 * 60 * 1000;
+let naechstes = 0, taktUhr = null;
+function planen() {
+  clearTimeout(taktUhr); naechstes = Date.now() + TAKT;
+  taktUhr = setTimeout(() => { allesAbholen().catch(() => {}); }, TAKT);
+  melden('post:takt', { naechstes, takt: TAKT });
+}
+
 async function allesAbholen() {
   if (laeuft || umzug || !db) return { laeuft: true };
-  laeuft = true; melden('post:abholen-start', {});
+  laeuft = true; planen(); melden('post:abholen-start', {});
   const ergebnisse = [];
   try {
     for (const k of await db.konten()) {
@@ -169,6 +178,7 @@ function ipc() {
     return erg;
   });
   ipcMain.handle('post:wetter', () => wetter());
+  ipcMain.handle('post:takt', () => ({ naechstes, takt: TAKT }));
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));
   ipcMain.handle('post:ordner-waehlen', async () => {
@@ -216,22 +226,11 @@ let kiLauf = null;
 function kiProfil() {
   try { return fs.readFileSync(path.join(datenOrdner(), 'ki-profil.txt'), 'utf8').slice(0, 4000); } catch { return ''; }
 }
-function claudeSchluessel() {
-  const e = EINST().lesen().claude; if (!e) return null;
-  try { return entschluesseln(e); } catch { return null; }
-}
 function kiIpc() {
-  ipcMain.handle('post:ki-status', async () => ({ ...(await ollamaStatus()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])),
-    claude: { name: KI.CLAUDE.name, farbe: KI.CLAUDE.farbe, herkunft: KI.CLAUDE.herkunft, eingerichtet: !!claudeSchluessel() }, profil: !!kiProfil() }));
+  ipcMain.handle('post:ki-status', async () => ({ ...(await ollamaStatus()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])), profil: !!kiProfil() }));
   ipcMain.handle('post:ki-laden', async (_e, k) => {
     await KI.laden(k, (f) => melden('post:ki-laden-stand', { k, ...f }));
     return KI.status();
-  });
-  ipcMain.handle('post:ki-claude-schluessel', (_e, s) => {
-    s = String(s || '').trim();
-    if (!s) { EINST().schreiben({ claude: null }); return false; }
-    if (!/^sk-ant-/.test(s)) throw new Error('Das sieht nicht wie ein Claude-Zugangsschlüssel aus (beginnt mit sk-ant-).');
-    EINST().schreiben({ claude: verschluesseln(s) }); return true;
   });
   ipcMain.handle('post:ki-vorschlag', async (_e, { k, id }) => {
     if (kiLauf) kiLauf.abort();
@@ -240,7 +239,8 @@ function kiIpc() {
     kiLauf = new AbortController(); const sig = kiLauf.signal;
     const teil = (t) => melden('post:ki-teil', { k, id, t });
     try {
-      return k === 'claude' ? await KI.claudeVorschlag(n, claudeSchluessel(), teil, sig) : await KI.vorschlag(k, n, kiProfil(), teil, sig);
+      if (!KI.MODELLE[k]) throw new Error('Unbekannter Helfer.');
+      return await KI.vorschlag(k, n, kiProfil(), teil, sig);
     } finally { kiLauf = null; }
   });
   ipcMain.handle('post:ki-auftrag', async (_e, { k, id }) => {
@@ -331,6 +331,7 @@ app.whenReady().then(async () => {
   anzeigeProtokoll();
   if (!(await datenbankOeffnen())) return;
   verbindungUebernehmen();
+  if (EINST().lesen().claude) EINST().schreiben({ claude: null });   // Claude ist nicht mehr dabei: gespeicherten Schlüssel löschen
   ipc();
   kiIpc();
   fensterOeffnen();
@@ -344,6 +345,6 @@ app.whenReady().then(async () => {
   if (process.env.POSTKONTOR_PRUEF_UMZUG) setTimeout(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
-  setInterval(() => { allesAbholen().catch(() => {}); }, 5 * 60 * 1000);
+  planen();
 });
 app.on('window-all-closed', async () => { try { if (db) await db.schliessen(); } catch {} app.quit(); });

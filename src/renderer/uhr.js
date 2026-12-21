@@ -48,3 +48,29 @@
   }
   holen(); setInterval(holen, 20 * 60000);
 })();
+
+/* Zeitleiste bis zum nächsten Abholen: füllt sich von Weiß bis ins tiefste Lila; beim Abholen schießt ein Blitz davon */
+(function () {
+  const box = document.getElementById('pk-takt'); if (!box || !window.post || !window.post.takt) return;
+  const fuell = box.querySelector('.tk-fuell'), zeit = box.querySelector('.tk-zeit');
+  let naechstes = 0, takt = 300000;
+  const W = [255, 255, 255], L = [59, 7, 100];       // Weiß → tiefstes Lila (#3b0764)
+  const misch = (p) => `rgb(${W.map((w, i) => Math.round(w + (L[i] - w) * p)).join(',')})`;
+  function zeichnen() {
+    if (!naechstes) { zeit.textContent = '–:––'; return; }
+    const rest = Math.max(0, naechstes - Date.now()), p = Math.min(1, 1 - rest / takt);
+    fuell.style.width = (p * 100).toFixed(2) + '%';
+    fuell.style.background = `linear-gradient(90deg, #ffffff, ${misch(p * 0.6)} 40%, ${misch(p)})`;
+    fuell.style.boxShadow = `0 0 ${4 + p * 10}px ${misch(Math.max(0.35, p * 0.8))}`;
+    const s = Math.ceil(rest / 1000);
+    zeit.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function blitz() {
+    box.classList.remove('blitzt'); void box.offsetWidth; box.classList.add('blitzt');
+    setTimeout(() => box.classList.remove('blitzt'), 1400);
+  }
+  window.post.takt().then((t) => { naechstes = t.naechstes; takt = t.takt; zeichnen(); }).catch(() => {});
+  window.post.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
+  window.post.beimStart(() => blitz());
+  setInterval(zeichnen, 250);
+})();

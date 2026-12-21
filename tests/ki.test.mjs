@@ -50,25 +50,3 @@ test('Lokale KI verweigert jede Adresse außerhalb dieses Rechners', async () =>
   } finally { delete process.env.POSTKONTOR_KI_URL; }
 });
 
-test('Claude: nur geschwärzt gesendet, Antwort auf dem Rechner wieder mit echten Angaben', async () => {
-  let gesendet = null, schluessel = null;
-  const s = await server(async (req, res) => {
-    schluessel = req.headers['x-api-key']; gesendet = await lesen(req);
-    const u = gesendet.messages[0].content;
-    const name = (u.match(/\[NAME \d\]/) || ['?'])[0], adr = (u.match(/\[ADRESSE \d\]/) || ['?'])[0];
-    res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ content: [{ type: 'text', text: `Kurz: Zählerstände melden.\nAntwort:\nHallo ${name},\n\ndie Zählerstände für ${adr} kommen bis Freitag.\n\nViele Grüße` }] }));
-  });
-  process.env.POSTKONTOR_CLAUDE_URL = `http://127.0.0.1:${s.address().port}/v1/messages`;
-  try {
-    await assert.rejects(KI.claudeVorschlag(MAIL, null), /kein Zugangsschlüssel/);
-    const r = await KI.claudeVorschlag(MAIL, 'sk-ant-test');
-    assert.equal(schluessel, 'sk-ant-test');
-    const alles = JSON.stringify(gesendet);
-    for (const echt of ['Berger', 'berger@hv-nord.example', 'Ahornweg 7', '04318 Leipzig', '0341 1234567'])
-      assert.equal(alles.includes(echt), false, `„${echt}“ darf nicht an Claude gehen`);
-    assert.match(r.antwort, /Hallo Frau Berger,/);
-    assert.match(r.antwort, /Ahornweg 7/);
-    assert.ok(r.geschwaerzt >= 4);
-  } finally { s.close(); delete process.env.POSTKONTOR_CLAUDE_URL; }
-});

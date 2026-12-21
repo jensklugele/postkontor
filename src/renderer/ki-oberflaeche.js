@@ -1,14 +1,11 @@
-/* Postkontor – Oberfläche der KI-Helfer (Mistral lokal; Claude nur geschwärzt auf Klick).
+/* Postkontor – Oberfläche der KI-Helfer (Mistral, läuft nur auf diesem Rechner).
    Inhalte werden nur als Text eingesetzt. Gesendet wird hier nichts: der Vorschlag ist zum Ändern und Kopieren. */
 window.KiOberflaeche = function KiOberflaeche(api, el, $) {
-  const REIHE = ['mistral', 'claude'];
-  const BILD = { mistral: 'assets/ki-mistral.svg', claude: 'assets/ki-claude.svg', kontor: 'assets/ki-kontor.svg' };
-  const zeichen = (k) => {
-    const c = el('canvas', { class: 'ki-matrix' });
-    const s = el('span', { class: 'ki-zeichen', 'data-k': k, 'aria-hidden': 'true' }, c, el('img', { src: BILD[k], alt: '' }));
-    if (window.KiMatrix) window.KiMatrix.anbringen(c, k);
-    return s;
-  };
+  const REIHE = ['mistral'];
+  const BILD = { mistral: 'assets/ki-mistral.svg', kontor: 'assets/ki-kontor.svg' };
+  const zeichen = (k) => el('span', { class: 'ki-zeichen', 'data-k': k, 'aria-hidden': 'true' }, el('img', { src: BILD[k], alt: '' }));
+  /* Matrix-Regen über den ganzen Knopf: er regnet nur, wenn der Helfer verbunden und bereit ist */
+  const regen = (knopf) => { const c = el('canvas', { class: 'ki-regen', 'aria-hidden': 'true' }); knopf.prepend(c); if (window.KiMatrix) window.KiMatrix.anbringen(c, knopf); return knopf; };
   let hinweisUhr = null;
   function hinweis(inhalt, dauer = 14000) {
     const h = $('#ki-hinweis'); h.hidden = false; h.replaceChildren(...[].concat(inhalt));
@@ -16,8 +13,8 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   }
   let stand = null, laeuft = null;
 
-  function info(k) { return k === 'claude' ? stand.claude : stand.info[k]; }
-  function bereit(k) { return k === 'claude' ? stand.claude.eingerichtet : !!(stand.laeuft && stand.modelle[k]); }
+  function info(k) { return stand.info[k]; }
+  function bereit(k) { return !!(stand.laeuft && stand.modelle[k]); }
 
   async function aktualisieren() {
     stand = await api.kiStatus();
@@ -25,15 +22,16 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     for (const k of REIHE) {
       const i = info(k);
       const c = el('button', { type: 'button', 'data-k': k, class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
-        title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : k === 'claude' ? 'Klicken, um einen Zugangsschlüssel einzutragen.' : 'Noch nicht geladen. Klicken zum Laden.'),
-        onclick: () => chipKlick(k) }, zeichen(k), document.createTextNode(i.name));
+        title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : 'Noch nicht geladen. Klicken zum Laden.'),
+        onclick: () => chipKlick(k) }, zeichen(k), el('span', { class: 'ki-name', text: i.name }));
+      regen(c);
       box.append(c);
     }
+    document.querySelectorAll('.ki-knopf[data-ki]').forEach(b => b.classList.toggle('bereit', bereit(b.dataset.ki)));
     return stand;
   }
 
   async function chipKlick(k) {
-    if (k === 'claude') return claudeEinrichten();
     if (!stand.laeuft) { await aktualisieren(); if (!stand.laeuft) return ollamaFehlt(); }
     if (bereit(k)) return hinweis(`${info(k).name} ist bereit.`, 4000);
     hinweis(`${info(k).name} wird vorbereitet …`, 0);
@@ -43,12 +41,6 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     finally { ab && ab(); await aktualisieren(); }
   }
 
-  async function claudeEinrichten() {
-    const s = prompt('Claude-Zugangsschlüssel (beginnt mit sk-ant-). Er wird verschlüsselt auf diesem Rechner gespeichert.\nLeer lassen und OK = Claude wieder entfernen.', '');
-    if (s === null) return;
-    try { await api.kiClaudeSchluessel(s); } catch (e) { alert(sauber(e)); }
-    await aktualisieren();
-  }
 
   function ollamaFehlt() {
     hinweis([document.createTextNode(stand.installiert ? 'Ollama ist installiert, startet aber noch. Bitte in einer halben Minute noch einmal klicken.'
@@ -68,13 +60,13 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const box = el('div', { class: 'ki-leiste', role: 'group', 'aria-label': 'Antwort vorschlagen lassen' });
     for (const k of REIHE) {
       const i = info(k);
-      box.append(el('button', { type: 'button', class: 'ki-knopf', 'data-k': k, title: i.herkunft,
+      box.append(regen(el('button', { type: 'button', class: 'ki-knopf' + (bereit(k) ? ' bereit' : ''), 'data-k': k, 'data-ki': k, title: i.herkunft,
         onclick: () => vorschlag(k, mailId, ziel) },
-        zeichen(k), document.createTextNode(i.name + ' '),
-        el('small', { text: k === 'claude' ? 'geschwärzt' : 'lokal' })));
+        zeichen(k), el('span', { class: 'ki-name', text: i.name }),
+        el('small', { text: 'lokal' }))));
     }
-    box.append(el('button', { type: 'button', class: 'ki-knopf', 'data-k': 'kontor', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
-      onclick: () => fuerKontor(mailId, ziel) }, zeichen('kontor'), document.createTextNode('Für Kontor '), el('small', { text: 'Auftrag' })));
+    box.append(regen(el('button', { type: 'button', class: 'ki-knopf' + (bereit('mistral') ? ' bereit' : ''), 'data-k': 'kontor', 'data-ki': 'mistral', title: 'Auftrag und Kundendaten aus der Mail für Kontor herausziehen (lokal)',
+      onclick: () => fuerKontor(mailId, ziel) }, zeichen('kontor'), el('span', { class: 'ki-name', text: 'Für Kontor' }), el('small', { text: 'Auftrag' }))));
     return box;
   }
 
@@ -138,7 +130,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
           el('button', { type: 'button', class: 'knopf haupt', text: 'Als Antwort übernehmen', onclick: () => window.postkontorAntworten && window.postkontorAntworten(mailId, text.value) }),
           el('button', { type: 'button', class: 'knopf leise', text: 'Kopieren', onclick: async (e) => { await navigator.clipboard.writeText(text.value); e.target.textContent = 'Kopiert ✓'; setTimeout(() => e.target.textContent = 'Kopieren', 1800); } }),
           el('button', { type: 'button', class: 'knopf leise', text: 'Nochmal', onclick: () => vorschlag(k, mailId, ziel) }),
-          el('span', { class: 'klein', text: k === 'claude' ? `Geschwärzt an Claude (${r.geschwaerzt || 0} Angaben ersetzt).` : 'Lief nur auf diesem Rechner.' })));
+          el('span', { class: 'klein', text: 'Lief nur auf diesem Rechner.' })));
     } catch (e) {
       denkt.remove(); feld.querySelector('.wer').textContent = i.name;
       if (!/abort/i.test(String(e))) roh.replaceChildren(el('span', { class: 'ki-fehler', text: sauber(e) }));

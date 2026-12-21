@@ -104,61 +104,7 @@ function zerlegen(ganz) {
 
 module.exports = { MODELLE, status, laden, vorschlag, zerlegen, nachrichten, nurLokal };
 
-/* ---------- Claude (Anthropic) – nur auf ausdrücklichen Klick, nur geschwärzt ----------
-   Claude läuft nicht auf diesem Rechner, sondern bei Anthropic (USA). Darum wird vorher alles Persönliche
-   durch Platzhalter ersetzt; die echten Angaben setzt Postkontor erst hier auf dem Rechner wieder ein. */
-const CLAUDE = { name: 'Claude', modell: process.env.POSTKONTOR_CLAUDE_MODELL || 'claude-sonnet-5-5', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)' };
-const CLAUDE_URL = () => process.env.POSTKONTOR_CLAUDE_URL || 'https://api.anthropic.com/v1/messages';
 
-function schwaerzen(text, extraNamen = []) {
-  const tabelle = new Map(); const zaehler = {};
-  const ersetze = (art) => (treffer) => {
-    const t = treffer.trim(); if (!t) return treffer;
-    for (const [k, v] of tabelle) if (v === t) return k;
-    zaehler[art] = (zaehler[art] || 0) + 1; const k = `[${art} ${zaehler[art]}]`; tabelle.set(k, t); return k;
-  };
-  let s = String(text || '');
-  for (const n of extraNamen.filter(n => n && n.trim().length > 2).sort((a, b) => b.length - a.length)) {
-    const esc = n.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    s = s.replace(new RegExp(esc, 'g'), ersetze('NAME'));
-  }
-  s = s.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ersetze('MAIL'))
-       .replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g, ersetze('IBAN'))
-       .replace(/(?:\+49|0)[\d\s/()-]{7,}\d/g, ersetze('TELEFON'))
-       .replace(/\b[A-ZÄÖÜ][a-zäöüß-]+(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm)\s+\d+\s?[a-z]?\b/gi, ersetze('ADRESSE'))
-       .replace(/\b\d{5}\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, ersetze('ORT'))
-       .replace(/\b(Herr|Frau|Hallo|Liebe[r]?|Sehr geehrte[r]?)\s+([A-ZÄÖÜ][a-zäöüß-]+(?:\s[A-ZÄÖÜ][a-zäöüß-]+)?)/g, (m, anrede, name) => anrede + ' ' + ersetze('NAME')(name));
-  return { text: s, tabelle };
-}
-function zurueck(text, tabelle) {
-  let s = String(text || '');
-  for (const [k, v] of tabelle) s = s.split(k).join(v);
-  return s;
-}
-
-async function claudeVorschlag(mail, schluessel, teil = () => {}, signal) {
-  if (!schluessel) throw new Error('Für Claude ist noch kein Zugangsschlüssel hinterlegt.');
-  const ganze = [mail.von_name, ...(String(mail.an || '').match(/[^,<]+(?=\s*<)/g) || [])].filter(Boolean).map(s => s.replace(/["']/g, '').trim());
-  /* auch einzelne Namensteile (z. B. „Berger“ aus „Frau Berger“), damit Grußzeilen wie „B. Berger“ nicht durchrutschen */
-  const teile = ganze.flatMap(n => n.split(/[\s·,|]+/)).filter(w => /^[A-ZÄÖÜ][a-zäöüß-]{2,}$/.test(w) && !/^(Herr|Frau|Hausverwaltung|Verwaltung|GmbH|Immobilien)$/.test(w));
-  const namen = [...ganze, ...teile];
-  const g = schwaerzen(`Von: ${mail.von_name || ''} <${mail.von_adresse || ''}>\nBetreff: ${mail.betreff || ''}\n\n${String(mail.text || '').slice(0, 7000)}`, namen);
-  const system = `Du bist der Schreibhelfer in einem Mailprogramm eines kleinen Hausmeisterbetriebs. Personenbezogene Angaben sind durch Platzhalter wie [NAME 1] ersetzt; verwende genau diese Platzhalter, wenn du sie brauchst.\n\n${REGELN}\n\nAntworte genau in diesem Aufbau:\nKurz: <ein Satz, worum es geht und was zu tun ist>\nAntwort:\n<fertiger Antwortvorschlag>`;
-  const r = await fetch(CLAUDE_URL(), { method: 'POST', signal,
-    headers: { 'content-type': 'application/json', 'x-api-key': schluessel, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: CLAUDE.modell, max_tokens: 1200, system, messages: [{ role: 'user', content: 'Diese Mail ist angekommen:\n' + g.text }] }) });
-  if (r.status === 401) throw new Error('Der Claude-Zugangsschlüssel wurde abgelehnt.');
-  if (!r.ok) throw new Error('Claude antwortet nicht (' + r.status + ')');
-  const j = await r.json();
-  const roh = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-  const echt = zurueck(roh, g.tabelle); teil(echt);
-  return { ...zerlegen(echt), geschwaerzt: g.tabelle.size };
-}
-
-module.exports.CLAUDE = CLAUDE;
-module.exports.schwaerzen = schwaerzen;
-module.exports.zurueck = zurueck;
-module.exports.claudeVorschlag = claudeVorschlag;
 
 /* ---------- Für Kontor: Auftrag und Kundendaten aus einer Mail herausziehen (nur lokal) ---------- */
 const FELDER = ['kunde', 'ansprechpartner', 'anschrift', 'telefon', 'email', 'objekt', 'auftrag', 'frist'];
