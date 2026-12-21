@@ -50,6 +50,7 @@ test('Mistral räumt auf: unsortierte private Mails, Ergebnis zählt, Hand geht 
   const KI = require('../src/main/ki.js');
   assert.deepEqual(KI.bereichLesen('{"bereich":"Geschäftlich","grund":"Zähler"}'), { bereich: 'geschaeftlich', grund: 'Zähler' });
   assert.equal(KI.bereichLesen('Unsinn').bereich, 'privat', 'im Zweifel privat');
+  assert.equal(KI.bereichLesen('{"bereich":"rechnung"}').bereich, 'rechnung');
   assert.match(KI.bereichNachrichten({ betreff: 'Zählerablesung' })[0].content, /Spanien/);
   const db = await DB.oeffnen();
   await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
@@ -68,5 +69,17 @@ test('Mistral räumt auf: unsortierte private Mails, Ergebnis zählt, Hand geht 
   assert.deepEqual((await db.liste({ bereich: 'privat' })).map(x => x.betreff).sort(), ['Hallo Papa', 'Zähler Keller'], 'von Hand privat gilt vor Mistral');
   await db.bereichHand(offen[1].id, 'geschaeftlich');
   assert.ok((await db.liste({ bereich: 'geschaeftlich' })).some(x => x.betreff === 'Hallo Papa' && x.grund === 'hand'));
+  await db.schliessen();
+});
+
+test('Rechnungen zu Rechnungen: von Mistral erkannte Rechnungen stehen im Rechnungskonto', async () => {
+  const db = await DB.oeffnen();
+  await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  await db.kontoSpeichern({ name: 'Rechnung', adresse: 'rechnung@muster.example', bereich: 'geschaeftlich', farbe: '#f2c94c', imap_host: 'i', imap_port: 993, benutzer: 'r', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.example', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 1, { messageId: '<r1@x>', vonAdresse: 'buchhaltung@lieferant.example', an: 'max@gmail.example', betreff: 'Rechnung 4711', datum: new Date(), text: 'x' });
+  const [m] = await db.unsortiert(); await db.kiBereichSetzen(m.id, 'rechnung');
+  const [z] = await db.liste({ bereich: 'geschaeftlich' });
+  assert.equal(z.konto, 'Rechnung'); assert.equal(z.grund, 'mistral');
   await db.schliessen();
 });

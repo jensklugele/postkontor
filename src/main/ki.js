@@ -193,7 +193,8 @@ Aufträge, Angebote, Rechnungen an oder vom Betrieb, Mahnungen, Lieferanten, Mat
 PRIVAT ist das persönliche Leben: Familie, Kinder, Freunde, „Hallo, wie geht's?“, Urlaub, Reisen, Flüge, Hotels, Spanien und die Ferienwohnung in Torrevieja,
 Shopping und Bestellungen für sich selbst, Hobbys, Auto privat, Newsletter und Werbung ohne Bezug zum Betrieb, Gesundheit, Vereine, Streaming.
 Ein Handwerker kann auch privat sein (z. B. Glaser für die eigene Wohnung); entscheide nach dem Zusammenhang. Im Zweifel PRIVAT.
-Antworte NUR mit JSON: {"bereich":"geschaeftlich"|"privat","grund":"wenige Worte"}`;
+Ist eine geschäftliche Mail vor allem eine Rechnung, Gutschrift, Mahnung, Zahlungserinnerung oder Zahlungsavis für den Betrieb, antworte mit "rechnung".
+Antworte NUR mit JSON: {"bereich":"geschaeftlich"|"rechnung"|"privat","grund":"wenige Worte"}`;
 function bereichNachrichten(mail) {
   const user = `Von: ${mail.von_name || ''} <${mail.von_adresse || ''}>\nAn: ${mail.an || ''}\nBetreff: ${mail.betreff || ''}\n\n${String(mail.text || '').slice(0, 1800)}`;
   return [{ role: 'system', content: BEREICH_REGELN }, { role: 'user', content: user }];
@@ -201,7 +202,7 @@ function bereichNachrichten(mail) {
 function bereichLesen(roh) {
   let j = {}; try { const m = String(roh).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : {}; } catch { j = {}; }
   const b = String(j.bereich || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return { bereich: /geschaeft|geschaft|business/.test(b) ? 'geschaeftlich' : 'privat', grund: String(j.grund || '').slice(0, 120) };
+  return { bereich: /rechnung|invoice/.test(b) ? 'rechnung' : /geschaeft|geschaft|business/.test(b) ? 'geschaeftlich' : 'privat', grund: String(j.grund || '').slice(0, 120) };
 }
 async function bereich(schluessel, mail, signal) {
   const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');

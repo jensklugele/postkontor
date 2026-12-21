@@ -173,17 +173,18 @@ async function oeffnen({ ordner } = {}) {
               from nachrichten n),
         g2 as (select g.id, g.im_konto, g.an_konto, g.gemerkt, n2.ki_bereich, n2.bereich_hand,
                  case when n2.bereich_hand is not null then n2.bereich_hand = 'geschaeftlich'
-                      else (g.im_konto or g.an_konto is not null or g.gemerkt or coalesce(n2.ki_bereich, '') = 'geschaeftlich') end as gesch
+                      else (g.im_konto or g.an_konto is not null or g.gemerkt or coalesce(n2.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch
                from g join nachrichten n2 on n2.id = g.id)
         select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt,
                case when g.bereich_hand is not null then 'hand' when g.im_konto then 'konto' when g.an_konto is not null then 'adresse'
-                    when g.gemerkt then 'absender' when g.ki_bereich = 'geschaeftlich' then 'mistral' else null end as grund,
+                    when g.gemerkt then 'absender' when g.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
         from nachrichten n join erst e on e.nachricht_id = n.id join g2 g on g.id = n.id
         join konten k on k.id = case when g.gesch and not g.im_konto then coalesce(g.an_konto,
+               case when g.ki_bereich = 'rechnung' and g.bereich_hand is null then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
                (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), e.konto_id) else e.konto_id end
         ${w.length ? 'where ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
@@ -266,7 +267,7 @@ async function oeffnen({ ordner } = {}) {
                   and not exists (select 1 from absender a where a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2))
                 order by n.datum desc nulls last limit $1`, [max]);
     },
-    async kiBereichSetzen(id, bereich) { await q('update nachrichten set ki_bereich = $2 where id = $1', [id, bereich === 'geschaeftlich' ? 'geschaeftlich' : 'privat']); },
+    async kiBereichSetzen(id, bereich) { await q('update nachrichten set ki_bereich = $2 where id = $1', [id, ['geschaeftlich', 'rechnung'].includes(bereich) ? bereich : 'privat']); },
     async absenderVergessen(adresse) { await q('delete from absender where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
     async absenderListe(regel = 'spam') { return q('select adresse, regel, seit from absender where regel = $1 order by seit desc', [regel]); },
     /* Mails im Posteingang, deren Absender als Spam gemerkt ist */

@@ -137,7 +137,7 @@ async function mistralSortiert() {
     const liste = await db.unsortiert(40);
     for (const m of liste) {
       if (kiLauf || laeuft) break;                       // der Mensch hat Vorrang
-      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(60000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich === 'geschaeftlich') gesch++; }
+      try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(60000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') gesch++; }
       catch { break; }
     }
   } finally { sortiertGerade = false; }
