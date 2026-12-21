@@ -733,3 +733,5 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .sw-an-weg:hover { color: #fff; background: rgba(248,113,113,.3); }
 .sw-anhaenge li.sw-an-summe { background: none; border: 0; color: var(--leise); font-size: 12px; }
 .sw-anhaenge li.zu-gross { color: #fca5a5; }
+
+.um-mark { color: var(--lila-hell); margin-right: 5px; font-weight: 700; cursor: help; }

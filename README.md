@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.16 · läuft bereits im eigenen Betrieb**
+**In voller Entwicklung · Version 0.17 · läuft bereits im eigenen Betrieb**
 
 <sub>IONOS und Gmail · Lesen, Antworten, Senden · Labels und Ordner · Adressbuch · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 
@@ -265,6 +265,7 @@ Postkontor soll Thunderbird vollständig ersetzen. Stand der Dinge:
 - [x] Adressbuch mit Vorschlägen beim Tippen in An und Kopie, Übernahme aus Thunderbird
 - [x] Labels-Raum: alle Labels und Ordner als farbige Kacheln, mit Suche und Häuschen
 - [ ] Lernender Spamfilter auf dem eigenen Rechner, „Kein Spam“ zum Zurückholen
+- [x] Geschäftlich bleibt geschäftlich: Mails an die Geschäftsadresse, die über die Weiterleitung im privaten Postfach landen, und gemerkte Geschäftsabsender (ganze Firmen-Domain) zählen zum Geschäftlichen
 - [ ] Filterregeln: Absender oder Betreff → Ordner, Farbe, Fähnchen
 - [x] Suche über alle Ordner (Absender und Betreff); Volltext folgt
 - [ ] Unterhaltungen: Antworten zu einem Faden zusammenfassen

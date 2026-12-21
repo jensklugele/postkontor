@@ -21,3 +21,27 @@ test('Gemerkte Spam-Absender: neue Mails von ihnen werden zum Aussortieren gefun
   assert.deepEqual(await db.spamImPosteingang(), []);
   await db.schliessen();
 });
+
+test('Geschäftlich trotz Gmail: Mails an die Geschäftsadresse und gemerkte Absender landen im Geschäftlichen', async () => {
+  const db = await DB.oeffnen();
+  const info = await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'x', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.example', bereich: 'privat', farbe: '#34d399', imap_host: 'imap.gmail.com', imap_port: 993, benutzer: 'y', passwort: null });
+  const m = (id, von, an) => ({ messageId: `<${id}@x>`, vonAdresse: von, an, betreff: 'B' + id, datum: new Date(Date.now() - id * 1000), text: 'x' });
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 1, m(1, 'verwaltung@hv.example', 'Info <INFO@muster.example>'));   // weitergeleitet
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 2, m(2, 'k.mueller@wohnen.example', 'max@gmail.example'));         // direkt ans Private
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 3, m(3, 'oma@gmx.de', 'max@gmail.example'));
+  await db.nachrichtSpeichern(info, 'INBOX', 1, 4, m(4, 'kunde@firma.example', 'info@muster.example'));
+  const betreffe = async (bereich) => (await db.liste({ bereich })).map(x => x.betreff).sort();
+  assert.deepEqual(await betreffe('geschaeftlich'), ['B1', 'B4']);
+  assert.deepEqual(await betreffe('privat'), ['B2', 'B3']);
+  const umgeleitet = (await db.liste({ bereich: 'geschaeftlich' })).find(x => x.betreff === 'B1');
+  assert.equal(umgeleitet.umgeleitet, true); assert.equal(umgeleitet.konto, 'Info', 'Anzeige in der Farbe des Geschäftskontos');
+  const r = await db.geschaeftlichUmschalten('K.Mueller@wohnen.example');
+  assert.deepEqual(r, { an: true, regel: ['@wohnen.example'] }, 'Firmen-Domain: gleich die ganze Domain');
+  assert.deepEqual(await betreffe('geschaeftlich'), ['B1', 'B2', 'B4']);
+  assert.deepEqual((await db.geschaeftlichUmschalten('oma@gmx.de')).regel, ['oma@gmx.de'], 'Freemail: nur die Adresse');
+  assert.equal((await db.geschaeftlichUmschalten('oma@gmx.de')).an, false, 'zweites Mal hebt wieder auf');
+  assert.deepEqual(await betreffe('privat'), ['B3']);
+  assert.deepEqual(await db.absenderListe(), [], 'Spam-Liste bleibt davon unberührt');
+  await db.schliessen();
+});

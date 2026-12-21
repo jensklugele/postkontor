@@ -57,9 +57,11 @@ create table if not exists ordner (
 create index if not exists fundorte_ordner on fundorte (ordner);
 create table if not exists absender (
   adresse text primary key,
-  regel text not null check (regel in ('spam')),
+  regel text not null,
   seit timestamptz not null default now()
 );
+alter table absender drop constraint if exists absender_regel_check;
+alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich'));
 create table if not exists kontakte (
   adresse text primary key,
   name text not null default '',
@@ -152,16 +154,29 @@ async function oeffnen({ ordner } = {}) {
       } else {
         if (kontoId) { p.push(kontoId); w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length}${allesDurchsuchen ? '' : " and f2.ordner = 'INBOX'"})`); }
         else if (!allesDurchsuchen) w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
-        if (!kontoId && (bereich === 'geschaeftlich' || bereich === 'privat')) { p.push(bereich); w.push(`k.bereich = $${p.length}`); }
+        if (!kontoId && bereich === 'geschaeftlich') w.push(`g.gesch`);
+        if (!kontoId && bereich === 'privat') w.push(`not g.gesch`);
       }
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       const rows = await q(`
-        with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id)
+        with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id),
+        /* Geschäftlich ist eine Mail, wenn sie in einem Geschäftskonto liegt, an eine Geschäftsadresse ging (z. B. über die
+           Weiterleitung ins private Gmail) oder der Absender als geschäftlich gemerkt ist (Adresse oder ganze Domain) */
+        g as (select n.id,
+                (exists (select 1 from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'geschaeftlich')) as im_konto,
+                (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
+                   and (position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0) order by kb.reihenfolge, kb.id limit 1) as an_konto,
+                (exists (select 1 from absender a where a.regel = 'geschaeftlich'
+                   and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt
+              from nachrichten n),
+        g2 as (select id, im_konto, an_konto, gemerkt, (im_konto or an_konto is not null or gemerkt) as gesch from g)
         select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
+               g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
-        from nachrichten n join erst e on e.nachricht_id = n.id join konten k on k.id = e.konto_id
+        from nachrichten n join erst e on e.nachricht_id = n.id join g2 g on g.id = n.id
+        join konten k on k.id = case when g.gesch and not g.im_konto and g.an_konto is not null then g.an_konto else e.konto_id end
         ${w.length ? 'where ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
       return rows;
@@ -215,8 +230,19 @@ async function oeffnen({ ordner } = {}) {
       await q('insert into absender (adresse, regel) values ($1, $2) on conflict (adresse) do update set regel = excluded.regel, seit = now()', [a, regel]);
       return true;
     },
+    /* „Geschäftlich“ für einen Absender umschalten: bei Firmen-Domains gleich die ganze Domain, bei Freemail nur die Adresse */
+    async geschaeftlichUmschalten(adresse) {
+      const a = String(adresse || '').trim().toLowerCase(); if (!a.includes('@')) return null;
+      const domain = '@' + a.split('@')[1];
+      const FREI = /^@(gmail\.com|googlemail\.com|web\.de|gmx\.(de|net|at|ch)|t-online\.de|outlook\.(com|de)|hotmail\.(com|de)|live\.(com|de)|yahoo\.(com|de)|icloud\.com|me\.com|mail\.de|freenet\.de|aol\.(com|de)|posteo\.de|online\.de|arcor\.de|1und1\.de)$/;
+      const da = await q(`select adresse from absender where regel = 'geschaeftlich' and adresse = any($1::text[])`, [[a, domain]]);
+      if (da.length) { await q(`delete from absender where regel = 'geschaeftlich' and adresse = any($1::text[])`, [[a, domain]]); return { an: false, regel: da.map(x => x.adresse) }; }
+      const ziel = FREI.test(domain) ? a : domain;
+      await q(`insert into absender (adresse, regel) values ($1, 'geschaeftlich') on conflict (adresse) do update set regel = 'geschaeftlich', seit = now()`, [ziel]);
+      return { an: true, regel: [ziel] };
+    },
     async absenderVergessen(adresse) { await q('delete from absender where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
-    async absenderListe() { return q('select adresse, regel, seit from absender order by seit desc'); },
+    async absenderListe(regel = 'spam') { return q('select adresse, regel, seit from absender where regel = $1 order by seit desc', [regel]); },
     /* Mails im Posteingang, deren Absender als Spam gemerkt ist */
     async spamImPosteingang() {
       return (await q(`select n.id from nachrichten n join absender a on a.adresse = lower(n.von_adresse) and a.regel = 'spam'
@@ -263,7 +289,7 @@ async function oeffnen({ ordner } = {}) {
                 select distinct on (lower(von_adresse)) lower(von_adresse) as adresse, coalesce(von_name, '') as name, 'post' as art
                   from nachrichten where von_adresse is not null and (von_adresse ilike $1 or von_name ilike $1)
                     and lower(von_adresse) not in (select adresse from kontakte)
-                    and lower(von_adresse) not in (select adresse from absender)
+                    and lower(von_adresse) not in (select adresse from absender where regel = 'spam')
                     and von_adresse !~* '(no-?reply|noreply|donotreply|mailer-daemon)'
                 order by 1 limit 60`, [p]).then(r => {
         const k = s.toLowerCase();

@@ -171,7 +171,8 @@ function ipc() {
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
   ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
   ipcMain.handle('post:absender', async (_e, a = {}) => {
-    if (a.art === 'liste') return db.absenderListe();
+    if (a.art === 'liste') return db.absenderListe(a.regel || 'spam');
+    if (a.art === 'geschaeftlich') { const n = await db.nachricht(Number(a.id)); return n ? db.geschaeftlichUmschalten(n.von_adresse) : null; }
     if (a.art === 'vergessen') { await db.absenderVergessen(a.adresse); return true; }
     throw new Error('Unbekannt.');
   });
