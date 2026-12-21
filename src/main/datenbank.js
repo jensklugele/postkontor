@@ -55,6 +55,7 @@ function kennung(m) {
 
 async function oeffnen({ ordner } = {}) {
   const { PGlite } = await import('@electric-sql/pglite');
+  if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
   const db = await PGlite.create({ dataDir: ordner || undefined });
   await db.exec(SCHEMA);
   const q = async (sql, werte = []) => (await db.query(sql, werte)).rows;

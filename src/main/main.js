@@ -2,18 +2,62 @@
 /* Postkontor – Hauptprozess. Fenster, Datenbank, Konten, Abholen.
    Passwörter werden mit dem Schlüsselbund des Betriebssystems verschlüsselt (Windows DPAPI, macOS Schlüsselbund)
    und nie im Klartext gespeichert. Postkontor ändert im Postfach nichts: es liest nur. */
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const DB = require('./datenbank');
 const POST = require('./abholen');
+const ABLAGE = require('./ablage');
 
-let fenster = null, db = null, laeuft = false;
+let fenster = null, db = null, laeuft = false, umzug = false;
+const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
+const STANDARD_ORDNER = () => path.join(app.getPath('userData'), 'Postkontor-Daten');
+const ICO = path.join(__dirname, 'assets', 'Postkontor.ico');
 
-function datenOrdner() {
-  const o = path.join(app.getPath('userData'), 'Postkontor-Daten');
+/* Der gewählte Datenordner – oder der Standard im Benutzerprofil, solange keiner gewählt ist */
+function datenOrdner() { return EINST().lesen().datenOrdner || STANDARD_ORDNER(); }
+
+async function datenbankOeffnen() {
+  const o = datenOrdner();
+  if (EINST().lesen().datenOrdner && !fs.existsSync(o)) {
+    /* Gewählter Ordner fehlt (z. B. Laufwerk nicht da): NICHT still eine leere Datenbank anlegen */
+    const w = dialog.showMessageBoxSync({ type: 'warning', title: 'Postkontor', buttons: ['Beenden', 'Leeren Ordner neu anlegen'], defaultId: 0, cancelId: 0,
+      message: 'Der Datenordner von Postkontor ist nicht erreichbar.', detail: o + '\n\nIst das Laufwerk angeschlossen? Zum Schutz deiner Daten legt Postkontor dort nicht einfach neue, leere Daten an.' });
+    if (w === 0) { app.quit(); return false; }
+  }
   fs.mkdirSync(o, { recursive: true });
-  return o;
+  db = await DB.oeffnen({ ordner: path.join(o, 'datenbank') });
+  return true;
+}
+
+/* Speicherort wechseln: kopieren, am neuen Ort öffnen und prüfen, erst dann umstellen. Alter Ordner bleibt liegen. */
+async function ordnerWechseln(gewaehlt, { vorhandeneNutzen = null } = {}) {
+  if (laeuft) throw new Error('Gerade werden Mails abgeholt. Bitte kurz warten und dann noch einmal.');
+  const alt = datenOrdner(), ziel = ABLAGE.zielOrdner(gewaehlt);
+  if (path.resolve(alt).toLowerCase() === path.resolve(ziel).toLowerCase()) return { ordner: ziel, unveraendert: true };
+  const zielHatDaten = !ABLAGE.istLeerOderNeu(ziel);
+  if (zielHatDaten && vorhandeneNutzen === null) {
+    const w = dialog.showMessageBoxSync(fenster, { type: 'question', title: 'Postkontor', buttons: ['Abbrechen', 'Vorhandene Daten verwenden'], defaultId: 1, cancelId: 0,
+      message: 'In diesem Ordner liegen schon Postkontor-Daten.', detail: ziel + '\n\nZum Beispiel nach einem Rechnerwechsel. Sollen diese verwendet werden? Die aktuellen Daten bleiben am alten Ort unverändert liegen.' });
+    if (w === 0) return null;
+    vorhandeneNutzen = true;
+  }
+  umzug = true;
+  const zahlenVorher = await db.zahlen();
+  await db.schliessen(); db = null;
+  try {
+    if (!zielHatDaten) ABLAGE.kopieren(alt, ziel);
+    const neu = await DB.oeffnen({ ordner: path.join(ziel, 'datenbank') });
+    const zahlenNachher = await neu.zahlen();
+    if (!zielHatDaten && zahlenNachher.mails !== zahlenVorher.mails) { await neu.schliessen(); throw new Error('Die Kopie ist unvollständig. Es bleibt beim alten Ordner.'); }
+    db = neu;
+    EINST().schreiben({ datenOrdner: ziel });
+    ABLAGE.schmuecken(ziel, ICO);
+    return { ordner: ziel, alt, kopiert: !zielHatDaten, mails: zahlenNachher.mails };
+  } catch (e) {
+    if (!db) db = await DB.oeffnen({ ordner: path.join(alt, 'datenbank') });   // zurück zum alten Stand
+    throw e;
+  } finally { umzug = false; }
 }
 
 function verschluesseln(t) {
@@ -36,7 +80,7 @@ function pruefeKonto(k) {
 function melden(kanal, daten) { if (fenster && !fenster.isDestroyed()) fenster.webContents.send(kanal, daten); }
 
 async function allesAbholen() {
-  if (laeuft) return { laeuft: true };
+  if (laeuft || umzug || !db) return { laeuft: true };
   laeuft = true; melden('post:abholen-start', {});
   const ergebnisse = [];
   try {
@@ -71,7 +115,14 @@ function ipc() {
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
-  ipcMain.handle('post:ordner', () => datenOrdner());
+  ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
+  ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));
+  ipcMain.handle('post:ordner-waehlen', async () => {
+    const r = await dialog.showOpenDialog(fenster, { title: 'Wo soll Postkontor deine Mails speichern?', buttonLabel: 'Diesen Ordner nehmen',
+      properties: ['openDirectory', 'createDirectory'], defaultPath: fs.existsSync('D:\\kontor') ? 'D:\\kontor' : app.getPath('documents') });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return ordnerWechseln(r.filePaths[0]);
+  });
 }
 
 function fensterOeffnen() {
@@ -92,9 +143,13 @@ function fensterOeffnen() {
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
-  db = await DB.oeffnen({ ordner: path.join(datenOrdner(), 'datenbank') });
+  if (!(await datenbankOeffnen())) return;
   ipc();
   fensterOeffnen();
+  /* Nur für automatische Prüfungen: Ordnerwechsel ohne Auswahlfenster durchspielen */
+  if (process.env.POSTKONTOR_PRUEF_UMZUG) setTimeout(async () => {
+    try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
+  }, 800);
   setInterval(() => { allesAbholen().catch(() => {}); }, 5 * 60 * 1000);
 });
-app.on('window-all-closed', async () => { try { await db.schliessen(); } catch {} app.quit(); });
+app.on('window-all-closed', async () => { try { if (db) await db.schliessen(); } catch {} app.quit(); });

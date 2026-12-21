@@ -45,6 +45,8 @@ Postkontor liest nur und ändert nichts im Postfach.
 - Ungelesen klar erkennbar, Zähler je Konto
 - Suche nach Absender und Betreff
 - Keine doppelten Mails (gleiche Message-ID = eine Mail)
+- Speicherort frei wählbar (z. B. eigener Ordner auf Laufwerk D), mit eigenem Ordnerbild; beim Wechsel wird kopiert und geprüft, der alte Ordner bleibt als Sicherheitskopie
+- Fehlt der Datenordner (Laufwerk nicht da), legt Postkontor keine leeren Daten an, sondern fragt nach
 - Inhalte von Mails werden nur als Text angezeigt, nie als Programmcode
 
 **Ausprobieren:** Unter Windows `Postkontor-starten.cmd` doppelt anklicken

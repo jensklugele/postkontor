@@ -1,0 +1,61 @@
+'use strict';
+/* Postkontor – wo die Daten liegen. Der Nutzer wählt den Ordner selbst (z. B. D:\kontor\Postkontor).
+   Beim Wechsel wird die Datenbank KOPIERT und erst nach erfolgreichem Öffnen am neuen Ort umgestellt.
+   Der alte Ordner bleibt als Sicherheitskopie liegen, bis der Nutzer ihn selbst löscht. */
+const fs = require('node:fs');
+const path = require('node:path');
+
+function einstellungen(datei) {
+  return {
+    lesen() { try { return JSON.parse(fs.readFileSync(datei, 'utf8')); } catch { return {}; } },
+    schreiben(patch) {
+      const neu = { ...this.lesen(), ...patch };
+      fs.mkdirSync(path.dirname(datei), { recursive: true });
+      const tmp = datei + '.neu';
+      fs.writeFileSync(tmp, JSON.stringify(neu, null, 2));
+      fs.renameSync(tmp, datei);            // erst vollständig schreiben, dann ersetzen
+      return neu;
+    }
+  };
+}
+
+/* Aus der Auswahl wird immer ein eigener Unterordner „Postkontor“ */
+function zielOrdner(gewaehlt) {
+  return path.basename(gewaehlt).toLowerCase() === 'postkontor' ? gewaehlt : path.join(gewaehlt, 'Postkontor');
+}
+
+function istLeerOderNeu(ordner) {
+  if (!fs.existsSync(path.join(ordner, 'datenbank'))) return true;
+  try { return fs.readdirSync(path.join(ordner, 'datenbank')).length === 0; } catch { return true; }
+}
+
+function kopieren(vonOrdner, nachOrdner) {
+  const von = path.join(vonOrdner, 'datenbank'), nach = path.join(nachOrdner, 'datenbank');
+  if (!fs.existsSync(von)) { fs.mkdirSync(nach, { recursive: true }); return; }
+  fs.mkdirSync(nachOrdner, { recursive: true });
+  fs.cpSync(von, nach, { recursive: true, errorOnExist: true, force: false });
+}
+
+const LIES_MICH = 'Postkontor – deine Mails, Konten und Einstellungen auf diesem Rechner.\r\n' +
+  'Bitte nichts darin ändern, verschieben oder löschen, solange Postkontor geöffnet ist.\r\n' +
+  'Die Passwörter darin sind verschlüsselt und nur mit deinem Windows-Benutzer lesbar.\r\n' +
+  'Für die Datensicherung diesen Ordner einfach mit sichern.\r\n';
+
+/* Eigenes Ordnerbild im Windows-Explorer (wie Kontor). Schmuck ist kein Muss: Fehler werden ignoriert. */
+function schmuecken(ordner, icoQuelle) {
+  try {
+    fs.mkdirSync(ordner, { recursive: true });
+    fs.writeFileSync(path.join(ordner, 'LIES MICH.txt'), LIES_MICH);
+    if (process.platform !== 'win32' || !icoQuelle || !fs.existsSync(icoQuelle)) return;
+    const cp = require('node:child_process');
+    const ico = path.join(ordner, 'Postkontor.ico'), ini = path.join(ordner, 'desktop.ini');
+    for (const f of [ico, ini]) { try { cp.execFileSync('attrib', ['-s', '-h', '-r', f], { windowsHide: true }); } catch {} }
+    fs.copyFileSync(icoQuelle, ico);
+    fs.writeFileSync(ini, '[.ShellClassInfo]\r\nIconResource=Postkontor.ico,0\r\nInfoTip=Postkontor – Mails und Konten auf diesem Rechner\r\n[ViewState]\r\nMode=\r\nVid=\r\nFolderType=Generic\r\n', 'latin1');
+    cp.execFileSync('attrib', ['+h', '+s', ini], { windowsHide: true });
+    cp.execFileSync('attrib', ['+h', ico], { windowsHide: true });
+    cp.execFileSync('attrib', ['+r', ordner], { windowsHide: true });
+  } catch { /* egal */ }
+}
+
+module.exports = { einstellungen, zielOrdner, istLeerOderNeu, kopieren, schmuecken, LIES_MICH };

@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('post', {
   zahlen: () => ipcRenderer.invoke('post:zahlen'),
   abholen: () => ipcRenderer.invoke('post:abholen'),
   ordner: () => ipcRenderer.invoke('post:ordner'),
+  ordnerWaehlen: () => ipcRenderer.invoke('post:ordner-waehlen'),
+  ordnerOeffnen: () => ipcRenderer.invoke('post:ordner-oeffnen'),
   beimStart: auf('post:abholen-start'),
   beimFortschritt: auf('post:fortschritt'),
   beimEnde: auf('post:abholen-ende')

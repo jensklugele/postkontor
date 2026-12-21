@@ -159,6 +159,26 @@ document.querySelectorAll('.bereiche button').forEach(b => b.addEventListener('c
 let suchTimer; $('#suche').addEventListener('input', (e) => { clearTimeout(suchTimer); suchTimer = setTimeout(() => { zustand.suche = e.target.value; listeLaden(); }, 200); });
 $('#abholen').addEventListener('click', abholen);
 
+/* ---------- Speicherort ---------- */
+async function speicherZeigen(meldungText = '') {
+  const s = await api.ordner();
+  $('#sp-pfad').textContent = s.ordner;
+  $('#speicher').classList.toggle('offen', !s.gewaehlt);
+  $('#speicher .sp-titel').textContent = s.gewaehlt ? 'Speicherort' : 'Speicherort noch nicht gewählt';
+  $('#sp-meldung').textContent = meldungText;
+}
+$('#sp-aendern').addEventListener('click', async () => {
+  $('#sp-meldung').textContent = 'Ordner wählen …';
+  try {
+    const r = await api.ordnerWaehlen();
+    if (!r) return speicherZeigen('');
+    await speicherZeigen(r.unveraendert ? 'Das ist schon der Speicherort.' : r.kopiert ? `Umgezogen: ${r.mails} Mails. Der alte Ordner bleibt als Sicherheitskopie liegen.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`);
+    await kontenLaden(); await listeLaden();
+  } catch (e) { speicherZeigen(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); }
+});
+$('#sp-oeffnen').addEventListener('click', () => api.ordnerOeffnen());
+
 zustand.vorlagen = await api.vorlagen();
+await speicherZeigen();
 await kontenLaden(); await listeLaden();
 })();
