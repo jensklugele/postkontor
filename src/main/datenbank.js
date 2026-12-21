@@ -75,6 +75,43 @@ create table if not exists kontakte (
 );
 `;
 
+/* Einordnung jeder Mail: geschäftlich oder privat, und in welchem Konto sie angezeigt wird. Jede Mail steht genau in einem Konto.
+   Geschäftlich ist sie, wenn sie in einem Geschäftskonto liegt, an eine Geschäftsadresse ging (Weiterleitung ins private Gmail),
+   der Absender als geschäftlich gemerkt ist oder Mistral sie so erkannt hat. Von Hand eingeordnet gilt immer zuerst. */
+const EINORDNUNG = `
+  g0 as (select n.id, n.ki_bereich, n.bereich_hand,
+           (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'geschaeftlich') as gesch_fund,
+           (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'privat') as priv_fund,
+           (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
+              and position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0 order by kb.reihenfolge, kb.id limit 1) as an_konto,
+           (exists (select 1 from absender a where a.regel = 'geschaeftlich'
+              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt
+         from nachrichten n where exists (select 1 from fundorte f where f.nachricht_id = n.id)),
+  einordnung as (select g0.id, g0.gemerkt, g0.ki_bereich, g0.bereich_hand, (g0.gesch_fund is not null) as im_konto,
+           x.gesch,
+           case when g0.bereich_hand is not null then 'hand' when g0.gesch_fund is not null then 'konto' when g0.an_konto is not null then 'adresse'
+                when g0.gemerkt then 'absender' when g0.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
+           case when x.gesch then coalesce(g0.gesch_fund, g0.an_konto,
+                  case when g0.ki_bereich = 'rechnung' then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
+                  (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), g0.priv_fund)
+                else coalesce(g0.priv_fund, (select kb.id from konten kb where kb.bereich = 'privat' order by kb.reihenfolge, kb.id limit 1), g0.gesch_fund) end as anzeige_id
+         from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand = 'geschaeftlich'
+                      else (g0.gesch_fund is not null or g0.an_konto is not null or g0.gemerkt or coalesce(g0.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch) x)`;
+
+/* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
+   Message-ID vergibt), gilt sie als doppelt, wenn Absender und Betreff gleich sind und sie höchstens zwei Minuten auseinander liegen. */
+function ohneDoppelte(rows) {
+  const gesehen = new Map(), aus = [];
+  for (const r of rows) {
+    const t = r.datum ? new Date(r.datum).getTime() : 0;
+    const k = String(r.von_adresse || '').toLowerCase() + '|' + String(r.betreff || '').trim().toLowerCase();
+    const frueher = gesehen.get(k) || [];
+    if (t && frueher.some(x => Math.abs(x - t) <= 120000)) continue;
+    frueher.push(t); gesehen.set(k, frueher); aus.push(r);
+  }
+  return aus;
+}
+
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
 function kennung(m) {
   const mid = (m.messageId || '').trim();
@@ -98,9 +135,13 @@ async function oeffnen({ ordner } = {}) {
     async konten() {
       return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.signatur, k.absendername,
                   (k.passwort is not null) as hat_passwort,
-                  (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id
-                     where f.konto_id = k.id and f.ordner = 'INBOX' and not n.gelesen) as ungelesen
-                from konten k order by k.reihenfolge, k.id`);
+                  coalesce(u.n, 0)::int as ungelesen
+                from konten k
+                left join (with ${EINORDNUNG}
+                           select g.anzeige_id, count(*) as n from einordnung g join nachrichten n on n.id = g.id
+                           where not n.gelesen and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')
+                           group by g.anzeige_id) u on u.anzeige_id = k.id
+                order by k.reihenfolge, k.id`);
     },
     async kontoMitPasswort(id) { return (await q('select * from konten where id = $1', [id]))[0] || null; },
     async kontoSpeichern(k) {
@@ -161,41 +202,23 @@ async function oeffnen({ ordner } = {}) {
         p.push(Number(ordner.kontoId)); p.push(String(ordner.pfad));
         w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length - 1} and f2.ordner = $${p.length})`);
       } else {
-        if (kontoId) { p.push(kontoId); w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length}${allesDurchsuchen ? '' : " and f2.ordner = 'INBOX'"})`); }
-        else if (!allesDurchsuchen) w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
+        if (!allesDurchsuchen) w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
+        if (kontoId) { p.push(Number(kontoId)); w.push(`g.anzeige_id = $${p.length}`); }
         if (!kontoId && bereich === 'geschaeftlich') w.push(`g.gesch`);
         if (!kontoId && bereich === 'privat') w.push(`not g.gesch`);
       }
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       const rows = await q(`
-        with erst as (select distinct on (f.nachricht_id) f.nachricht_id, f.konto_id from fundorte f order by f.nachricht_id, f.konto_id),
-        /* Geschäftlich ist eine Mail, wenn sie in einem Geschäftskonto liegt, an eine Geschäftsadresse ging (z. B. über die
-           Weiterleitung ins private Gmail) oder der Absender als geschäftlich gemerkt ist (Adresse oder ganze Domain) */
-        g as (select n.id,
-                (exists (select 1 from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'geschaeftlich')) as im_konto,
-                (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
-                   and (position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0) order by kb.reihenfolge, kb.id limit 1) as an_konto,
-                (exists (select 1 from absender a where a.regel = 'geschaeftlich'
-                   and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt
-              from nachrichten n),
-        g2 as (select g.id, g.im_konto, g.an_konto, g.gemerkt, n2.ki_bereich, n2.bereich_hand,
-                 case when n2.bereich_hand is not null then n2.bereich_hand = 'geschaeftlich'
-                      else (g.im_konto or g.an_konto is not null or g.gemerkt or coalesce(n2.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch
-               from g join nachrichten n2 on n2.id = g.id)
+        with ${EINORDNUNG}
         select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
-               g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt,
-               case when g.bereich_hand is not null then 'hand' when g.im_konto then 'konto' when g.an_konto is not null then 'adresse'
-                    when g.gemerkt then 'absender' when g.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
+               g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
-        from nachrichten n join erst e on e.nachricht_id = n.id join g2 g on g.id = n.id
-        join konten k on k.id = case when g.gesch and not g.im_konto then coalesce(g.an_konto,
-               case when g.ki_bereich = 'rechnung' and g.bereich_hand is null then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
-               (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), e.konto_id) else e.konto_id end
+        from nachrichten n join einordnung g on g.id = n.id join konten k on k.id = g.anzeige_id
         ${w.length ? 'where ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
-      return rows;
+      return ohneDoppelte(rows);
     },
     async nachricht(id) {
       const r = await q(`select n.*, (select json_agg(json_build_object('konto', k.name, 'konto_id', k.id, 'farbe', k.farbe, 'ordner', f.ordner) order by k.id)

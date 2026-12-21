@@ -30,7 +30,7 @@ test('Eingehende dringende Mails und Bitten um Lesebestätigung werden erkannt u
   const db = await DB.oeffnen({ ordner });
   const k = await db.kontoSpeichern({ name: 'Info', adresse: 'info@musterbetrieb.de', farbe: '#8b5cf6', bereich: 'geschaeftlich', imap_host: 'imap.ionos.de', imap_port: 993, benutzer: 'info@musterbetrieb.de', passwort: null });
   await db.nachrichtSpeichern(k, 'INBOX', 1, 1, m);
-  await db.nachrichtSpeichern(k, 'INBOX', 1, 2, { ...m, messageId: '<schon-gelesen@x>', gelesen: true });
+  await db.nachrichtSpeichern(k, 'INBOX', 1, 2, { ...m, messageId: '<schon-gelesen@x>', gelesen: true, datum: new Date(new Date(m.datum || Date.now()).getTime() + 600000) });
   const [l2, l1] = await db.liste();
   assert.equal(l1.dringend, true);
   const n1 = await db.nachricht(l1.id), n2 = await db.nachricht(l2.id);

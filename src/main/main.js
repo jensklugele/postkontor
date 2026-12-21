@@ -104,6 +104,25 @@ function planen() {
   melden('post:takt', { naechstes, takt: TAKT });
 }
 
+/* Kurzes Protokoll jeder Abholung im Datenordner (die letzten 400 Zeilen), damit man sieht, was wirklich geladen wird */
+function protokollZeile(text) {
+  try { const datei = path.join(datenOrdner(), 'abholen-protokoll.txt'); let alt = []; try { alt = fs.readFileSync(datei, 'utf8').split('\n'); } catch {}
+    fs.writeFileSync(datei, [...alt, `${new Date().toLocaleString('de-DE')}  ${text}`].slice(-400).join('\n')); } catch {}
+}
+function protokoll(ergebnisse) {
+  try {
+    const datei = path.join(datenOrdner(), 'abholen-protokoll.txt');
+    const zeilen = [`${new Date().toLocaleString('de-DE')}`];
+    for (const e of ergebnisse || []) {
+      const summe = (e.ordner || []).reduce((s, o) => ({ g: s.g + o.geladen, v: s.v + o.verknuepft, ms: s.ms + o.ms }), { g: 0, v: 0, ms: 0 });
+      zeilen.push(`  ${e.konto}: ${summe.g} neu geladen, ${summe.v} nur verknüpft, ${Math.round(summe.ms / 100) / 10} s${e.fehler ? ' · FEHLER ' + e.fehler : ''}${e.hinweis ? ' · ' + e.hinweis : ''}`);
+      for (const o of e.ordner || []) if (o.geladen || o.verknuepft || o.ms > 3000) zeilen.push(`    ${o.ordner}: ab UID ${o.ab}, ${o.geladen} geladen, ${o.verknuepft} verknüpft, ${Math.round(o.ms / 100) / 10} s`);
+    }
+    let alt = []; try { alt = fs.readFileSync(datei, 'utf8').split('\n'); } catch {}
+    fs.writeFileSync(datei, [...alt, ...zeilen].slice(-400).join('\n'));
+  } catch { /* Protokoll ist nur zur Kontrolle */ }
+}
+
 async function allesAbholen() {
   if (laeuft || umzug || !db) return { laeuft: true };
   laeuft = true; planen(); melden('post:abholen-start', {});
@@ -122,6 +141,7 @@ async function allesAbholen() {
     if (aussortiert) melden('post:aussortiert', { anzahl: aussortiert });
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);
+  protokoll(ergebnisse);
   setTimeout(() => mistralSortiert().catch(() => {}), 1500);
   return { ergebnisse };
 }
@@ -131,18 +151,19 @@ async function allesAbholen() {
 let sortiertGerade = false;
 async function mistralSortiert() {
   if (sortiertGerade || !db || umzug) return;
-  const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) return;
+  const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) { protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama läuft nicht' : 'Modell mistral-nemo fehlt'}`); return; }
   sortiertGerade = true; let gesch = 0, fertig = 0;
   try {
     const liste = await db.unsortiert(40);
+    protokollZeile(`Mistral sortiert: ${liste.length} Mails warten`);
     if (liste.length) melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: liste.length });
     for (const m of liste) {
-      if (kiLauf || laeuft) break;                       // der Mensch hat Vorrang
+      if (kiLauf) break;                                 // der Mensch hat Vorrang
       try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(90000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') gesch++; }
-      catch (e) { console.error('Mistral sortiert nicht:', e && e.message); break; }
+      catch (e) { protokollZeile('Mistral-Fehler: ' + (e && e.message || e)); break; }
       melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length });
     }
-  } finally { sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false }); }
+  } finally { sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false }); if (fertig) protokollZeile(`Mistral fertig: ${fertig} gelesen, ${gesch} ins Geschäftliche`); }
   if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch });
   if (fertig >= 40) setTimeout(() => mistralSortiert().catch(() => {}), 5000);   // es ist noch mehr da
 }
@@ -452,5 +473,6 @@ app.whenReady().then(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
   planen();
+  setTimeout(() => mistralSortiert().catch(() => {}), 30000);   // Mistral räumt auch direkt nach dem Start auf
 });
 app.on('window-all-closed', async () => { try { if (db) await db.schliessen(); } catch {} app.quit(); });

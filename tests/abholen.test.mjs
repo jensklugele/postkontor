@@ -24,10 +24,14 @@ test('Abholen per IMAP: Test, erstes Abholen, nur Neues, keine Doppelten über z
     const falsch = await POST.testen(a, 'falsch');
     assert.equal(falsch.ok, false); assert.match(falsch.fehler, /Anmeldung abgelehnt/);
 
-    assert.deepEqual(await POST.abholen(db, a, 'testpass'), { konto: 'Info', neu: 2, doppelt: 0, fehler: null });
-    assert.deepEqual(await POST.abholen(db, a, 'testpass'), { konto: 'Info', neu: 0, doppelt: 0, fehler: null });
+    const ohne = ({ ordner, ...r }) => r;
+    const erst = await POST.abholen(db, a, 'testpass');
+    assert.deepEqual(ohne(erst), { konto: 'Info', neu: 2, doppelt: 0, fehler: null });
+    const zweit = await POST.abholen(db, a, 'testpass');
+    assert.deepEqual(ohne(zweit), { konto: 'Info', neu: 0, doppelt: 0, fehler: null });
+    assert.deepEqual(zweit.ordner.map(o => [o.ordner, o.ab, o.geladen]), [['INBOX', 2, 0]], 'beim zweiten Mal wird nur ab der höchsten UID gefragt und nichts neu geladen');
     /* Zweites Konto sieht dieselben Mails (wie bei Weiterleitung): werden nicht doppelt gespeichert */
-    assert.deepEqual(await POST.abholen(db, b, 'testpass'), { konto: 'Privat', neu: 0, doppelt: 2, fehler: null });
+    { const { ordner, ...r } = await POST.abholen(db, b, 'testpass'); assert.deepEqual(r, { konto: 'Privat', neu: 0, doppelt: 2, fehler: null }); }
 
     const liste = await db.liste({});
     assert.equal(liste.length, 2);

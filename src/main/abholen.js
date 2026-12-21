@@ -121,8 +121,10 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
   const lock = await c.getMailboxLock(ordner);
   try {
     const mb = c.mailbox; const uidv = Number(mb.uidValidity);
+    const t0 = Date.now(); let geladen = 0, verknuepft = 0;
     const vorhanden = mb.exists ? await c.search({ all: true }, { uid: true }) : [];
-    await db.fundorteAbgleichen(konto.id, ordner, uidv, vorhanden || []);
+    /* Liefert der Server keine Liste (Fehler, Zeitüberschreitung), wird nichts gelöscht – sonst würde alles neu geladen */
+    if (Array.isArray(vorhanden)) await db.fundorteAbgleichen(konto.id, ordner, uidv, vorhanden);
     const hoechste = await db.hoechsteUid(konto.id, ordner, uidv);
     let bereich, nachUid;
     if (hoechste > 0) { bereich = `${hoechste + 1}:*`; nachUid = true; }
@@ -135,13 +137,14 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
     for (const e of liste) {
       /* Schon bekannt (z. B. dieselbe Mail im Posteingang und unter einem Gmail-Label)? Dann nur den Fundort merken, nichts neu laden. */
       const mid = e.envelope && e.envelope.messageId;
-      if (mid && db.fundortWennBekannt && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid)) { ergebnis.doppelt++; fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length }); continue; }
+      if (mid && db.fundortWennBekannt && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid)) { ergebnis.doppelt++; verknuepft++; fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length }); continue; }
       const voll = await c.fetchOne(String(e.uid), { source: true }, { uid: true });
       const m = await zerlegen(voll.source, e);
-      const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m);
+      const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m); geladen++;
       if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
       fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length });
     }
+    (ergebnis.ordner = ergebnis.ordner || []).push({ ordner, ab: hoechste, geladen, verknuepft, ms: Date.now() - t0 });
   } finally { lock.release(); }
 }
 

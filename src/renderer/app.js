@@ -269,10 +269,12 @@ function schiebetuer(n) {
       if (!r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); } await kontenLaden(); await listeLaden(); }
     catch (e) { meldung(sauberFehler(e), 'schlecht'); }
   };
-  const feld = (sym, text, art, tun) => el('button', { type: 'button', class: 'tuer-feld ' + art, title: text, onclick: async () => { zu(); await tun(); } }, S(SYMBOL[sym]), el('span', { text }));
+  /* Jedes Feld ist ein Zahnrad: auf Klick dreht es kurz schnell, dann geht die Aktion los */
+  const drehen = (b) => new Promise(r => { b.classList.remove('dreht'); void b.offsetWidth; b.classList.add('dreht'); setTimeout(() => { b.classList.remove('dreht'); r(); }, 420); });
+  const feld = (sym, text, art, tun) => el('button', { type: 'button', class: 'tuer-feld ' + art, title: text, onclick: async (e) => { await drehen(e.currentTarget); zu(); await tun(); } }, S(SYMBOL[sym]), el('span', { text }));
   /* Mistral und Für Kontor: Felder mit feinem Pixel-Regen (lila = bereit, gold = arbeitet, kein Regen = nicht verbunden) */
   const kiFeld = (bild, text, ki_, datenK, tun) => ki.regen(el('button', { type: 'button', class: 'tuer-feld ki-tf' + (ki.bereit(ki_) ? ' bereit' : ''), 'data-ki': ki_, 'data-k': datenK, title: text,
-    onclick: async () => { zu(); await tun(); } }, el('img', { src: bild, alt: '', class: 'ki-tf-bild' }), el('span', { text })));
+    onclick: async (e) => { await drehen(e.currentTarget); zu(); await tun(); } }, el('img', { src: bild, alt: '', class: 'ki-tf-bild' }), el('span', { text })));
   schiene.append(
     kiFeld('assets/ki-mistral.svg', 'Mistral', 'mistral', 'mistral', () => ki.vorschlag('mistral', n.id, $('#lesen'))),
     kiFeld('assets/ki-kontor.svg', 'Für Kontor', 'mistral', 'kontor', () => ki.fuerKontor(n.id, $('#lesen'))),
