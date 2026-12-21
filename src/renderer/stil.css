@@ -523,3 +523,30 @@ body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filte
 .pk-wetter span { overflow: hidden; text-overflow: ellipsis; }
 /* Mistral bereit: knalliges Grün */
 .ki-status.online .ks-punkt { background: #3dff8f; box-shadow: 0 0 6px #3dff8f, 0 0 14px rgba(61,255,143,.7); }
+
+/* Zeit bis zum Abholen: klein im Banner, dazu die hauchdünne Linie über die ganze Breite */
+.banner { position: relative; }
+.pk-takt { gap: 7px; padding: 0 12px; }
+.tk-uhr { width: 15px; height: 15px; fill: none; stroke: #a1a1a6; stroke-width: 1.8; stroke-linecap: round; }
+.pk-takt .tk-zeit { min-width: 0; }
+.takt-linie { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; z-index: 2; }
+.takt-linie span { display: block; height: 100%; width: 0; border-radius: 0 2px 2px 0; transition: width .25s linear; }
+.takt-linie.weg span { transition: transform .55s cubic-bezier(.5,0,.9,.3), opacity .55s; transform: translateX(110vw); opacity: 0; }
+/* Düsenjet beim Abholen */
+.jet-bahn { position: fixed; left: 0; right: 0; top: 30px; height: 44px; pointer-events: none; z-index: 90; overflow: hidden; }
+.jet { position: absolute; top: 10px; left: 0; display: flex; align-items: center; transform: translateX(-60vw); opacity: 0; }
+.jet-bahn.los .jet { animation: jetFlug 1.15s cubic-bezier(.55,.05,.35,1) forwards; }
+.jet-flieger { width: 46px; height: 18px; fill: #f5f3ff; filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px #a78bfa); }
+.jet-streifen { width: 55vw; height: 3px; margin-right: -4px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(167,139,250,0), rgba(167,139,250,.35) 40%, rgba(237,233,254,.9) 92%, #fff); box-shadow: 0 0 10px rgba(167,139,250,.7); }
+@keyframes jetFlug { 0% { transform: translateX(-60vw); opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(110vw); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jet-bahn { display: none; } }
+
+/* Die Trennlinie unter dem Banner ist die Zeitleiste: der abgelaufene Teil leuchtet in durchlaufenden RGB-Farben */
+.takt-linie { height: 2px; bottom: -1px; }
+.takt-linie span { height: 2px; background: linear-gradient(90deg, #8b5cf6, #ec4899, #f2c94c, #34d399, #38bdf8, #8b5cf6, #ec4899, #f2c94c);
+  background-size: 50vw 100%; animation: rgbLauf 9s linear infinite; }
+@keyframes rgbLauf { to { background-position: 50vw 0; } }
+.banner.jet-glanz { animation: bannerGlanz 1.2s ease-out; }
+@keyframes bannerGlanz { 0% { box-shadow: none; } 30% { box-shadow: 0 6px 30px -6px rgba(167,139,250,.75), inset 0 -10px 24px -14px rgba(236,72,153,.6); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .takt-linie span { animation: none; } }

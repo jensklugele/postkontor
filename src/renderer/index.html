@@ -18,11 +18,17 @@
       <span class="ki-chips" id="ki-chips"></span>
     </div>
     <div class="pk-takt" id="pk-takt" title="Zeit bis zum nächsten Abholen" role="timer" aria-label="Nächstes Abholen">
-      <span class="tk-bahn"><span class="tk-fuell"></span><svg class="tk-blitz" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+      <svg class="tk-uhr" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
       <span class="tk-zeit">5:00</span>
     </div>
   </div>
+  <div class="takt-linie" id="takt-linie" aria-hidden="true"><span></span></div>
 </header>
+<div class="jet-bahn" id="jet-bahn" aria-hidden="true">
+  <div class="jet"><span class="jet-streifen"></span>
+    <svg class="jet-flieger" viewBox="0 0 64 24"><path d="M62 12 44 9.6 30 1h-5l7 8.4-17-.6L9 3H5l3 8.6L2 12l6 .4L5 21h4l6-5.8 17-.6-7 8.4h5l14-8.6z"/></svg>
+  </div>
+</div>
 <div class="rahmen">
   <aside class="leiste" aria-label="Postfächer">
     <button id="neu" class="schreib-knopf" type="button" title="Neue E-Mail schreiben (Strg + N)">

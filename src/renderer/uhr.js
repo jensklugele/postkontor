@@ -49,29 +49,39 @@
   holen(); setInterval(holen, 20 * 60000);
 })();
 
-/* Zeitleiste bis zum nächsten Abholen: füllt sich von Weiß bis ins tiefste Lila; beim Abholen schießt ein Blitz davon */
+/* Zeitleiste über die ganze Breite des Banners: füllt sich von Weiß bis ins tiefste Lila.
+   Beim Abholen schießt ein Düsenjet mit Kondensstreifen quer über das ganze Fenster und nimmt die Linie mit. */
 (function () {
-  const box = document.getElementById('pk-takt'); if (!box || !window.post || !window.post.takt) return;
-  const fuell = box.querySelector('.tk-fuell'), zeit = box.querySelector('.tk-zeit');
-  let naechstes = 0, takt = 300000;
-  const W = [255, 255, 255], L = [59, 7, 100];       // Weiß → tiefstes Lila (#3b0764)
+  const box = document.getElementById('pk-takt'), linie = document.querySelector('#takt-linie span'), bahn = document.getElementById('jet-bahn');
+  if (!box || !linie || !window.post || !window.post.takt) return;
+  const zeit = box.querySelector('.tk-zeit');
+  let naechstes = 0, takt = 300000, fliegt = false;
+  const W = [255, 255, 255], L = [59, 7, 100];
   const misch = (p) => `rgb(${W.map((w, i) => Math.round(w + (L[i] - w) * p)).join(',')})`;
   function zeichnen() {
     if (!naechstes) { zeit.textContent = '–:––'; return; }
     const rest = Math.max(0, naechstes - Date.now()), p = Math.min(1, 1 - rest / takt);
-    fuell.style.width = (p * 100).toFixed(2) + '%';
-    fuell.style.background = `linear-gradient(90deg, #ffffff, ${misch(p * 0.6)} 40%, ${misch(p)})`;
-    fuell.style.boxShadow = `0 0 ${4 + p * 10}px ${misch(Math.max(0.35, p * 0.8))}`;
+    if (!fliegt) {
+      linie.style.width = (p * 100).toFixed(3) + '%';
+      linie.style.opacity = (0.55 + p * 0.45).toFixed(3);           // je näher das Abholen, desto heller
+      linie.style.filter = `drop-shadow(0 0 ${2 + p * 6}px rgba(167,139,250,${(0.3 + p * 0.5).toFixed(2)}))`;
+    }
     const s = Math.ceil(rest / 1000);
     zeit.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
-  function blitz() {
-    box.classList.remove('blitzt'); void box.offsetWidth; box.classList.add('blitzt');
-    setTimeout(() => box.classList.remove('blitzt'), 1400);
+  function jet() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    fliegt = true;
+    bahn.classList.remove('los'); void bahn.offsetWidth; bahn.classList.add('los');
+    const banner = document.querySelector('.banner'); banner.classList.remove('jet-glanz'); void banner.offsetWidth; banner.classList.add('jet-glanz');
+    linie.parentElement.classList.add('weg');
+    setTimeout(() => { linie.parentElement.classList.remove('weg'); linie.style.width = '0%'; fliegt = false; }, 900);
+    setTimeout(() => bahn.classList.remove('los'), 1500);
   }
+  window.postkontorJet = jet;
   window.post.takt().then((t) => { naechstes = t.naechstes; takt = t.takt; zeichnen(); }).catch(() => {});
   window.post.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
-  window.post.beimStart(() => blitz());
+  window.post.beimStart(() => jet());
   setInterval(zeichnen, 250);
 })();
 

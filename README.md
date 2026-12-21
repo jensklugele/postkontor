@@ -134,12 +134,11 @@ Arbeitet Mistral, läuft zusätzlich eine Laserkante um Knopf und Antwortfeld.
 - **Überwachen und Sortieren:** Neue Mails einordnen (Auftrag, Rechnung, Termin, Werbung), Werbung aussortieren und aus den eigenen Korrekturen dazulernen.
 - **Im Schreibfenster helfen:** Text verbessern, kürzen, freundlicher oder förmlicher machen.
 
-### Zeitleiste und Blitz
+### Zeitleiste und Düsenjet
 
-<p align="center"><img src="bilder/zeitleiste.png" alt="Zeitleiste im Banner, von Weiß nach Lila gefüllt, 3 Sekunden bis zum Abholen" width="70%"></p>
-<p align="center"><img src="bilder/zeitleiste-blitz.png" alt="Blitz schießt aus der Zeitleiste, die Post wird abgeholt" width="45%"></p>
+<p align="center"><img src="bilder/zeitleiste-jet.png" alt="Oben: die Trennlinie unter dem Banner läuft als RGB-Zeitleiste; unten: ein Düsenjet mit Kondensstreifen fliegt beim Abholen darüber" width="90%"></p>
 
-Postkontor holt alle fünf Minuten die Post. Im Banner läuft dafür eine Zeitleiste, die sich von Weiß bis ins tiefste Lila füllt. Im Moment des Abholens schießt ein Blitz heraus, und die Leiste beginnt von vorn. Holt man per Knopf ab, startet die Uhr ebenfalls neu.
+Postkontor holt alle fünf Minuten die Post. Die Trennlinie unter dem Banner ist die Zeitleiste: Der abgelaufene Teil leuchtet in durchlaufenden RGB-Farben und wird heller, je näher das Abholen rückt. Im Moment des Abholens schießt ein Düsenjet mit Kondensstreifen quer über das Fenster, nimmt die Linie mit, und der Banner leuchtet kurz auf.
 
 ### Ruhige Mailansicht, Mistral in den Aktionen
 
