@@ -34,6 +34,7 @@ async function datenbankOeffnen() {
 async function ordnerWechseln(gewaehlt, { vorhandeneNutzen = null } = {}) {
   if (laeuft) throw new Error('Gerade werden Mails abgeholt. Bitte kurz warten und dann noch einmal.');
   const alt = datenOrdner(), ziel = ABLAGE.zielOrdner(gewaehlt);
+  if (ABLAGE.liegtIn(app.getAppPath(), ziel)) throw new Error('Dieser Ordner gehört zum Programm selbst. Bitte einen anderen wählen, z. B. D:\\kontor.');
   if (path.resolve(alt).toLowerCase() === path.resolve(ziel).toLowerCase()) return { ordner: ziel, unveraendert: true };
   const zielHatDaten = !ABLAGE.istLeerOderNeu(ziel);
   if (zielHatDaten && vorhandeneNutzen === null) {
@@ -146,7 +147,7 @@ app.whenReady().then(async () => {
   if (!(await datenbankOeffnen())) return;
   ipc();
   fensterOeffnen();
-  /* Ist noch kein Speicherort gewählt und gibt es D:\\kontor (wie bei Kontor), zieht Postkontor einmalig selbst dorthin um */
+  /* Ist noch kein Speicherort gewählt und gibt es D:\\kontor (wie bei Kontor), zieht Postkontor einmalig selbst nach D:\\kontor\\Postkontor-Daten um */
   const vorschlag = process.env.POSTKONTOR_VORSCHLAG || (process.platform === 'win32' ? 'D:\\kontor' : null);
   if (!EINST().lesen().datenOrdner && vorschlag && fs.existsSync(vorschlag)) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {
     try { const r = await ordnerWechseln(vorschlag, { vorhandeneNutzen: true }); melden('post:ordner-neu', r); }

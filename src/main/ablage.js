@@ -19,9 +19,16 @@ function einstellungen(datei) {
   };
 }
 
-/* Aus der Auswahl wird immer ein eigener Unterordner „Postkontor“ */
+/* Aus der Auswahl wird immer ein eigener Unterordner „Postkontor-Daten“.
+   Bewusst nicht „Postkontor“: Windows unterscheidet keine Groß-/Kleinschreibung, das wäre sonst der Programmordner. */
+const UNTERORDNER = 'Postkontor-Daten';
 function zielOrdner(gewaehlt) {
-  return path.basename(gewaehlt).toLowerCase() === 'postkontor' ? gewaehlt : path.join(gewaehlt, 'Postkontor');
+  return path.basename(gewaehlt).toLowerCase() === UNTERORDNER.toLowerCase() ? gewaehlt : path.join(gewaehlt, UNTERORDNER);
+}
+/* Liegt b in a (oder ist gleich)? Ohne Beachtung der Groß-/Kleinschreibung, wie unter Windows */
+function liegtIn(a, b) {
+  const x = path.resolve(a).toLowerCase(), y = path.resolve(b).toLowerCase();
+  return y === x || y.startsWith(x.endsWith(path.sep) ? x : x + path.sep);
 }
 
 function istLeerOderNeu(ordner) {
@@ -58,4 +65,4 @@ function schmuecken(ordner, icoQuelle) {
   } catch { /* egal */ }
 }
 
-module.exports = { einstellungen, zielOrdner, istLeerOderNeu, kopieren, schmuecken, LIES_MICH };
+module.exports = { einstellungen, zielOrdner, liegtIn, UNTERORDNER, istLeerOderNeu, kopieren, schmuecken, LIES_MICH };

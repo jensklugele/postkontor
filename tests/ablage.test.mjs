@@ -6,9 +6,14 @@ const require = createRequire(import.meta.url);
 const DB = require('../src/main/datenbank.js');
 const A = require('../src/main/ablage.js');
 
-test('Zielordner bekommt immer einen Unterordner „Postkontor“', () => {
-  assert.equal(A.zielOrdner(path.join('D:', 'kontor')), path.join('D:', 'kontor', 'Postkontor'));
-  assert.equal(A.zielOrdner(path.join('D:', 'kontor', 'Postkontor')), path.join('D:', 'kontor', 'Postkontor'));
+test('Zielordner bekommt immer einen eigenen Unterordner und kollidiert nie mit dem Programmordner', () => {
+  assert.equal(A.zielOrdner(path.join('D:', 'kontor')), path.join('D:', 'kontor', 'Postkontor-Daten'));
+  assert.equal(A.zielOrdner(path.join('D:', 'kontor', 'Postkontor-Daten')), path.join('D:', 'kontor', 'Postkontor-Daten'));
+  /* Windows: „Postkontor“ und „postkontor“ sind derselbe Ordner – darum nie „Postkontor“ als Datenordner */
+  assert.notEqual(A.zielOrdner('/x/kontor').toLowerCase(), path.join('/x/kontor', 'postkontor').toLowerCase());
+  assert.equal(A.liegtIn('/x/kontor/postkontor', '/x/kontor/Postkontor/Postkontor-Daten'), true);
+  assert.equal(A.liegtIn('/x/kontor/postkontor', '/x/kontor/Postkontor-Daten'), false);
+  assert.equal(A.liegtIn('/x/kontor/postkontor', '/x/kontor/POSTKONTOR'), true);
 });
 
 test('Einstellungen werden sicher geschrieben und gelesen', () => {

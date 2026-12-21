@@ -32,7 +32,7 @@ window.vorfuehrung = function vorfuehrung() {
     nachricht: async (id) => { const x = mails.find(y => y.id === id); x.gelesen = true; const k = kontoVon(x.konto_id); return { ...x, wege: id === 2 ? [{ konto: k.name, farbe: k.farbe }, { konto: 'Privat', farbe: '#34d399' }] : [{ konto: k.name, farbe: k.farbe }] }; },
     ungelesen: async (id) => { mails.find(y => y.id === id).gelesen = false; },
     zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
-    abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
+    abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
     beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {}
   };
 };
