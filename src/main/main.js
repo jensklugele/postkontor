@@ -560,5 +560,7 @@ app.whenReady().then(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
   planen();
+  /* Beim Einschalten gleich einmal abholen, danach im Takt (alle 10 Minuten) */
+  if (!process.env.POSTKONTOR_PRUEFBILD) setTimeout(() => allesAbholen().catch(() => {}), 6000);
 });
 app.on('window-all-closed', async () => { aufraeumenAn = false; try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });
