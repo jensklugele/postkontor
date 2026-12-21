@@ -19,7 +19,7 @@ button, input, select { font: inherit; color: inherit; }
 .rahmen { display: grid; grid-template-columns: 260px minmax(340px, 420px) 1fr; height: 100vh; }
 
 /* Leiste */
-.leiste { background: var(--leiste); border-right: 1px solid var(--linie); display: flex; flex-direction: column; padding: 18px 14px; gap: 14px; min-height: 0; }
+.leiste { background: var(--leiste); border-right: 1px solid var(--linie); display: flex; flex-direction: column; padding: 18px 14px 12px; gap: 10px; min-height: 0; }
 .marke { display: flex; gap: 12px; align-items: center; padding: 4px 6px 8px; }
 .marke b { display: block; font: 600 26px/1 var(--titel); letter-spacing: .01em; }
 .marke span { color: var(--leise); font-size: 13px; }
@@ -40,16 +40,33 @@ button, input, select { font: inherit; color: inherit; }
 .konto:hover .bearb, .konto:focus-within .bearb { opacity: 1; }
 .fuss { color: var(--leise); font-size: 12px; display: flex; flex-direction: column; gap: 2px; padding: 0 6px; }
 
-/* Speicherort */
-.speicher { display: grid; gap: 4px; padding: 10px; border-radius: 10px; background: var(--flaeche); border: 1px solid var(--linie); font-size: 12.5px; }
-.speicher.offen { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(242,201,76,.25); }
-.sp-titel { color: var(--leise); }
-.speicher.offen .sp-titel { color: var(--gold); }
-.sp-pfad { word-break: break-all; }
-.sp-knoepfe { display: flex; gap: 6px; }
-.knopf.klein { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; }
-.sp-meldung { color: var(--leise); }
-.sp-meldung:empty { display: none; }
+/* Lokal gespeichert – Milchglas mit Laserkante; Klick klappt „Öffnen“ und „Ändern“ auf */
+.lk-rahmen { position: relative; }
+.lokal { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; cursor: pointer; padding: 5px 10px 5px 6px; border-radius: 10px; font-size: 12.5px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)) padding-box,
+    linear-gradient(135deg, rgba(40,32,62,.92), rgba(20,16,32,.92)) padding-box,
+    linear-gradient(115deg, #f1effa 0%, #c4b5fd 20%, #8b5cf6 42%, #34d399 64%, #e5e7eb 82%, #a78bfa 100%) border-box;
+  background-size: 100% 100%, 100% 100%, 240% 100%;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 14px -2px rgba(139,92,246,.45), 0 0 28px -12px rgba(52,211,153,.4);
+  backdrop-filter: blur(10px) saturate(1.3);
+  animation: laserkante 10s linear infinite;
+  transition: transform .15s var(--kurve), box-shadow .15s; }
+.lokal:hover, .lokal[aria-expanded="true"] { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 20px rgba(139,92,246,.6), 0 0 34px -10px rgba(52,211,153,.5); }
+.lk-bild { position: relative; flex: none; color: #ede9fe; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(167,139,250,.35), rgba(109,40,217,.35)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.lk-punkt { position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gruen); box-shadow: 0 0 8px var(--gruen); border: 2px solid #1c1730; }
+.lokal b { font-weight: 600; color: #fff; white-space: nowrap; }
+.lk-ort { margin-left: auto; color: #c9c3d8; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lokal.hinweis-an .lk-punkt { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.lk-menue { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; padding: 5px; border-radius: 10px; border: 1px solid rgba(196,181,253,.35);
+  background: rgba(30,24,48,.88); backdrop-filter: blur(12px); box-shadow: 0 14px 30px rgba(0,0,0,.5), 0 0 16px -6px rgba(139,92,246,.6);
+  animation: menueRein .16s var(--kurve); }
+.lk-menue[hidden] { display: none; }
+.lk-menue button { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+.lk-menue button:hover, .lk-menue button:focus-visible { background: var(--lila-hauch); color: #fff; }
+@keyframes menueRein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* Knöpfe */
 .knopf { border: 1px solid var(--linie); background: var(--flaeche); padding: 9px 16px; border-radius: 10px; cursor: pointer; transition: transform .15s var(--kurve), background .2s; }
@@ -66,6 +83,14 @@ button, input, select { font: inherit; color: inherit; }
 .liste { border-right: 1px solid var(--linie); display: flex; flex-direction: column; min-height: 0; background: #111015; }
 .kopf { display: flex; gap: 10px; padding: 14px; }
 .kopf input { flex: 1; background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 10px; padding: 9px 12px; }
+/* Laserlinie beim Abholen – in der Farbe des Kontos, das gerade abgeholt wird */
+.laser { --lf: var(--lila); position: relative; height: 3px; margin: 0 14px 8px; border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity .4s; }
+.laser.an { opacity: 1; background: color-mix(in srgb, var(--lf) 22%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--lf) 45%, transparent); }
+.laser span { position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--lf) 35%, #fff 50%, var(--lf) 65%, transparent);
+  box-shadow: 0 0 12px var(--lf), 0 0 4px #fff; transform: translateX(-110%); }
+.laser.an span { animation: laserFahrt 1.4s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes laserFahrt { from { transform: translateX(-110%); } to { transform: translateX(270%); } }
 .stand { padding: 0 16px 8px; color: var(--leise); font-size: 12.5px; min-height: 22px; }
 .mails { list-style: none; margin: 0; padding: 0 8px 12px; overflow: auto; flex: 1; }
 .mail { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 11px 10px 17px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; margin-bottom: 3px; }
@@ -79,7 +104,7 @@ button, input, select { font: inherit; color: inherit; }
   background-size: 100% 100%, 240% 100%;
   border-color: transparent;
   box-shadow: 0 0 0 1px rgba(229,231,235,.18), 0 0 16px rgba(139,92,246,.6), 0 0 34px -10px rgba(52,211,153,.45), inset 0 0 18px rgba(139,92,246,.22);
-  animation: laserkante 4.5s linear infinite;
+  animation: laserkante 10s linear infinite;
 }
 .mail[aria-selected="true"] .von, .mail[aria-selected="true"] .betreff { color: #fff; }
 .mail[aria-selected="true"] .zeit { color: var(--lila-hell); }

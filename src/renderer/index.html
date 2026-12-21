@@ -18,13 +18,17 @@
     </div>
     <nav id="konten" class="konten" aria-label="Konten"></nav>
     <button id="konto-neu" class="knopf leise">+ Konto hinzufügen</button>
-    <div class="speicher" id="speicher">
-      <span class="sp-titel">Speicherort</span>
-      <span class="sp-pfad" id="sp-pfad">…</span>
-      <div class="sp-knoepfe"><button id="sp-aendern" class="knopf leise klein">Ändern …</button><button id="sp-oeffnen" class="knopf leise klein">Öffnen</button></div>
-      <span class="sp-meldung" id="sp-meldung" role="status"></span>
+    <div class="lk-rahmen">
+      <div class="lk-menue" id="lk-menue" role="menu" hidden>
+        <button role="menuitem" id="lk-oeffnen" type="button">Ordner öffnen</button>
+        <button role="menuitem" id="lk-aendern" type="button">Speicherort ändern …</button>
+      </div>
+      <button class="lokal" id="lokal" type="button" title="" aria-haspopup="menu" aria-expanded="false" aria-controls="lk-menue">
+        <span class="lk-bild" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lk-punkt"></span></span>
+        <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
+      </button>
     </div>
-    <div class="fuss"><span id="version">Version 0.2 · Schritt 1</span><span>JK Soft · Jens Kutzscher</span></div>
+    <div class="fuss"><span id="version">Postkontor 0.2 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -32,6 +36,7 @@
       <input id="suche" type="search" placeholder="Suchen: Absender, Betreff …" aria-label="Mails durchsuchen">
       <button id="abholen" class="knopf haupt"><span class="ring" aria-hidden="true"></span><span class="txt">Abholen</span></button>
     </header>
+    <div id="laser" class="laser" aria-hidden="true"><span></span></div>
     <div id="stand" class="stand" aria-live="polite"></div>
     <ol id="mails" class="mails"></ol>
   </section>

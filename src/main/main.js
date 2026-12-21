@@ -89,7 +89,8 @@ async function allesAbholen() {
       const voll = await db.kontoMitPasswort(k.id);
       if (!voll.passwort) { ergebnisse.push({ konto: k.name, fehler: 'Kein Passwort hinterlegt.' }); continue; }
       let pw; try { pw = entschluesseln(voll.passwort); } catch { ergebnisse.push({ konto: k.name, fehler: 'Passwort kann auf diesem Rechner nicht entschlüsselt werden. Bitte neu eingeben.' }); continue; }
-      ergebnisse.push(await POST.abholen(db, voll, pw, (f) => melden('post:fortschritt', f)));
+      melden('post:fortschritt', { konto: k.name, farbe: k.farbe, geholt: 0, gesamt: 0 });
+      ergebnisse.push(await POST.abholen(db, voll, pw, (f) => melden('post:fortschritt', { ...f, farbe: k.farbe })));
     }
   } finally { laeuft = false; }
   melden('post:abholen-ende', ergebnisse);

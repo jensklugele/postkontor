@@ -93,10 +93,11 @@ function textAusHtml(html) {
 
 /* ---------- Abholen ---------- */
 async function abholen() { await api.abholen(); }
-api.beimStart(() => { $('#abholen').classList.add('laeuft'); $('#abholen .txt').textContent = 'Hole …'; });
-api.beimFortschritt((f) => { $('#stand').textContent = `${f.konto}: ${f.geholt} von ${f.gesamt}`; });
+function laser(an, farbe) { const l = $('#laser'); if (farbe) l.style.setProperty('--lf', farbe); l.classList.toggle('an', !!an); }
+api.beimStart(() => { $('#abholen').classList.add('laeuft'); $('#abholen .txt').textContent = 'Hole …'; laser(true); });
+api.beimFortschritt((f) => { laser(true, f.farbe); $('#stand').textContent = f.gesamt ? `${f.konto}: ${f.geholt} von ${f.gesamt}` : `${f.konto}: wird abgeholt …`; });
 api.beimEnde(async (erg) => {
-  $('#abholen').classList.remove('laeuft'); $('#abholen .txt').textContent = 'Abholen';
+  $('#abholen').classList.remove('laeuft'); $('#abholen .txt').textContent = 'Abholen'; laser(false);
   await kontenLaden(); await listeLaden();
   const neu = erg.reduce((s, e) => s + (e.neu || 0), 0);
   const fehler = erg.filter(e => e.fehler).map(e => `${e.konto}: ${e.fehler}`);
@@ -104,10 +105,25 @@ api.beimEnde(async (erg) => {
 });
 
 /* ---------- Konto-Dialog ---------- */
-let farbe = FARBEN[0], bearbeitet = null;
+let farbe = FARBEN[0], bearbeitet = null, farbeVonHand = false;
+/* Feste Farben: Geschäftlich lila, Rechnungen goldgelb, privat (Gmail) grün – gelten auch für die Laserlinie beim Abholen */
+const FARBE_GESCHAEFT = '#8b5cf6', FARBE_RECHNUNG = '#f2c94c', FARBE_PRIVAT = '#34d399';
+function farbeFuer(adresse, bereich) {
+  const a = String(adresse || '').toLowerCase();
+  if (/^rechnung/.test(a)) return FARBE_RECHNUNG;
+  if (/@(gmail|googlemail)\./.test(a) || bereich === 'privat') return FARBE_PRIVAT;
+  return FARBE_GESCHAEFT;
+}
+function farbeVorschlagen() {
+  if (bearbeitet || farbeVonHand) return;
+  const f = $('#konto-form');
+  const bereich = /@(gmail|googlemail)\./i.test(f.adresse.value) ? 'privat' : f.bereich.value;
+  if (bereich !== f.bereich.value) f.bereich.value = bereich;
+  farbe = farbeFuer(f.adresse.value, bereich); farbwahl();
+}
 function farbwahl() {
   const box = $('#farbwahl'); box.replaceChildren();
-  for (const f of FARBEN) box.append(el('button', { type: 'button', style: `background:${f}`, 'aria-label': 'Farbe ' + f, 'aria-pressed': f === farbe ? 'true' : 'false', onclick: () => { farbe = f; farbwahl(); } }));
+  for (const f of FARBEN) box.append(el('button', { type: 'button', style: `background:${f}`, 'aria-label': 'Farbe ' + f, 'aria-pressed': f === farbe ? 'true' : 'false', onclick: () => { farbe = f; farbeVonHand = true; farbwahl(); } }));
 }
 function vorlageSetzen(name) {
   const f = $('#konto-form'), v = zustand.vorlagen[name];
@@ -124,7 +140,8 @@ function kontoDialog(k = null) {
   bearbeitet = k; const f = $('#konto-form'); f.reset();
   $('#kd-titel').textContent = k ? 'Konto bearbeiten' : 'Konto hinzufügen';
   $('#kd-loeschen').hidden = !k; $('#kd-meldung').textContent = ''; $('#kd-meldung').className = 'meldung';
-  farbe = k ? k.farbe : FARBEN[zustand.konten.length % FARBEN.length];
+  farbeVonHand = false;
+  farbe = k ? k.farbe : FARBE_GESCHAEFT;
   if (k) {
     f.vorlage.value = /ionos/.test(k.imap_host) ? 'ionos' : /gmail/.test(k.imap_host) ? 'gmail' : 'andere';
     f.name.value = k.name; f.adresse.value = k.adresse; f.benutzer.value = k.benutzer; f.imap_host.value = k.imap_host; f.imap_port.value = k.imap_port;
@@ -133,7 +150,9 @@ function kontoDialog(k = null) {
   farbwahl(); $('#konto-dialog').showModal();
 }
 function meldung(t, gut) { const m = $('#kd-meldung'); m.textContent = t; m.className = 'meldung ' + (gut ? 'gut' : 'schlecht'); }
-$('#konto-form').vorlage.addEventListener('change', (e) => vorlageSetzen(e.target.value));
+$('#konto-form').vorlage.addEventListener('change', (e) => { vorlageSetzen(e.target.value); if (e.target.value === 'gmail') { $('#konto-form').bereich.value = 'privat'; } farbeVorschlagen(); });
+$('#konto-form').adresse.addEventListener('input', farbeVorschlagen);
+$('#konto-form').querySelectorAll('input[name=bereich]').forEach(r => r.addEventListener('change', farbeVorschlagen));
 $('#konto-neu').addEventListener('click', () => kontoDialog());
 $('#kd-abbrechen').addEventListener('click', () => $('#konto-dialog').close());
 $('#kd-testen').addEventListener('click', async () => {
@@ -159,31 +178,37 @@ document.querySelectorAll('.bereiche button').forEach(b => b.addEventListener('c
 let suchTimer; $('#suche').addEventListener('input', (e) => { clearTimeout(suchTimer); suchTimer = setTimeout(() => { zustand.suche = e.target.value; listeLaden(); }, 200); });
 $('#abholen').addEventListener('click', abholen);
 
-/* ---------- Speicherort ---------- */
-async function speicherZeigen(meldungText = '') {
-  const s = await api.ordner();
-  $('#sp-pfad').textContent = s.ordner;
-  $('#speicher').classList.toggle('offen', !s.gewaehlt);
-  $('#speicher .sp-titel').textContent = s.gewaehlt ? 'Speicherort' : 'Speicherort noch nicht gewählt';
-  $('#sp-meldung').textContent = meldungText;
+/* ---------- Lokal gespeichert ---------- */
+function kurzOrt(o) {
+  const m = String(o).match(/^([A-Za-z]:)/);
+  return m ? 'auf ' + m[1].toUpperCase() : 'hier';
 }
-$('#sp-aendern').addEventListener('click', async () => {
-  $('#sp-meldung').textContent = 'Ordner wählen …';
+async function lokalZeigen() {
+  const s = await api.ordner();
+  $('#lk-ort').textContent = kurzOrt(s.ordner);
+  $('#lokal').title = 'Deine Mails liegen auf diesem Rechner:\n' + s.ordner + '\n\nKlicken: Ordner öffnen oder Speicherort ändern.';
+}
+function menue(auf) { $('#lk-menue').hidden = !auf; $('#lokal').setAttribute('aria-expanded', String(auf)); if (auf) $('#lk-oeffnen').focus(); }
+$('#lokal').addEventListener('click', (e) => { e.stopPropagation(); menue($('#lk-menue').hidden); });
+document.addEventListener('click', (e) => { if (!$('#lk-menue').hidden && !e.target.closest('#lk-menue')) menue(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lk-menue').hidden) { menue(false); $('#lokal').focus(); } });
+$('#lk-oeffnen').addEventListener('click', () => { menue(false); api.ordnerOeffnen(); });
+$('#lk-aendern').addEventListener('click', async () => {
+  menue(false);
   try {
     const r = await api.ordnerWaehlen();
-    if (!r) return speicherZeigen('');
-    await speicherZeigen(r.unveraendert ? 'Das ist schon der Speicherort.' : r.kopiert ? `Umgezogen: ${r.mails} Mails. Der alte Ordner bleibt als Sicherheitskopie liegen.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`);
-    await kontenLaden(); await listeLaden();
-  } catch (e) { speicherZeigen(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); }
+    if (!r) return;
+    await lokalZeigen(); await kontenLaden(); await listeLaden();
+    $('#stand').textContent = r.unveraendert ? 'Das ist schon der Speicherort.' : r.kopiert ? `Umgezogen: ${r.mails} Mails. Der alte Ordner bleibt als Sicherheitskopie liegen.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`;
+  } catch (e) { $('#stand').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
 });
-$('#sp-oeffnen').addEventListener('click', () => api.ordnerOeffnen());
 if (api.beimOrdnerNeu) api.beimOrdnerNeu(async (r) => {
-  if (r && r.fehler) return speicherZeigen('Umzug nach D nicht möglich: ' + r.fehler);
-  await speicherZeigen(r.kopiert ? `Automatisch umgezogen: ${r.mails} Mails liegen jetzt hier.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`);
-  await kontenLaden(); await listeLaden();
+  if (r && r.fehler) { $('#lokal').classList.add('hinweis-an'); $('#stand').textContent = 'Umzug nach D nicht möglich: ' + r.fehler; return; }
+  await lokalZeigen(); await kontenLaden(); await listeLaden();
+  $('#stand').textContent = r.kopiert ? `Automatisch umgezogen: ${r.mails} Mails liegen jetzt auf D.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`;
 });
 
 zustand.vorlagen = await api.vorlagen();
-await speicherZeigen();
+await lokalZeigen();
 await kontenLaden(); await listeLaden();
 })();
