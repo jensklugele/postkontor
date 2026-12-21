@@ -115,24 +115,24 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 ## Wie es entstanden ist
 
-Postkontor ist in kurzer Zeit vom ersten Abholen zum täglichen Werkzeug gewachsen, Schritt für Schritt im Gespräch.
+Postkontor ist nicht auf einmal entstanden, sondern Stück für Stück. Jeden Abend kam etwas dazu, so wie es im Alltag gerade gefehlt hat. Die Bilder zeigen ein paar Stationen auf diesem Weg.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="bilder/schritt1-posteingang.png" alt="Die ersten Mails im Posteingang"><br><b>Die ersten Mails</b><br><sub>Postfächer anlegen, abholen, lokal speichern. Jedes Postfach mit eigener Farbe.</sub></td>
-<td width="50%" valign="top"><img src="bilder/html-sicher.png" alt="Sichere Anzeige einer HTML-Mail"><br><b>Sicher lesen</b><br><sub>Fremde Mails im abgeschotteten Fenster, Spionbilder erst auf Klick.</sub></td>
+<td width="50%" valign="top"><img src="bilder/schritt1-posteingang.png" alt="Die ersten Mails im Posteingang"><br><b>Die ersten Mails</b><br><sub>Am Anfang stand nur die Frage, ob Postkontor die Mails überhaupt zuverlässig abholen kann. Es konnte, und jedes Postfach bekam von Beginn an seine eigene Farbe.</sub></td>
+<td width="50%" valign="top"><img src="bilder/html-sicher.png" alt="Sichere Anzeige einer HTML-Mail"><br><b>Sicher lesen</b><br><sub>Viele Mails enthalten versteckte Bilder, mit denen der Absender sieht, ob und wann man sie geöffnet hat. Postkontor lädt diese Bilder erst, wenn man es ausdrücklich erlaubt.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="bilder/fuer-kontor.png" alt="Mistral liest einen Auftrag für Kontor heraus"><br><b>Mistral arbeitet für Kontor</b><br><sub>Aus einer Auftragsmail werden Kunde, Objekt, Auftrag und Frist.</sub></td>
-<td width="50%" valign="top"><img src="bilder/aktionen-nah.png" alt="Die Aktionen fahren wie eine Schiebetür heraus"><br><b>Die Schiebetür</b><br><sub>Ein Knopf, und alle Aktionen fahren heraus.</sub></td>
+<td width="50%" valign="top"><img src="bilder/fuer-kontor.png" alt="Mistral liest einen Auftrag für Kontor heraus"><br><b>Mistral arbeitet für Kontor</b><br><sub>Der erste richtige Zeitgewinn: Aus einer Auftragsmail liest Mistral Kunde, Objekt, Auftrag und Frist heraus, und das Abtippen fürs Rechnungsprogramm entfällt.</sub></td>
+<td width="50%" valign="top"><img src="bilder/aktionen-nah.png" alt="Die Aktionen fahren wie eine Schiebetür heraus"><br><b>Alle Aktionen hinter einem Knopf</b><br><sub>Damit die Ansicht ruhig bleibt, liegen Löschen, Archivieren, Verschieben und Co. hinter einem einzigen Knopf und fahren erst auf Klick heraus.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="bilder/labels.png" alt="Labels-Raum mit farbigen Kacheln"><br><b>Der Labels-Raum</b><br><sub>Alle Ordner und Labels als Kacheln, mit Suche und Häuschen.</sub></td>
-<td width="50%" valign="top"><img src="bilder/schreiben-formatiert.png" alt="Schreibfenster mit Schriftleiste, Mistral und Anhängen"><br><b>Schreiben mit Mistral</b><br><sub>Formatierung, Anhänge und eine KI, die aus Stichworten eine Mail macht.</sub></td>
+<td width="50%" valign="top"><img src="bilder/labels.png" alt="Labels-Raum mit farbigen Kacheln"><br><b>Der Labels-Raum</b><br><sub>Wer etwas sucht, öffnet den Labels-Raum. Dann gehört der ganze Bildschirm den Ordnern und Labels, und ein Klick aufs Häuschen führt sofort zurück.</sub></td>
+<td width="50%" valign="top"><img src="bilder/schreiben-formatiert.png" alt="Schreibfenster mit Schriftleiste, Mistral und Anhängen"><br><b>Schreiben mit Mistral</b><br><sub>Das Schreibfenster kann Schrift, Farben, Bilder und Anhänge. Mistral sitzt direkt darüber und macht aus ein paar Stichworten eine ordentliche Mail.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="bilder/loeschen-singularitaet.png" alt="Eine gelöschte Mail zieht sich auf einen Punkt zusammen"><br><b>Löschen als Singularität</b><br><sub>Die Mail zieht sich auf einen leuchtenden Punkt zusammen und ist weg.</sub></td>
-<td width="50%" valign="top"><img src="bilder/sperrbildschirm.png" alt="Sperrbildschirm mit Matrix-Regen"><br><b>Tresor und Sperre</b><br><sub>Wenn niemand hinschaut, verschwimmt alles, nach fünf Minuten kommt der Sperrbildschirm.</sub></td>
+<td width="50%" valign="top"><img src="bilder/loeschen-singularitaet.png" alt="Animation beim Löschen einer Mail"><br><b>Löschen mit kleiner Animation</b><br><sub>Beim Löschen schrumpft die Mail zu einem kleinen Lichtpunkt und verschwindet. So sieht man auf einen Blick, dass sie wirklich weg ist.</sub></td>
+<td width="50%" valign="top"><img src="bilder/sperrbildschirm.png" alt="Sperrbildschirm von Postkontor"><br><b>Sichtschutz und Sperre</b><br><sub>Steht man vom Schreibtisch auf, verschwimmt nach einer Minute der Bildschirm, und nach fünf Minuten sperrt sich Postkontor. Erst mit dem eigenen Code geht es weiter.</sub></td>
 </tr>
 </table>
 
