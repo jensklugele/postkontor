@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('post', {
   lesebestaetigung: (id, senden) => ipcRenderer.invoke('post:lesebestaetigung', id, !!senden),
   wetter: () => ipcRenderer.invoke('post:wetter'),
   fremdbilder: (id) => ipcRenderer.invoke('post:fremdbilder', id),
+  aktion: (id, art, wert) => ipcRenderer.invoke('post:aktion', id, art, wert),
   ungelesen: (id) => ipcRenderer.invoke('post:ungelesen', id),
   zahlen: () => ipcRenderer.invoke('post:zahlen'),
   abholen: () => ipcRenderer.invoke('post:abholen'),

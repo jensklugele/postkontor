@@ -113,4 +113,4 @@ async function abholen(db, konto, passwort, fortschritt = () => {}) {
   return ergebnis;
 }
 
-module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen };
+module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen, verbindung };

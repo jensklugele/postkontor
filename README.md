@@ -100,6 +100,36 @@ Statt der grauen Windows-Leiste hat Postkontor einen eigenen Banner mit Uhr (wie
 
 In den Zeichen der KI-Helfer rieselt ein kleiner Matrix-Regen in ihren Farben. Arbeitet ein Helfer, läuft eine Laserkante in seinen Farben um Knopf und Antwortfeld.
 
+### Aktionen als Schiebetür
+
+<p align="center"><img src="bilder/aktionen-nah.png" alt="Knopf Aktionen mit ausgefahrener Schiene: An alle, Weiterleiten, Markieren, Ungelesen, Archivieren, Spam, Drucken, Löschen" width="80%"></p>
+
+Damit die Mail nicht voller Symbole ist, gibt es einen einzigen Knopf **Aktionen**. Ein Klick, und seitlich fährt eine Schiene heraus: An alle antworten, Weiterleiten, Markieren (Fähnchen), Ungelesen, Archivieren, Spam, Drucken, Löschen. Archivieren, Spam, Löschen und Markieren gelten **auch auf dem Mailserver**, Handy und Webmail zeigen also dasselbe. „Löschen“ legt die Mail in den Papierkorb des Postfachs, von dort lässt sie sich zurückholen. Die Entf-Taste löscht die geöffnete Mail.
+
+<p align="center"><img src="bilder/aktionen-schiebetuer.png" alt="Postkontor mit geöffneter Mail und ausgefahrener Aktionen-Schiene" width="90%"></p>
+
+## Die KI-Helfer im Überblick
+
+| | **Mistral** | **Claude** |
+|---|---|---|
+| Wo läuft er? | Auf dem eigenen PC (über Ollama), Mistral AI aus Frankreich | Bei Anthropic (USA), nur auf Klick |
+| Was sieht er? | Die ganze Mail, sie verlässt den Rechner nicht | Eine geschwärzte Fassung: Namen, Adressen, Telefon, IBAN werden vorher ersetzt |
+| Kosten | Kostenlos | Wenige Cent pro Mail, eigener Zugangsschlüssel |
+
+**Was die Helfer heute schon können**
+
+- **Mitlesen:** Sie sagen in einem Satz, worum es in der Mail geht.
+- **Kontext verstehen:** Sie kennen über eine lokale Profildatei den Betrieb, die Objekte und die eigenen Schreibregeln, und sie übernehmen den Ton des Absenders („Hallo …“ bleibt „Hallo …“).
+- **Schreiben:** Sie entwerfen eine Antwort, die man ändern, kopieren oder mit einem Klick ins Schreibfenster übernehmen kann. Gesendet wird nur auf eigenen Klick.
+- **Aufträge erkennen:** Mistral zieht Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist aus der Mail und gibt sie als Arbeitsnotiz an Kontor weiter.
+
+Arbeitet ein Helfer, läuft eine Laserkante in seinen Farben um Knopf und Antwortfeld.
+
+**In Arbeit**
+
+- **Überwachen und Sortieren:** Neue Mails einordnen (Auftrag, Rechnung, Termin, Werbung), Werbung aussortieren und aus den eigenen Korrekturen dazulernen.
+- **Im Schreibfenster helfen:** Text verbessern, kürzen, freundlicher oder förmlicher machen.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

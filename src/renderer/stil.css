@@ -132,6 +132,48 @@ button, input, select { font: inherit; color: inherit; }
 .pk-uhr .uhrt b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pk-uhr .uhrt span { color: var(--leise); font-size: 12px; white-space: nowrap; }
 
+/* Schiebetür „Aktionen“ */
+.tuer { display: inline-flex; align-items: stretch; border-radius: 12px; position: relative; }
+.tuer-griff { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 0 15px 0 12px; min-height: 42px; border-radius: 12px; cursor: pointer; font-weight: 600; color: #fff;
+  border: 1.5px solid transparent; background: linear-gradient(180deg, #24222a, #17161b) padding-box, linear-gradient(120deg, #e5e7eb, #a78bfa 45%, #34d399) border-box;
+  box-shadow: 0 0 14px -6px #a78bfa; transition: box-shadow .2s, border-radius .3s var(--kurve); }
+.tuer-griff svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform .35s var(--kurve); }
+.tuer.offen .tuer-griff { border-radius: 12px 0 0 12px; box-shadow: 0 0 20px -4px #a78bfa; }
+.tuer.offen .tuer-griff svg { transform: rotate(45deg); }
+.tuer.offen .tuer-griff span { display: none; }
+.tuer.offen .tuer-griff { padding: 0 12px; }
+.tuer { max-width: 100%; }
+.tuer-schiene { display: flex; gap: 2px; align-items: stretch; max-width: 0; overflow: hidden; padding: 0; margin-left: -1.5px; border-radius: 0 12px 12px 0; opacity: 0;
+  border: 1.5px solid transparent; border-left: 0; background: linear-gradient(180deg, rgba(36,34,42,.92), rgba(20,19,24,.92)) padding-box, linear-gradient(120deg, #a78bfa, #34d399 60%, #e5e7eb) border-box;
+  backdrop-filter: blur(12px); transition: max-width .5s var(--kurve), opacity .3s, padding .4s var(--kurve); }
+.tuer.offen .tuer-schiene { max-width: 1000px; opacity: 1; padding: 4px 5px 4px 6px; overflow-x: auto; scrollbar-width: none; }
+.tuer-feld { --f: #c4b5fd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 52px; padding: 5px 4px; border-radius: 9px; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: #e8e6ee; font-size: 11px; white-space: nowrap;
+  opacity: 0; transform: translateX(-14px); transition: opacity .3s, transform .4s var(--kurve), background .15s, border-color .15s, box-shadow .15s; }
+.tuer.offen .tuer-feld { opacity: 1; transform: none; }
+.tuer.offen .tuer-feld:nth-child(2) { transition-delay: .04s; } .tuer.offen .tuer-feld:nth-child(3) { transition-delay: .08s; } .tuer.offen .tuer-feld:nth-child(4) { transition-delay: .12s; }
+.tuer.offen .tuer-feld:nth-child(5) { transition-delay: .16s; } .tuer.offen .tuer-feld:nth-child(6) { transition-delay: .2s; } .tuer.offen .tuer-feld:nth-child(7) { transition-delay: .24s; } .tuer.offen .tuer-feld:nth-child(8) { transition-delay: .28s; }
+.tuer-feld svg { width: 20px; height: 20px; fill: none; stroke: var(--f); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--f) 55%, transparent)); }
+.tuer-feld:hover, .tuer-feld:focus-visible { background: color-mix(in srgb, var(--f) 14%, transparent); border-color: color-mix(in srgb, var(--f) 55%, transparent); box-shadow: 0 0 14px -4px var(--f); outline: none; }
+.tuer-feld.lila { --f: #c4b5fd; } .tuer-feld.gold { --f: #f2c94c; } .tuer-feld.silber { --f: #e5e7eb; } .tuer-feld.gruen { --f: #34d399; } .tuer-feld.orange { --f: #fb923c; } .tuer-feld.rot { --f: #f87171; }
+.tuer-feld.rot { margin-left: 6px; position: relative; } .tuer-feld.rot::before { content: ''; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 1px; background: var(--linie); }
+.mail .fahne { color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .tuer-schiene, .tuer-feld { transition: none; } }
+/* Kurze Meldung unten */
+.toast { position: fixed; left: 50%; bottom: 26px; z-index: 60; transform: translate(-50%, 20px); opacity: 0; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; color: #fff; max-width: 70vw;
+  background: rgba(28,27,31,.95); border: 1px solid var(--linie); box-shadow: 0 12px 30px -10px #000; transition: opacity .3s, transform .35s var(--kurve); }
+.toast.da { opacity: 1; transform: translate(-50%, 0); }
+.toast.gut { border-color: rgba(52,211,153,.6); box-shadow: 0 0 18px -6px #34d399, 0 12px 30px -10px #000; }
+.toast.schlecht { border-color: rgba(248,113,113,.7); color: #fecaca; }
+.toast.hinweis { border-color: rgba(242,201,76,.6); color: #fde68a; }
+/* Drucken: nur die Mail */
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; color: #000; }
+  .banner, .leiste, .liste, .haus-knopf, .aktionen, .ki-leiste, .ki-feld, .lese-anfrage, .html-leiste, .html-fuss, .toast, .wege { display: none !important; }
+  .rahmen { display: block; height: auto; } .lesen { overflow: visible; padding: 0; color: #000; }
+  .lesen h1 { color: #000; } .kopfdaten span { color: #333 !important; } .inhalt { color: #000; } .html-mail { height: 1200px; box-shadow: none; }
+}
+
 /* KI-Helfer */
 .ki-box { display: grid; gap: 6px; }
 .ki-titel { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); padding-left: 4px; }
@@ -300,7 +342,7 @@ button, input, select { font: inherit; color: inherit; }
 .anhaenge { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .anhang { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
 .inhalt { white-space: pre-wrap; word-wrap: break-word; margin-top: 18px; font-size: 15.5px; line-height: 1.6; max-width: 80ch; }
-.aktionen { display: flex; gap: 8px; margin-top: 14px; }
+.aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 
 /* Dialog */
 dialog { border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 16px; padding: 0; width: min(640px, 94vw); box-shadow: 0 30px 80px rgba(0,0,0,.6); }

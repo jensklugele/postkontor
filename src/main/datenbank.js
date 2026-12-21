@@ -48,6 +48,7 @@ alter table konten add column if not exists absendername text;
 alter table nachrichten add column if not exists dringend boolean not null default false;
 alter table nachrichten add column if not exists lesebestaetigung_an text;
 alter table nachrichten add column if not exists lesebestaetigung text;
+alter table nachrichten add column if not exists ablage text;
 `;
 
 /* Ersatz-Kennung, falls eine Mail keine Message-ID hat: aus Absender, Datum, Betreff und Größe. */
@@ -74,7 +75,7 @@ async function oeffnen({ ordner } = {}) {
       return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.signatur, k.absendername,
                   (k.passwort is not null) as hat_passwort,
                   (select count(distinct f.nachricht_id)::int from fundorte f join nachrichten n on n.id = f.nachricht_id
-                     where f.konto_id = k.id and not n.gelesen) as ungelesen
+                     where f.konto_id = k.id and not n.gelesen and n.ablage is null) as ungelesen
                 from konten k order by k.reihenfolge, k.id`);
     },
     async kontoMitPasswort(id) { return (await q('select * from konten where id = $1', [id]))[0] || null; },
@@ -134,7 +135,7 @@ async function oeffnen({ ordner } = {}) {
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
         from nachrichten n join erst e on e.nachricht_id = n.id join konten k on k.id = e.konto_id
-        ${w.length ? 'where ' + w.join(' and ') : ''}
+        where n.ablage is null ${w.length ? 'and ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
       return rows;
     },
@@ -144,11 +145,23 @@ async function oeffnen({ ordner } = {}) {
                          from nachrichten n where n.id = $1`, [id]);
       return r[0] || null;
     },
+    /* Fundorte einer Mail mit Konto (für Aktionen auf dem Server) */
+    async fundorte(id) {
+      return q(`select f.ordner, f.uidvalidity, f.uid, k.id as konto_id from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = $1`, [id]);
+    },
+    /* Nach Papierkorb/Archiv/Spam: die Mail verschwindet aus dem Posteingang. Ist sie noch woanders im Posteingang, bleibt sie sichtbar. */
+    async ablegen(id, wohin, erledigt) {
+      for (const f of erledigt) await q('delete from fundorte where nachricht_id=$1 and konto_id=$2 and ordner=$3 and uidvalidity=$4 and uid=$5', [id, f.konto_id, f.ordner, f.uidvalidity, f.uid]);
+      const rest = await q('select count(*)::int as n from fundorte where nachricht_id = $1', [id]);
+      if (!rest[0].n) await q('update nachrichten set ablage = $2 where id = $1', [id, wohin]);
+      return rest[0].n;
+    },
+    async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },
     async zahlen() {
       const r = await q(`select (select count(*)::int from nachrichten) as mails,
-                                (select count(*)::int from nachrichten where not gelesen) as ungelesen,
+                                (select count(*)::int from nachrichten where not gelesen and ablage is null) as ungelesen,
                                 (select count(*)::int from fundorte) - (select count(*)::int from nachrichten) as doppelt`);
       return r[0];
     }

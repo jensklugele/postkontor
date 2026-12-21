@@ -13,6 +13,7 @@ const ABLAGE = require('./ablage');
 const KI = require('./ki');
 const SENDEN = require('./senden');
 const BRUECKE = require('./kontor-bruecke');
+const AKTIONEN = require('./aktionen');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
 const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
@@ -129,6 +130,24 @@ function ipc() {
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
+  /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
+  ipcMain.handle('post:aktion', async (_e, id, art, wert) => {
+    id = Number(id);
+    if (!['papierkorb', 'archiv', 'spam', 'markieren', 'gelesen'].includes(art)) throw new Error('Unbekannte Aktion.');
+    const fo = await db.fundorte(id);
+    const liste = [];
+    for (const f of fo) {
+      const k = await db.kontoMitPasswort(f.konto_id);
+      if (k && k.passwort) liste.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) });
+    }
+    const erg = liste.length ? await AKTIONEN.ausfuehren(POST.verbindung, liste, art, wert) : { ok: [], fehler: ['Für dieses Konto ist kein Passwort hinterlegt.'] };
+    if (!erg.ok.length) throw new Error(erg.fehler.join(' · ') || 'Aktion nicht möglich.');
+    let rest = null;
+    if (art === 'markieren') await db.markieren(id, wert);
+    else if (art === 'gelesen') await db.gelesen(id, !!wert);
+    else rest = await db.ablegen(id, art, erg.ok);
+    return { ok: true, rest, fehler: erg.fehler };
+  });
   ipcMain.handle('post:zahlen', () => db.zahlen());
   ipcMain.handle('post:abholen', () => allesAbholen());
   ipcMain.handle('post:senden', async (_e, entwurf) => {
