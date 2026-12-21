@@ -112,6 +112,12 @@ In jeder Zeile der Mailliste sitzen außerdem zwei kleine Knöpfe neben dem lila
 
 <p align="center"><img src="bilder/aktionen-schiebetuer.png" alt="Postkontor mit geöffneter Mail und ausgefahrener Aktionen-Schiene" width="90%"></p>
 
+## Postkontor und Kontor: verbunden über Mistral
+
+Postkontor ist mit **Kontor**, dem Rechnungsprogramm, verbunden. Kommt ein Auftrag per Mail, liest **Mistral** auf dem eigenen Rechner die Kundendaten und den Auftrag heraus: Kunde, Ansprechpartner, Anschrift, Telefon, E-Mail, Objekt, was zu tun ist und bis wann. Nach einem kurzen Blick (und dem Tresor-Code) geht alles mit einem Klick als **Arbeitsnotiz direkt an Kontor**, über den eigenen Server in Deutschland. Dort wird daraus später der Rechnungsentwurf.
+
+Das heißt: Kein Abtippen von Kundendaten und Aufträgen mehr aus Mails. Die Mail verlässt dabei nie den eigenen Rechner, nur die geprüfte Notiz geht verschlüsselt an Kontor.
+
 ## Der KI-Helfer im Überblick
 
 **Mistral** (Mistral AI, Frankreich) läuft über das freie Programm Ollama **komplett auf dem eigenen PC**. Die Mails verlassen den Rechner nicht, es gibt kein Konto und keine Kosten. Bewusst nur ein Helfer: lieber einer, der zu Hause arbeitet, als mehrere, von denen einer in fremde Rechenzentren funkt.
