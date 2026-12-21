@@ -14,6 +14,7 @@ const KI = require('./ki');
 const SENDEN = require('./senden');
 const BRUECKE = require('./kontor-bruecke');
 const AKTIONEN = require('./aktionen');
+const { tresor: TRESOR_BAU } = require('./tresor');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
 const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
@@ -178,6 +179,14 @@ function ipc() {
     return erg;
   });
   ipcMain.handle('post:wetter', () => wetter());
+  /* Tresor vor „Für Kontor“ */
+  const TRESOR = TRESOR_BAU(() => EINST().lesen().tresor, (v) => EINST().schreiben({ tresor: v }));
+  ipcMain.handle('post:tresor', (_e, a = {}) => {
+    if (a.art === 'stand') return { gesetzt: TRESOR.gesetzt() };
+    if (a.art === 'pruefen') return TRESOR.pruefen(a.pw);
+    if (a.art === 'setzen') return TRESOR.setzen(a.pw, a.alt);
+    throw new Error('Unbekannt.');
+  });
   ipcMain.handle('post:takt', () => ({ naechstes, takt: TAKT }));
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));

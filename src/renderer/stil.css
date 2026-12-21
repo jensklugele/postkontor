@@ -190,6 +190,26 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes tkLeuchten { 0% { box-shadow: 0 0 0 1px #fff, 0 0 30px #a78bfa; border-color: #c4b5fd; } 100% { box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .pk-takt.blitzt .tk-blitz, .pk-takt.blitzt .tk-fuell, .pk-takt.blitzt { animation: none; } }
 
+/* Tresor */
+.tresor { width: min(420px, 94vw); }
+.tresor form { justify-items: stretch; }
+.safe { width: 96px; height: 96px; justify-self: center; margin-top: 4px; perspective: 400px; overflow: visible; }
+.sf-korpus { fill: #121116; stroke: #3a3644; stroke-width: 2; }
+.sf-tuer { transform-origin: 16px 60px; transform-box: view-box; transition: transform .7s cubic-bezier(.3,.9,.3,1.1); }
+.sf-tuer > rect:first-child { fill: #1d1b23; stroke: #f2c94c; stroke-width: 2; }
+.sf-rad { transform-origin: 60px 60px; transform-box: view-box; transition: transform .35s cubic-bezier(.3,.9,.3,1.2); fill: none; stroke: #c4b5fd; stroke-width: 2.4; stroke-linecap: round; }
+.sf-rad circle:last-of-type { fill: #c4b5fd; }
+.sf-griff { fill: #f2c94c; }
+.sf-led { fill: #f87171; filter: drop-shadow(0 0 4px #f87171); transition: fill .3s; }
+.tresor.offen .sf-tuer { transform: scaleX(.18) skewY(-8deg); }
+.tresor.offen .sf-led { fill: #34d399; filter: drop-shadow(0 0 6px #34d399); }
+.tresor.offen .safe { filter: drop-shadow(0 0 18px rgba(242,201,76,.7)); }
+.tresor.falsch { animation: trWackeln .45s; }
+@keyframes trWackeln { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.tresor h2 { text-align: center; margin: 0; }
+.tr-text { margin: 0; color: var(--leise); font-size: 13.5px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .sf-tuer, .sf-rad { transition: none; } .tresor.falsch { animation: none; } }
+
 /* KI-Helfer */
 .ki-knopf, .ki-chip { position: relative; overflow: hidden; isolation: isolate; }
 .ki-regen { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
@@ -207,15 +227,13 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes kiPuls { 50% { box-shadow: 0 0 18px -2px var(--kf), inset 0 0 10px color-mix(in srgb, var(--kf) 35%, transparent); } }
 .ki-hinweis { margin: 0; font-size: 11.5px; color: var(--leise); line-height: 1.4; }
 .ki-hinweis code { color: var(--gold); user-select: all; }
-[data-k][data-k] { --kc: var(--kf), #fff, var(--kf); }
-[data-k="mistral"][data-k] { --kc: #f3d9a4, #e39a3b, #b4532a, #c4b5fd, #f3d9a4; }
-[data-k="kontor"][data-k]  { --kc: #fff1b8, #f2c94c, #b8860b, #e0b030, #fff1b8; }
+[data-k][data-k] { --kc: #e5e7eb, #a78bfa, #34d399, #8b5cf6, #e5e7eb; }
 .ki-knopf.aktiv, .ki-feld.aktiv { border-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--kf) 14%, #1b1a1f), #141318) padding-box, conic-gradient(from var(--sk-winkel), var(--kc)) border-box;
   animation: skKante 2.2s linear infinite; box-shadow: 0 0 24px -4px var(--kf); }
 .ki-feld.aktiv { border-width: 2px; }
-[data-k="mistral"][data-k] { --kf: #e39a3b; --kg: linear-gradient(120deg, rgba(243,217,164,.85), rgba(227,154,59,.8) 45%, rgba(167,139,250,.55)); }
-[data-k="kontor"][data-k]  { --kf: #f2c94c; --kg: linear-gradient(120deg, #fff1b8, #f2c94c 40%, #e0b030 70%, #b8860b); }
+[data-k="mistral"][data-k] { --kf: #a78bfa; --kg: linear-gradient(120deg, #e5e7eb, #a78bfa 50%, #8b5cf6); }
+[data-k="kontor"][data-k]  { --kf: #a78bfa; --kg: linear-gradient(120deg, #e5e7eb, #a78bfa 50%, #8b5cf6); }
 .ki-zeichen { position: relative; flex: none; width: 26px; height: 26px; border-radius: 8px; overflow: hidden; display: inline-grid; place-items: center;
   background: #0d0c10; box-shadow: 0 0 0 1px color-mix(in srgb, var(--kf) 70%, #fff 0%), 0 0 8px -3px var(--kf); }
 .ki-zeichen img { position: relative; z-index: 1; width: 15px; height: 15px; display: block; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px var(--kf)); }
@@ -281,12 +299,9 @@ button, input, select { font: inherit; color: inherit; }
 .schalter input:focus-visible + span { outline: 2px solid #a78bfa; outline-offset: 2px; }
 .schalter.dringend input:checked + span { color: #fff; background: rgba(239,68,68,.22); border-color: #ef4444; box-shadow: 0 0 12px -2px #ef4444; }
 .schalter.lese input:checked + span { color: #fff; background: rgba(52,211,153,.18); border-color: #34d399; box-shadow: 0 0 12px -2px #34d399; }
-.mail.dringend { box-shadow: inset 3px 0 0 #ef4444; }
+.mail.dringend::before { background: #f87171; }
 .dr-mark { margin-right: 5px; font-size: 12px; }
 .dr-band { margin: 10px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #fecaca; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.45); }
-.lese-anfrage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #a7f3d0; background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.35); }
-.lese-anfrage span { flex: 1 1 100%; }
-.lese-anfrage .knopf { white-space: nowrap; }
 
 /* HTML-Mails */
 .html-box { margin-top: 18px; display: grid; gap: 8px; max-width: 900px; }
@@ -352,12 +367,11 @@ button, input, select { font: inherit; color: inherit; }
 .mail:hover .zk, .mail[aria-selected="true"] .zk, .zk:focus-visible { opacity: 1; }
 .zk-aktionen:hover { background: rgba(167,139,250,.15); border-color: rgba(167,139,250,.5); box-shadow: 0 0 10px -3px #a78bfa; }
 .zk-loeschen:hover { background: rgba(248,113,113,.14); border-color: rgba(248,113,113,.55); box-shadow: 0 0 10px -3px #f87171; }
-.mail.geht { opacity: .35; transform: translateX(30px); transition: opacity .3s, transform .3s var(--kurve); pointer-events: none; }
 .mail .clip { color: var(--gold); margin-left: 6px; }
 .mails .nix { color: var(--leise); padding: 40px 16px; text-align: center; }
 
 /* Lesen */
-.lesen { overflow: auto; padding: 28px 36px; min-width: 0; }
+.lesen { overflow: auto; padding: 0; min-width: 0; }
 .leer { height: 100%; display: grid; place-content: center; justify-items: center; color: var(--leise); gap: 10px; opacity: .8; }
 .lesen h1 { font: 600 34px/1.15 var(--titel); margin: 0 0 14px; }
 .kopfdaten { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; color: var(--leise); font-size: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
@@ -394,3 +408,94 @@ legend { font-size: 13px; color: var(--leise); margin-bottom: 6px; }
 
 @media (max-width: 1100px) { .rahmen { grid-template-columns: 220px 340px 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- Geöffnete Mail im Apple-Stil: ruhig, viel Luft, wenig Farbe ---------- */
+.mail-ansicht { max-width: 880px; margin: 0 auto; padding: 0 34px 48px; }
+.ma-leiste { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 0 12px;
+  background: linear-gradient(var(--grund) 80%, rgba(11,10,13,0)); }
+.ma-luecke { flex: 1; }
+.ma-leiste .tuer { align-items: center; }
+.ma-leiste .tuer-schiene { align-self: stretch; }
+/* Löschen als Singularität: alles zieht sich auf einen Punkt zusammen */
+.sg-loesch { position: fixed; z-index: 70; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 30%, #e9d5ff 45%, rgba(167,139,250,.6) 65%, rgba(167,139,250,0) 72%); }
+.wz, .tuer-griff { height: 34px; min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 13px 0 11px; border-radius: 9px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.05); color: #ece9f3; font-size: 13.5px; font-weight: 500; box-shadow: none; transition: background .15s, border-color .15s; }
+.wz svg, .tuer-griff svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wz:hover, .tuer-griff:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); }
+.wz-antworten { color: #fff; background: rgba(139,92,246,.22); border-color: rgba(167,139,250,.45); }
+.wz-antworten:hover { background: rgba(139,92,246,.32); }
+.tuer.offen .tuer-griff { border-color: rgba(167,139,250,.55); background: rgba(139,92,246,.14); }
+.tuer-schiene { border-width: 1px; background: rgba(28,27,33,.96) padding-box, linear-gradient(120deg, rgba(229,231,235,.5), rgba(167,139,250,.6), rgba(52,211,153,.45)) border-box; }
+.ma-leiste .ki-leiste { margin: 0; gap: 6px; }
+.ma-leiste .ki-knopf { height: 34px; padding: 0 12px 0 5px; border-radius: 9px; gap: 7px; font-size: 13.5px; font-weight: 500; border-width: 1px;
+  background: rgba(24,23,29,.9) padding-box, linear-gradient(120deg, rgba(229,231,235,.35), rgba(167,139,250,.55)) border-box; box-shadow: none; }
+.ma-leiste .ki-knopf small { display: none; }
+.ma-leiste .ki-zeichen { width: 24px; height: 24px; border-radius: 7px; }
+.ma-leiste .ki-zeichen img { width: 14px; height: 14px; }
+.lesen .ma-betreff { font: 600 25px/1.25 var(--schrift); letter-spacing: -.012em; margin: 10px 0 18px; color: #f5f4f8; }
+.ma-kopf { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--linie); }
+.ma-bild { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 15px; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--farbe) 75%, #fff 25%), color-mix(in srgb, var(--farbe) 60%, #000 40%)); }
+.ma-wer { min-width: 0; }
+.ma-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-name b { font-size: 15px; font-weight: 600; color: #f5f4f8; }
+.ma-name span { color: var(--leise); font-size: 13px; margin-left: 8px; }
+.ma-an { color: var(--leise); font-size: 12.5px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-wann { display: grid; justify-items: end; gap: 2px; color: var(--leise); font-size: 12.5px; white-space: nowrap; }
+.ma-konto { margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; color: #c9c4d6; background: rgba(255,255,255,.06); }
+.ma-hinweise { display: grid; gap: 8px; margin-top: 14px; }
+.ma-hinweise:empty { display: none; }
+.ma-hinweis { --h: #a78bfa; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px; color: #d9d5e2;
+  background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); border-left: 3px solid var(--h); }
+.ma-hinweis.rot { --h: #f87171; } .ma-hinweis.gruen { --h: #34d399; }
+.ma-hinweis b { color: var(--h); font-weight: 600; }
+.ma-hinweis > span { flex: 1 1 auto; }
+.ma-hinweis .knopf { height: 30px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+.mail-ansicht .anhaenge { margin-top: 14px; }
+.mail-ansicht .anhang { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; color: #dcd8e4; }
+.mail-ansicht .inhalt { margin-top: 24px; font-size: 15px; line-height: 1.65; color: #e7e4ee; max-width: 72ch; }
+.mail-ansicht .html-box { margin-top: 22px; max-width: none; }
+.ma-ki-platz:empty { display: none; }
+
+/* ---------- Sichtschutz ---------- */
+body.schleier .liste .mails, body.schleier .lesen, body.schleier .konten { filter: blur(9px) saturate(.6); transition: filter .8s ease; }
+.liste .mails, .lesen, .konten { transition: filter .25s ease; }
+.sperrbild { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #07050c; opacity: 0; transition: opacity .5s ease; }
+.sperrbild.da { opacity: 1; } .sperrbild.weg { opacity: 0; transition: opacity .4s ease; }
+.sb-regen { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sb-mitte { position: relative; display: grid; justify-items: center; gap: 6px; padding: 34px 48px; border-radius: 22px; text-align: center;
+  background: rgba(10,8,16,.55); backdrop-filter: blur(6px); border: 1px solid rgba(167,139,250,.25); box-shadow: 0 0 60px -20px rgba(139,92,246,.8); }
+.sb-mitte img { filter: drop-shadow(0 0 18px rgba(167,139,250,.7)); margin-bottom: 8px; }
+.sb-uhr { font-size: 56px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #f5f3ff; }
+.sb-tag { color: #c4b5fd; font-size: 15px; }
+.sb-text { margin: 14px 0 0; color: #e9e5f5; font-weight: 600; }
+.sb-wink { margin: 0; color: var(--leise); font-size: 12.5px; animation: sbAtmen 3s ease-in-out infinite; }
+@keyframes sbAtmen { 50% { opacity: .45; } }
+.tresor.fuer-sperre #tr-ab { display: none; }
+@media (prefers-reduced-motion: reduce) { .sb-wink { animation: none; } }
+
+
+/* Mistral und Für Kontor in der Aktionen-Schiene */
+.ki-tf { position: relative; overflow: hidden; isolation: isolate; --f: #c4b5fd; }
+.ki-tf > :not(.ki-regen) { position: relative; z-index: 1; }
+.ki-tf .ki-regen { opacity: .9; }
+.ki-tf-bild { width: 19px; height: 19px; filter: drop-shadow(0 0 3px rgba(167,139,250,.7)); }
+.ki-tf:not(.bereit) .ki-tf-bild, .ki-tf:not(.bereit) span { opacity: .55; }
+.ki-tf.aktiv { border-color: rgba(242,201,76,.5); }
+.tuer-trenner { flex: none; width: 1px; margin: 8px 4px; background: var(--linie); }
+
+/* Unten links: nur „Mistral online“ */
+.ki-status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; background: none; color: var(--leise); font-size: 12.5px; cursor: pointer; border-radius: 8px; justify-self: start; }
+.ki-status:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.ks-punkt { width: 7px; height: 7px; border-radius: 50%; background: #5b5866; }
+.ki-status.online .ks-punkt { background: #a78bfa; box-shadow: 0 0 8px #a78bfa; animation: ksAtmen 3.2s ease-in-out infinite; }
+.ki-status.arbeitet .ks-punkt { background: #f2c94c; box-shadow: 0 0 9px #f2c94c; animation: ksAtmen 1s ease-in-out infinite; }
+.ki-status.online, .ki-status.arbeitet { color: #d9d5e2; }
+@keyframes ksAtmen { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .ks-punkt { animation: none !important; } }
+/* Schiene: Felder schrumpfen nie und brechen bei Platzmangel in eine zweite Reihe um */
+.tuer.offen { flex: 1 1 100%; }
+.tuer.offen .tuer-schiene { flex-wrap: wrap; max-width: calc(100% - 46px); overflow: visible; }
+.tuer-feld { flex: none; min-width: 60px; font-size: 10.5px; }
+.ki-status.arbeitet { color: #f7d35c; }

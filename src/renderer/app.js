@@ -71,36 +71,73 @@ async function oeffnen(id) {
   const n = await api.nachricht(id);
   const ziel = $('#lesen'); ziel.replaceChildren();
   if (!n) return;
-  const wege = el('div', { class: 'wege' }, ...(n.wege || []).map(w => el('span', { class: 'weg', style: `color:${w.farbe};border-color:${w.farbe}`, text: w.konto })));
-  ziel.append(...[
-    el('h1', { text: n.betreff || '(ohne Betreff)' }),
-    el('div', { class: 'kopfdaten' },
-      el('span', { text: 'Von' }), el('span', {}, el('b', { text: n.von_name || '' }), document.createTextNode(n.von_adresse ? `  <${n.von_adresse}>` : '')),
-      el('span', { text: 'An' }), el('span', { text: n.an || '' }),
-      ...(n.cc ? [el('span', { text: 'Kopie' }), el('span', { text: n.cc })] : []),
-      el('span', { text: 'Datum' }), el('span', { text: n.datum ? new Date(n.datum).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) : '' })),
-    wege,
-    n.dringend ? el('div', { class: 'dr-band', text: '❗ Der Absender hat diese Mail als dringend markiert.' }) : null,
-    leseAnfrageLeiste(n),
-    (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: '📎 ' + a.name }))) : null,
-    el('div', { class: 'aktionen' }, el('button', { class: 'knopf haupt', text: 'Antworten', onclick: () => antworten(n) }), schiebetuer(n)),
-    ki.leiste(id, ziel),
-    inhaltAnzeigen(n)].filter(Boolean));
+  /* Ruhige Ansicht im Apple-Stil: Werkzeugleiste, Betreff, Absender mit Initialen, dezente Hinweise, dann der Inhalt */
+  const name = n.von_name || n.von_adresse || 'Unbekannt';
+  const initialen = name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '@';
+  const wann = n.datum ? new Date(n.datum) : null;
+  const konto = (n.wege || []).map(w => w.konto).join(', ');
+  const ma = el('article', { class: 'mail-ansicht' },
+    el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
+      el('button', { type: 'button', class: 'wz wz-antworten', title: 'Antworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Antworten' })),
+      schiebetuer(n), el('span', { class: 'ma-luecke' })),
+    el('h1', { class: 'ma-betreff', text: n.betreff || '(ohne Betreff)' }),
+    el('div', { class: 'ma-kopf' },
+      el('span', { class: 'ma-bild', 'aria-hidden': 'true', style: `--farbe:${(n.wege && n.wege[0] && n.wege[0].farbe) || '#8b5cf6'}`, text: initialen }),
+      el('div', { class: 'ma-wer' },
+        el('div', { class: 'ma-name' }, el('b', { text: name }), n.von_name && n.von_adresse ? el('span', { text: n.von_adresse }) : null),
+        el('div', { class: 'ma-an', text: 'An: ' + (n.an || '') + (n.cc ? ' · Kopie: ' + n.cc : '') })),
+      el('div', { class: 'ma-wann' },
+        el('span', { text: wann ? wann.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '' }),
+        el('span', { text: wann ? wann.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '' }),
+        konto ? el('span', { class: 'ma-konto', text: konto }) : null)),
+    el('div', { class: 'ma-hinweise' },
+      n.dringend ? el('div', { class: 'ma-hinweis rot' }, el('b', { text: 'Dringend' }), el('span', { text: 'Der Absender hat diese Mail als dringend markiert.' })) : null,
+      leseAnfrageLeiste(n)),
+    (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: a.name }))) : null,
+    el('div', { class: 'ma-ki-platz' }),
+    inhaltAnzeigen(n));
+  ziel.append(ma);
   await kontenLaden(); await listeLaden();
 }
+/* Löschen als Singularität: das Element zieht sich blitzschnell auf einen Punkt zusammen, der aufleuchtet und verlischt.
+   Danach schließt sich die Lücke weich, damit nichts ruckelt. */
+function insNichts(elem, { lueckeSchliessen = true } = {}) {
+  if (!elem || !elem.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (elem) elem.style.visibility = 'hidden'; return Promise.resolve(); }
+  const r = elem.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+  elem.style.transformOrigin = '50% 50%'; elem.style.pointerEvents = 'none';
+  const zug = elem.animate([
+    { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' },
+    { transform: 'scale(.55, .2)', opacity: 1, filter: 'brightness(1.8)', offset: .55 },
+    { transform: 'scale(0)', opacity: 0, filter: 'brightness(3)' }], { duration: 300, easing: 'cubic-bezier(.75,0,.85,.4)', fill: 'forwards' });
+  return zug.finished.then(() => {
+    const p = el('span', { class: 'sg-loesch', 'aria-hidden': 'true' }); p.style.left = mx + 'px'; p.style.top = my + 'px'; document.body.append(p);
+    const blitz = p.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(3.2)', opacity: .9, offset: .35 }, { transform: 'scale(.1)', opacity: 0 }], { duration: 380, easing: 'ease-out' });
+    blitz.finished.then(() => p.remove());
+    if (!lueckeSchliessen) return;
+    const h = elem.offsetHeight; const mb = getComputedStyle(elem).marginBottom;
+    return elem.animate([{ height: h + 'px', marginBottom: mb, paddingTop: getComputedStyle(elem).paddingTop, paddingBottom: getComputedStyle(elem).paddingBottom },
+      { height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 220, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).finished;
+  });
+}
+async function loeschen(id, zeile) {
+  const offen = zustand.gewaehlt === id ? $('#lesen .mail-ansicht') : null;
+  const auftrag = api.aktion(id, 'papierkorb');                 // Server läuft parallel zur Animation
+  await Promise.all([insNichts(zeile), offen ? insNichts(offen, { lueckeSchliessen: false }) : null]);
+  try {
+    const r = await auftrag;
+    if (zustand.gewaehlt === id && !r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
+    meldung('In den Papierkorb gelegt. Im Webmail kannst du sie zurückholen.');
+  } catch (e) { meldung(sauberFehler(e), 'schlecht'); if (offen) offen.getAnimations().forEach(a => a.cancel()); }
+  await kontenLaden(); await listeLaden();
+}
+
 /* Kleine Knöpfe in jeder Zeile der Liste: Aktionen und Papierkorb, daneben der Punkt für ungelesen */
 function zeilenKnoepfe(m) {
   const halt = (fn) => async (e) => { e.stopPropagation(); e.preventDefault(); await fn(); };
   const aktionen = el('button', { type: 'button', class: 'zk zk-aktionen', title: 'Aktionen', 'aria-label': 'Aktionen für diese Mail',
     onclick: halt(async () => { await oeffnen(m.id); $('#lesen .tuer-griff')?.click(); }) }, S(SYMBOL.aktionen));
   const weg = el('button', { type: 'button', class: 'zk zk-loeschen', title: 'In den Papierkorb', 'aria-label': 'Mail löschen',
-    onclick: halt(async () => {
-      const li = weg.closest('.mail'); li.classList.add('geht');
-      try { const r = await api.aktion(m.id, 'papierkorb'); if (zustand.gewaehlt === m.id && !r.rest) { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
-        meldung('In den Papierkorb gelegt. Im Webmail kannst du sie zurückholen.'); }
-      catch (e) { li.classList.remove('geht'); meldung(sauberFehler(e), 'schlecht'); return; }
-      await kontenLaden(); await listeLaden();
-    }) }, S(SYMBOL.loeschen));
+    onclick: halt(() => loeschen(m.id, weg.closest('.mail'))) }, S(SYMBOL.loeschen));
   return el('span', { class: 'zeile-knoepfe' }, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
 }
 
@@ -109,6 +146,7 @@ const S = (d) => { const s = document.createElementNS('http://www.w3.org/2000/sv
   for (const p of d.split('|')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', p); s.append(e); } return s; };
 const SYMBOL = {
   aktionen: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
+  antworten: 'M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 6 6v4',
   alle: 'M9 14 4 9l5-5|M20 20v-4a7 7 0 0 0-7-7H4|M13 14l-5-5 5-5',
   weiter: 'M15 14l5-5-5-5|M4 20v-4a7 7 0 0 1 7-7h9',
   markieren: 'M5 21V4|M5 4h11l-2 4 2 4H5',
@@ -135,7 +173,13 @@ function schiebetuer(n) {
     catch (e) { meldung(sauberFehler(e), 'schlecht'); }
   };
   const feld = (sym, text, art, tun) => el('button', { type: 'button', class: 'tuer-feld ' + art, title: text, onclick: async () => { zu(); await tun(); } }, S(SYMBOL[sym]), el('span', { text }));
+  /* Mistral und Für Kontor: Felder mit feinem Pixel-Regen (lila = bereit, gold = arbeitet, kein Regen = nicht verbunden) */
+  const kiFeld = (bild, text, ki_, datenK, tun) => ki.regen(el('button', { type: 'button', class: 'tuer-feld ki-tf' + (ki.bereit(ki_) ? ' bereit' : ''), 'data-ki': ki_, 'data-k': datenK, title: text,
+    onclick: async () => { zu(); await tun(); } }, el('img', { src: bild, alt: '', class: 'ki-tf-bild' }), el('span', { text })));
   schiene.append(
+    kiFeld('assets/ki-mistral.svg', 'Mistral', 'mistral', 'mistral', () => ki.vorschlag('mistral', n.id, $('#lesen'))),
+    kiFeld('assets/ki-kontor.svg', 'Für Kontor', 'mistral', 'kontor', () => ki.fuerKontor(n.id, $('#lesen'))),
+    el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
     feld('alle', 'An alle', 'lila', () => allenAntworten(n)),
     feld('weiter', 'Weiterleiten', 'lila', () => weiterleiten(n)),
     feld('markieren', n.markiert ? 'Fähnchen weg' : 'Markieren', 'gold', async () => {
@@ -147,7 +191,7 @@ function schiebetuer(n) {
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben.')),
     feld('drucken', 'Drucken', 'silber', () => window.print()),
-    feld('loeschen', 'Löschen', 'rot', () => nachAblage('papierkorb', 'In den Papierkorb gelegt. Im Webmail kannst du sie zurückholen.')));
+    feld('loeschen', 'Löschen', 'rot', () => loeschen(n.id, document.querySelector(`#mails .mail[aria-selected="true"]`))));
   tuer.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tuer.classList.contains('offen')) { e.stopPropagation(); zu(); griff.focus(); } });
   tuer.append(griff, schiene);
   return tuer;
@@ -174,7 +218,7 @@ function weiterleiten(n) {
 /* Lesebestätigung: nur auf Klick, nie von selbst */
 function leseAnfrageLeiste(n) {
   if (!n.lesebestaetigung_an || n.lesebestaetigung) return null;
-  const box = el('div', { class: 'lese-anfrage', role: 'group', 'aria-label': 'Lesebestätigung' });
+  const box = el('div', { class: 'ma-hinweis gruen lese-anfrage', role: 'group', 'aria-label': 'Lesebestätigung' });
   const fertig = (t) => box.replaceChildren(el('span', { text: t }));
   box.append(el('span', { text: `${n.von_name || n.lesebestaetigung_an} bittet um eine Lesebestätigung.` }),
     el('button', { type: 'button', class: 'knopf klein', text: 'Bestätigung senden', onclick: async (e) => {
@@ -285,6 +329,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   $('#sw-senden').disabled = false;
   if (erg.status === 'fulfilled') {
     $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.abgelegt ? ' · Kopie liegt in „Gesendet“.' : '.');
+    meldung(`Gesendet an ${erg.value.an}` + (erg.value.abgelegt ? '. Kopie liegt in „Gesendet“.' : '.'));
     $('#sg-ansage').textContent = 'Mail gesendet.';
   } else {
     $('#schreiben').showModal();
@@ -292,6 +337,49 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   }
 });
 $('#neu').addEventListener('click', () => schreibenOeffnen({}));
+
+/* ---------- Tresor vor „Für Kontor“: erst festlegen, dann bei jedem Klick öffnen ---------- */
+window.tresorOeffnen = (opt = {}) => new Promise(async (fertig) => {
+  const d = $('#tresor'), f = $('#tr-form'), m = $('#tr-meldung');
+  const { gesetzt } = await api.tresor({ art: 'stand' });
+  const modus = opt.aendern ? (gesetzt ? 'aendern' : 'festlegen') : (gesetzt ? 'oeffnen' : 'festlegen');
+  d.classList.toggle('fuer-sperre', !!opt.sperre);
+  f.reset(); m.textContent = ''; m.className = 'meldung'; d.classList.remove('offen', 'falsch');
+  d.querySelector('.tr-alt').hidden = modus !== 'aendern';
+  d.querySelector('.tr-zwei').hidden = modus === 'oeffnen';
+  $('#tr-titel').textContent = modus === 'oeffnen' ? 'Tresor' : modus === 'aendern' ? 'Tresor-Passwort ändern' : 'Tresor einrichten';
+  if (opt.sperre) $('#tr-titel').textContent = modus === 'oeffnen' ? 'Postkontor entsperren' : 'Code für die Sperre festlegen';
+  $('#tr-text').textContent = opt.sperre && modus === 'oeffnen' ? 'Bitte deinen Code eingeben.' : modus === 'oeffnen' ? 'Für Kontor ist gesichert. Bitte das Tresor-Passwort eingeben.'
+    : modus === 'aendern' ? 'Erst das bisherige Passwort, dann das neue zweimal.'
+    : 'Bevor etwas an Kontor geht, legst du einmal ein Tresor-Passwort fest. Es liegt nur auf diesem Rechner, und auch dort nur als Prüfwert.';
+  $('#tr-ok').textContent = modus === 'oeffnen' ? 'Öffnen' : 'Festlegen';
+  const rad = d.querySelector('.sf-rad');
+  const drehen = () => { rad.style.transform = `rotate(${(f.pw.value.length * 47) % 360}deg)`; };
+  f.pw.oninput = drehen; drehen();
+  let erledigt = false;
+  const ende = (wert) => { if (erledigt) return; erledigt = true; f.onsubmit = null; d.onclose = null; if (d.open) d.close(); fertig(wert); };
+  $('#tr-ab').onclick = () => ende(false);
+  d.onclose = () => ende(false);
+  f.onsubmit = async (e) => {
+    e.preventDefault(); m.textContent = '';
+    try {
+      if (modus !== 'oeffnen') {
+        if (f.pw.value !== f.pw2.value) throw new Error('Die beiden Passwörter sind nicht gleich.');
+        await api.tresor({ art: 'setzen', pw: f.pw.value, alt: f.alt.value });
+      } else {
+        const r = await api.tresor({ art: 'pruefen', pw: f.pw.value });
+        if (!r.ok) throw new Error(r.grund === 'gesperrt' ? `Zu viele Fehlversuche. Bitte ${r.sekunden} Sekunden warten.` : `Falsches Passwort${r.rest ? ` (noch ${r.rest} Versuche)` : ''}.`);
+      }
+      d.classList.add('offen'); m.textContent = modus === 'oeffnen' ? 'Geöffnet.' : 'Tresor-Passwort gespeichert.'; m.className = 'meldung gut';
+      setTimeout(() => ende(modus === 'oeffnen' || !opt.aendern), 750);
+    } catch (err) {
+      m.textContent = sauberFehler(err); m.className = 'meldung schlecht';
+      d.classList.remove('falsch'); void d.offsetWidth; d.classList.add('falsch'); f.pw.select();
+    }
+  };
+  d.showModal(); (modus === 'aendern' ? f.alt : f.pw).focus();
+});
+$('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 
 /* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */
 function amStart() { return zustand.bereich === 'alle' && !zustand.kontoId && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }

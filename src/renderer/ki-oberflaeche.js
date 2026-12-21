@@ -21,13 +21,13 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const box = $('#ki-chips'); box.replaceChildren();
     for (const k of REIHE) {
       const i = info(k);
-      const c = el('button', { type: 'button', 'data-k': k, class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
-        title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : 'Noch nicht geladen. Klicken zum Laden.'),
-        onclick: () => chipKlick(k) }, zeichen(k), el('span', { class: 'ki-name', text: i.name }));
-      regen(c);
-      box.append(c);
+      /* Unten links nur der Zustand: „Mistral online“ – ein Klick lädt ihn, falls er fehlt */
+      const text = laeuft === k ? `${i.name} arbeitet` : bereit(k) ? `${i.name} online` : stand.laeuft ? `${i.name} nicht geladen` : `${i.name} offline`;
+      const zustand = laeuft === k ? 'arbeitet' : bereit(k) ? 'online' : 'aus';
+      box.append(el('button', { type: 'button', class: 'ki-status ' + zustand, title: `${i.name} · ${i.herkunft}` + (bereit(k) ? '' : '\nKlicken zum Laden.'),
+        onclick: () => chipKlick(k) }, el('span', { class: 'ks-punkt', 'aria-hidden': 'true' }), el('span', { text })));
     }
-    document.querySelectorAll('.ki-knopf[data-ki]').forEach(b => b.classList.toggle('bereit', bereit(b.dataset.ki)));
+    document.querySelectorAll('[data-ki]').forEach(b => b.classList.toggle('bereit', bereit(b.dataset.ki)));
     return stand;
   }
 
@@ -49,7 +49,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
 
   /* Laserkante in den Farben des arbeitenden Helfers: um seinen Knopf und um sein Antwortfeld */
   function aktivSetzen(ziel, feld, k) {
-    ziel.querySelectorAll('.ki-knopf').forEach(b => b.classList.toggle('aktiv', !!k && b.dataset.k === k));
+    ziel.querySelectorAll('[data-ki]').forEach(b => b.classList.toggle('aktiv', !!k && (b.dataset.k || b.dataset.ki) === k));
     if (feld) feld.classList.toggle('aktiv', !!k);
   }
 
@@ -74,11 +74,12 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   async function fuerKontor(mailId, ziel) {
     const k = bereit('mistral') ? 'mistral' : null;
     if (!k) { hinweis('Für Kontor wird Mistral gebraucht. Bitte unten links einmal auf Mistral klicken, dann lädt es sich.'); return; }
+    if (window.tresorOeffnen && !(await window.tresorOeffnen())) return;   // Tresor: nur mit Passwort
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
     const feld = el('section', { class: 'ki-feld aktiv', 'data-k': 'kontor', 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen('kontor'), el('span', { class: 'wer', text: `${info(k).name} sucht Auftrag und Kundendaten …` }), denkt));
-    ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    (ziel.querySelector('.ma-ki-platz') || ziel).append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, 'kontor');
     try {
       const a = await api.kiAuftrag(k, mailId);
@@ -116,7 +117,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     const feld = el('section', { class: 'ki-feld aktiv', 'data-k': k, 'aria-live': 'polite' },
       el('div', { class: 'ki-kopf' }, zeichen(k), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
       roh);
-    ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    (ziel.querySelector('.ma-ki-platz') || ziel).append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     laeuft = k; aktualisieren(); aktivSetzen(ziel, feld, k);
     const ab = api.beimKiTeil((d) => { if (d.k === k && d.id === mailId) roh.textContent += d.t; });
     try {
@@ -137,5 +138,5 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     } finally { ab && ab(); laeuft = null; aktualisieren(); aktivSetzen(ziel, feld, null); }
   }
 
-  return { aktualisieren, leiste, abbrechen: () => api.kiAbbrechen() };
+  return { aktualisieren, leiste, regen, bereit: (k) => !!stand && bereit(k), vorschlag, fuerKontor, abbrechen: () => api.kiAbbrechen() };
 };

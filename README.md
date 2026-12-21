@@ -141,6 +141,28 @@ Arbeitet Mistral, läuft zusätzlich eine Laserkante um Knopf und Antwortfeld.
 
 Postkontor holt alle fünf Minuten die Post. Im Banner läuft dafür eine Zeitleiste, die sich von Weiß bis ins tiefste Lila füllt. Im Moment des Abholens schießt ein Blitz heraus, und die Leiste beginnt von vorn. Holt man per Knopf ab, startet die Uhr ebenfalls neu.
 
+### Ruhige Mailansicht, Mistral in den Aktionen
+
+<p align="center"><img src="bilder/mail-ansicht.png" alt="Geöffnete Mail: Werkzeugleiste, Betreff, Absender mit Initialen, Datum" width="70%"></p>
+
+Die geöffnete Mail ist bewusst ruhig gehalten: oben eine schlichte Werkzeugleiste, darunter Betreff, Absender mit Initialen und Datum, Hinweise wie „Dringend“ nur als dezente Zeile. **Mistral** und **Für Kontor** liegen in der Aktionen-Schiene, mit feinem Pixel-Regen im Feld: lila heißt bereit, gold heißt arbeitet. Unten links steht nur noch „Mistral online“, beim Arbeiten wird es gelb.
+
+<p align="center"><img src="bilder/aktionen-mit-mistral.png" alt="Aktionen-Schiene mit Mistral, Für Kontor, An alle, Weiterleiten, Markieren, Ungelesen, Archivieren, Spam, Drucken, Löschen" width="90%"></p>
+
+### Löschen als Singularität
+
+<p align="center"><img src="bilder/loeschen-singularitaet.png" alt="Links: Mail in der Liste; rechts: sie ist zu einem leuchtenden Punkt zusammengezogen" width="70%"></p>
+
+Beim Löschen zieht sich die Mail blitzschnell auf einen leuchtenden Punkt zusammen und verschwindet, danach schließt sich die Lücke weich.
+
+### Tresor und Sichtschutz
+
+„Für Kontor“ ist mit einem **Tresor** gesichert: Beim Klick öffnet sich ein Safe, erst mit dem eigenen Passwort geht es weiter. Gespeichert wird nur ein Prüfwert (scrypt), nie das Passwort; nach fünf Fehlversuchen 30 Sekunden Pause.
+
+<p align="center"><img src="bilder/sperrbildschirm.png" alt="Sperrbildschirm mit lila Pixel-Regen, Postkontor-Zeichen und Uhr" width="80%"></p>
+
+Wie in Kontor schützt Postkontor die Daten, wenn niemand hinschaut: Nach einer Minute ohne Eingabe verschwimmen Liste und Mail, nach fünf Minuten (oder mit Strg + L) erscheint der Matrix-Bildschirm mit Uhr. Zurück geht es nur mit dem Code.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll
