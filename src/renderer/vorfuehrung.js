@@ -33,6 +33,16 @@ window.vorfuehrung = function vorfuehrung() {
     ungelesen: async (id) => { mails.find(y => y.id === id).gelesen = false; },
     zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
     abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
-    beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {}
+    beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {},
+    kiStatus: async () => ({ laeuft: true, modelle: { mistral: true, qwen: true }, profil: true,
+      info: { mistral: { name: 'Mistral', farbe: '#ff8205', modell: 'mistral-nemo', herkunft: 'Mistral AI, Frankreich' }, qwen: { name: 'Qwen', farbe: '#7c6cff', modell: 'qwen2.5:7b', herkunft: 'Alibaba Qwen, offenes Modell' } },
+      claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),
+    kiLaden: async () => {}, kiAbbrechen: async () => {}, kiClaudeSchluessel: async () => true,
+    _kiTeil: null, beimKiTeil(fn) { this._kiTeil = fn; return () => {}; }, beimKiLadenStand: () => () => {},
+    async kiVorschlag(k, id) {
+      const t = 'Kurz: Frau Berger meldet flackerndes Licht im 2. OG und bittet um einen Termin diese Woche.\nAntwort:\nHallo Frau Berger,\n\ndas schaue ich mir an. Ich komme am [Tag] vormittags vorbei und tausche das Leuchtmittel oder prüfe die Leuchte.\n\nViele Grüße';
+      for (const s of t.match(/.{1,12}/gs)) { await new Promise(r => setTimeout(r, 25)); this._kiTeil && this._kiTeil({ k, id, t: s }); }
+      return { kurz: 'Frau Berger meldet flackerndes Licht im 2. OG und bittet um einen Termin diese Woche.', antwort: t.split('Antwort:\n')[1] };
+    }
   };
 };

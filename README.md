@@ -54,6 +54,12 @@ Postkontor liest nur und ändert nichts im Postfach.
 
 </td></tr></table>
 
+### KI-Helfer: Mistral, Qwen und Claude
+
+<p align="center"><img src="bilder/ki-helfer.png" alt="Antwortvorschlag von Mistral direkt unter der Mail, frei änderbar" width="100%"></p>
+
+Unter jeder Mail stehen drei Knöpfe. **Mistral** und **Qwen** laufen komplett auf dem eigenen Rechner (über das freie Programm Ollama): Die Mail verlässt den PC nicht. Sie lesen die Mail, sagen in einem Satz, worum es geht, und schreiben einen Antwortvorschlag im eigenen Ton, der sich frei ändern lässt. **Claude** (Anthropic) ist als stärkerer Helfer dabei, aber nur auf ausdrücklichen Klick und nur geschwärzt: Namen, Adressen, Telefonnummern, Mailadressen und IBAN werden vorher durch Platzhalter ersetzt und erst auf dem Rechner wieder eingesetzt. Unten links sieht man jederzeit, welche Helfer bereitstehen.
+
 <sub>Alle Namen und Mails auf den Bildern sind erfunden.</sub>
 
 ## Was Postkontor können soll

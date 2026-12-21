@@ -65,6 +65,7 @@ async function listeLaden() {
 
 /* ---------- Lesen ---------- */
 async function oeffnen(id) {
+  if (zustand.gewaehlt !== id) ki.abbrechen();
   zustand.gewaehlt = id;
   const n = await api.nachricht(id);
   const ziel = $('#lesen'); ziel.replaceChildren();
@@ -80,6 +81,7 @@ async function oeffnen(id) {
     wege,
     (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: '📎 ' + a.name }))) : null,
     el('div', { class: 'aktionen' }, el('button', { class: 'knopf leise', text: 'Als ungelesen markieren', onclick: async () => { await api.ungelesen(id); zustand.gewaehlt = null; ziel.replaceChildren(); await kontenLaden(); await listeLaden(); } })),
+    ki.leiste(id, ziel),
     el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' })].filter(Boolean));
   await kontenLaden(); await listeLaden();
 }
@@ -208,6 +210,9 @@ if (api.beimOrdnerNeu) api.beimOrdnerNeu(async (r) => {
   $('#stand').textContent = r.kopiert ? `Automatisch umgezogen: ${r.mails} Mails liegen jetzt auf D.` : `Vorhandene Daten übernommen: ${r.mails} Mails.`;
 });
 
+const ki = window.KiOberflaeche(api, el, $);
+await ki.aktualisieren();
+setInterval(() => ki.aktualisieren().catch(() => {}), 30000);
 zustand.vorlagen = await api.vorlagen();
 await lokalZeigen();
 await kontenLaden(); await listeLaden();

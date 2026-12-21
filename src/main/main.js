@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const DB = require('./datenbank');
 const POST = require('./abholen');
 const ABLAGE = require('./ablage');
+const KI = require('./ki');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
 const EINST = () => ABLAGE.einstellungen(path.join(app.getPath('userData'), 'einstellungen.json'));
@@ -127,6 +128,41 @@ function ipc() {
   });
 }
 
+/* ---------- KI-Helfer ---------- */
+let kiLauf = null;
+function kiProfil() {
+  try { return fs.readFileSync(path.join(datenOrdner(), 'ki-profil.txt'), 'utf8').slice(0, 4000); } catch { return ''; }
+}
+function claudeSchluessel() {
+  const e = EINST().lesen().claude; if (!e) return null;
+  try { return entschluesseln(e); } catch { return null; }
+}
+function kiIpc() {
+  ipcMain.handle('post:ki-status', async () => ({ ...(await KI.status()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])),
+    claude: { name: KI.CLAUDE.name, farbe: KI.CLAUDE.farbe, herkunft: KI.CLAUDE.herkunft, eingerichtet: !!claudeSchluessel() }, profil: !!kiProfil() }));
+  ipcMain.handle('post:ki-laden', async (_e, k) => {
+    await KI.laden(k, (f) => melden('post:ki-laden-stand', { k, ...f }));
+    return KI.status();
+  });
+  ipcMain.handle('post:ki-claude-schluessel', (_e, s) => {
+    s = String(s || '').trim();
+    if (!s) { EINST().schreiben({ claude: null }); return false; }
+    if (!/^sk-ant-/.test(s)) throw new Error('Das sieht nicht wie ein Claude-Zugangsschlüssel aus (beginnt mit sk-ant-).');
+    EINST().schreiben({ claude: verschluesseln(s) }); return true;
+  });
+  ipcMain.handle('post:ki-vorschlag', async (_e, { k, id }) => {
+    if (kiLauf) kiLauf.abort();
+    const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
+    if (!n.text && n.html) n.text = String(n.html).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s{2,}/g, ' ');
+    kiLauf = new AbortController(); const sig = kiLauf.signal;
+    const teil = (t) => melden('post:ki-teil', { k, id, t });
+    try {
+      return k === 'claude' ? await KI.claudeVorschlag(n, claudeSchluessel(), teil, sig) : await KI.vorschlag(k, n, kiProfil(), teil, sig);
+    } finally { kiLauf = null; }
+  });
+  ipcMain.handle('post:ki-abbrechen', () => { if (kiLauf) kiLauf.abort(); return true; });
+}
+
 function fensterOeffnen() {
   fenster = new BrowserWindow({
     width: 1440, height: 900, minWidth: 980, minHeight: 620, backgroundColor: '#0b0a0d', title: 'Postkontor',
@@ -147,6 +183,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   if (!(await datenbankOeffnen())) return;
   ipc();
+  kiIpc();
   fensterOeffnen();
   /* Ist noch kein Speicherort gewählt und gibt es D:\\kontor (wie bei Kontor), zieht Postkontor einmalig selbst nach D:\\kontor\\Postkontor-Daten um */
   const vorschlag = process.env.POSTKONTOR_VORSCHLAG || (process.platform === 'win32' ? 'D:\\kontor' : null);

@@ -68,6 +68,45 @@ button, input, select { font: inherit; color: inherit; }
 .lk-menue button:hover, .lk-menue button:focus-visible { background: var(--lila-hauch); color: #fff; }
 @keyframes menueRein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
+/* KI-Helfer */
+.ki-box { display: grid; gap: 6px; }
+.ki-titel { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); padding-left: 4px; }
+.ki-chips { display: flex; gap: 6px; }
+.ki-chip { --kf: var(--lila); flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 6px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 600;
+  background: color-mix(in srgb, var(--kf) 12%, var(--flaeche)); border: 1px solid color-mix(in srgb, var(--kf) 45%, transparent); color: #fff; }
+.ki-chip:hover { box-shadow: 0 0 12px -2px var(--kf); }
+.ki-chip .p { width: 7px; height: 7px; border-radius: 50%; background: #6b6b75; }
+.ki-chip.bereit .p { background: var(--gruen); box-shadow: 0 0 6px var(--gruen); }
+.ki-chip.denkt { animation: kiPuls 1.6s ease-in-out infinite; }
+.ki-chip.denkt .p { background: var(--kf); box-shadow: 0 0 8px var(--kf); }
+@keyframes kiPuls { 50% { box-shadow: 0 0 18px -2px var(--kf), inset 0 0 10px color-mix(in srgb, var(--kf) 35%, transparent); } }
+.ki-hinweis { margin: 0; font-size: 11.5px; color: var(--leise); line-height: 1.4; }
+.ki-hinweis code { color: var(--gold); user-select: all; }
+.ki-zeichen { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--kf) 60%, #fff), var(--kf)); box-shadow: 0 0 8px -2px var(--kf); }
+.ki-leiste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.ki-knopf { --kf: var(--lila); display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 11px; cursor: pointer; font-weight: 600;
+  border: 1.5px solid color-mix(in srgb, var(--kf) 70%, #fff 0%); background: linear-gradient(180deg, color-mix(in srgb, var(--kf) 22%, #1c1b1f), color-mix(in srgb, var(--kf) 8%, #1c1b1f));
+  box-shadow: 0 0 14px -4px var(--kf); transition: transform .15s var(--kurve), box-shadow .15s; }
+.ki-knopf:hover { transform: translateY(-1px); box-shadow: 0 0 20px -2px var(--kf); }
+.ki-knopf small { font-weight: 400; color: var(--leise); }
+.ki-feld { --kf: var(--lila); margin-top: 14px; border-radius: 14px; padding: 14px 16px; border: 1.5px solid transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kf) 10%, #17161b), #17161b) padding-box,
+              linear-gradient(115deg, #f1effa, var(--kf) 35%, color-mix(in srgb, var(--kf) 40%, #34d399) 65%, #e5e7eb) border-box;
+  box-shadow: 0 0 22px -8px var(--kf); max-width: 86ch; }
+.ki-kopf { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.ki-kopf .wer { margin-right: auto; }
+.ki-denkt { display: inline-flex; gap: 4px; }
+.ki-denkt i { width: 6px; height: 6px; border-radius: 50%; background: var(--kf); animation: kiPunkt 1.2s infinite ease-in-out; }
+.ki-denkt i:nth-child(2) { animation-delay: .15s; } .ki-denkt i:nth-child(3) { animation-delay: .3s; }
+@keyframes kiPunkt { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.2); } }
+.ki-kurz { margin: 10px 0 8px; color: var(--gold); font-size: 14px; }
+.ki-text { width: 100%; min-height: 180px; resize: vertical; background: #111015; color: var(--text); border: 1px solid var(--linie); border-radius: 10px; padding: 12px; font: 15px/1.55 var(--schrift); }
+.ki-roh { white-space: pre-wrap; color: var(--leise); font-size: 14px; min-height: 40px; }
+.ki-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.ki-aktionen .klein { color: var(--leise); font-size: 12px; margin-left: auto; }
+.ki-fehler { color: var(--rot); }
+
 /* Knöpfe */
 .knopf { border: 1px solid var(--linie); background: var(--flaeche); padding: 9px 16px; border-radius: 10px; cursor: pointer; transition: transform .15s var(--kurve), background .2s; }
 .knopf:hover { transform: translateY(-1px); }

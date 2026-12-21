@@ -19,5 +19,12 @@ contextBridge.exposeInMainWorld('post', {
   beimStart: auf('post:abholen-start'),
   beimFortschritt: auf('post:fortschritt'),
   beimEnde: auf('post:abholen-ende'),
-  beimOrdnerNeu: auf('post:ordner-neu')
+  beimOrdnerNeu: auf('post:ordner-neu'),
+  kiStatus: () => ipcRenderer.invoke('post:ki-status'),
+  kiLaden: (k) => ipcRenderer.invoke('post:ki-laden', k),
+  kiVorschlag: (k, id) => ipcRenderer.invoke('post:ki-vorschlag', { k, id }),
+  kiAbbrechen: () => ipcRenderer.invoke('post:ki-abbrechen'),
+  kiClaudeSchluessel: (s) => ipcRenderer.invoke('post:ki-claude-schluessel', s),
+  beimKiTeil: auf('post:ki-teil'),
+  beimKiLadenStand: auf('post:ki-laden-stand')
 });

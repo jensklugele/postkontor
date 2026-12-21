@@ -1,0 +1,91 @@
+/* Postkontor – Oberfläche der KI-Helfer (Mistral, Qwen lokal; Claude nur geschwärzt auf Klick).
+   Inhalte werden nur als Text eingesetzt. Gesendet wird hier nichts: der Vorschlag ist zum Ändern und Kopieren. */
+window.KiOberflaeche = function KiOberflaeche(api, el, $) {
+  const REIHE = ['mistral', 'qwen', 'claude'];
+  const ZEICHEN = { mistral: 'M', qwen: 'Q', claude: 'C' };
+  let stand = null, laeuft = null;
+
+  function info(k) { return k === 'claude' ? stand.claude : stand.info[k]; }
+  function bereit(k) { return k === 'claude' ? stand.claude.eingerichtet : !!(stand.laeuft && stand.modelle[k]); }
+
+  async function aktualisieren() {
+    stand = await api.kiStatus();
+    const box = $('#ki-chips'); box.replaceChildren();
+    for (const k of REIHE) {
+      const i = info(k);
+      const c = el('button', { type: 'button', class: 'ki-chip' + (bereit(k) ? ' bereit' : '') + (laeuft === k ? ' denkt' : ''), style: `--kf:${i.farbe}`,
+        title: `${i.name} · ${i.herkunft}\n` + (bereit(k) ? 'Bereit.' : k === 'claude' ? 'Klicken, um einen Zugangsschlüssel einzutragen.' : 'Noch nicht geladen. Klicken zum Laden.'),
+        onclick: () => chipKlick(k) }, el('span', { class: 'p', 'aria-hidden': 'true' }), document.createTextNode(i.name));
+      box.append(c);
+    }
+    const h = $('#ki-hinweis');
+    if (!stand.laeuft) {
+      h.hidden = false; h.replaceChildren(document.createTextNode('Mistral und Qwen brauchen das kostenlose Programm Ollama. Einmal in PowerShell eingeben: '), el('code', { text: 'winget install Ollama.Ollama' }));
+    } else h.hidden = true;
+    return stand;
+  }
+
+  async function chipKlick(k) {
+    if (k === 'claude') return claudeEinrichten();
+    if (!stand.laeuft) return aktualisieren();
+    if (bereit(k)) return;
+    const h = $('#ki-hinweis'); h.hidden = false;
+    const ab = api.beimKiLadenStand((f) => { if (f.k === k) h.textContent = `${info(k).name} wird geladen (einmalig, einige GB): ${f.prozent != null ? f.prozent + ' %' : f.text}`; });
+    try { await api.kiLaden(k); h.textContent = `${info(k).name} ist bereit.`; }
+    catch (e) { h.textContent = 'Laden fehlgeschlagen: ' + sauber(e); }
+    finally { ab && ab(); await aktualisieren(); }
+  }
+
+  async function claudeEinrichten() {
+    const s = prompt('Claude-Zugangsschlüssel (beginnt mit sk-ant-). Er wird verschlüsselt auf diesem Rechner gespeichert.\nLeer lassen und OK = Claude wieder entfernen.', '');
+    if (s === null) return;
+    try { await api.kiClaudeSchluessel(s); } catch (e) { alert(sauber(e)); }
+    await aktualisieren();
+  }
+
+  function sauber(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+
+  /* Knöpfe unter einer geöffneten Mail */
+  function leiste(mailId, ziel) {
+    const box = el('div', { class: 'ki-leiste', role: 'group', 'aria-label': 'Antwort vorschlagen lassen' });
+    for (const k of REIHE) {
+      const i = info(k);
+      box.append(el('button', { type: 'button', class: 'ki-knopf', style: `--kf:${i.farbe}`, title: i.herkunft,
+        onclick: () => vorschlag(k, mailId, ziel) },
+        el('span', { class: 'ki-zeichen', 'aria-hidden': 'true', text: ZEICHEN[k] }), document.createTextNode(i.name + ' '),
+        el('small', { text: k === 'claude' ? 'geschwärzt' : 'lokal' })));
+    }
+    return box;
+  }
+
+  async function vorschlag(k, mailId, ziel) {
+    const i = info(k);
+    if (!bereit(k)) { await chipKlick(k); if (!bereit(k)) return; }
+    ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
+    const roh = el('div', { class: 'ki-roh' });
+    const denkt = el('span', { class: 'ki-denkt', 'aria-label': 'denkt nach' }, el('i'), el('i'), el('i'));
+    const feld = el('section', { class: 'ki-feld', style: `--kf:${i.farbe}`, 'aria-live': 'polite' },
+      el('div', { class: 'ki-kopf' }, el('span', { class: 'ki-zeichen', text: ZEICHEN[k] }), el('span', { class: 'wer', text: `${i.name} liest die Mail …` }), denkt),
+      roh);
+    ziel.append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    laeuft = k; aktualisieren();
+    const ab = api.beimKiTeil((d) => { if (d.k === k && d.id === mailId) roh.textContent += d.t; });
+    try {
+      const r = await api.kiVorschlag(k, mailId);
+      feld.querySelector('.wer').textContent = `Vorschlag von ${i.name}`; denkt.remove(); roh.remove();
+      const text = el('textarea', { class: 'ki-text', 'aria-label': 'Antwortvorschlag, frei änderbar' }); text.value = r.antwort;
+      feld.append(
+        r.kurz ? el('p', { class: 'ki-kurz', text: r.kurz }) : null,
+        text,
+        el('div', { class: 'ki-aktionen' },
+          el('button', { type: 'button', class: 'knopf haupt', text: 'Kopieren', onclick: async (e) => { await navigator.clipboard.writeText(text.value); e.target.textContent = 'Kopiert ✓'; setTimeout(() => e.target.textContent = 'Kopieren', 1800); } }),
+          el('button', { type: 'button', class: 'knopf leise', text: 'Nochmal', onclick: () => vorschlag(k, mailId, ziel) }),
+          el('span', { class: 'klein', text: k === 'claude' ? `Geschwärzt gesendet (${r.geschwaerzt || 0} Angaben ersetzt). Senden kommt mit dem nächsten Schritt.` : 'Lief nur auf diesem Rechner. Senden kommt mit dem nächsten Schritt.' })));
+    } catch (e) {
+      denkt.remove(); feld.querySelector('.wer').textContent = i.name;
+      if (!/abort/i.test(String(e))) roh.replaceChildren(el('span', { class: 'ki-fehler', text: sauber(e) }));
+    } finally { ab && ab(); laeuft = null; aktualisieren(); }
+  }
+
+  return { aktualisieren, leiste, abbrechen: () => api.kiAbbrechen() };
+};
