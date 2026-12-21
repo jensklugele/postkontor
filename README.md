@@ -6,7 +6,7 @@
 
 Mehrere Postfächer · Geschäftlich und Privat getrennt · lokale KI · Windows, macOS, Linux
 
-**In voller Entwicklung · Version 0.11 · läuft bereits im eigenen Betrieb**
+**In voller Entwicklung · Version 0.13 · läuft bereits im eigenen Betrieb**
 
 <sub>IONOS und Gmail · Lesen, Antworten, Senden · Löschen, Archivieren, Spam · lokale KI Mistral · verbunden mit Kontor · Tresor und Sperrbildschirm. Was als Nächstes kommt, steht im Fahrplan weiter unten.</sub>
 
@@ -48,7 +48,9 @@ Im Hausmeisteralltag kommt fast jeder Auftrag per Mail. Früher hieß das: Mail 
 
 **Mail kommt an** → **Mistral liest mit**, auf dem eigenen Rechner → **Kundendaten und Auftrag stehen bereit** (Kunde, Ansprechpartner, Anschrift, Telefon, E-Mail, Objekt, Auftrag, Frist) → **kurzer Blick, Tresor-Code** → **ab als Arbeitsnotiz an Kontor**, verschlüsselt über den eigenen Server in Deutschland → **in Kontor wird daraus der Rechnungsentwurf**.
 
-Kein Abtippen, kein Zettel, nichts geht verloren: Ist die Verbindung einmal weg, wartet die Notiz und wird von selbst nachgereicht. Als Nächstes gleicht Postkontor die Kunden mit der Kundendatenbank von Kontor ab, erkennt bekannte Kunden an der Kundennummer und schlägt neue Kunden zum Anlegen vor.
+Kein Abtippen, kein Zettel, nichts geht verloren: Ist die Verbindung einmal weg, wartet die Notiz und wird von selbst nachgereicht. Dabei gleicht Postkontor den Kunden gleich mit der Kundendatenbank von Kontor ab: Bekannte Kunden werden erkannt und mit ihrer Kundennummer vorgeschlagen, man prüft nur noch kurz. Ist der Kunde neu, geht die Notiz als „Neuer Kunde“ mit allen Angaben rüber, und in Kontor genügt ein Klick auf „Als Kunde anlegen“: Das Kundenformular öffnet sich vorausgefüllt mit der nächsten freien Kundennummer. Angelegt wird erst, wenn man selbst speichert.
+
+<p align="center"><img src="bilder/kundenabgleich.png" alt="Für Kontor: der Kunde wurde in Kontor gefunden und ist mit Kundennummer vorausgewählt" width="560"></p>
 
 ## Warum noch ein Mailprogramm?
 

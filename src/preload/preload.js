@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('post', {
   kiVorschlag: (k, id) => ipcRenderer.invoke('post:ki-vorschlag', { k, id }),
   kiAuftrag: (k, id) => ipcRenderer.invoke('post:ki-auftrag', { k, id }),
   anKontor: (id, angaben) => ipcRenderer.invoke('post:an-kontor', { id, angaben }),
+  kontorKunden: (angaben) => ipcRenderer.invoke('post:kontor-kunden', angaben),
   kontorVerbindung: (v) => ipcRenderer.invoke('post:kontor-verbindung', v),
   kiAbbrechen: () => ipcRenderer.invoke('post:ki-abbrechen'),
   beimKiTeil: auf('post:ki-teil'),

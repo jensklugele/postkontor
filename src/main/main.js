@@ -280,6 +280,11 @@ function kiIpc() {
     const einst = e && e.adresse && e.schluessel ? { adresse: e.adresse, schluessel: entschluesseln(e.schluessel) } : null;
     return BRUECKE.senden(einst, angaben || {}, n, datenOrdner());
   });
+  ipcMain.handle('post:kontor-kunden', async (_e, angaben) => {
+    const e = EINST().lesen().kontor || null;
+    const einst = e && e.adresse && e.schluessel ? { adresse: e.adresse, schluessel: entschluesseln(e.schluessel) } : null;
+    return BRUECKE.kundenSuchen(einst, angaben || {});
+  });
   ipcMain.handle('post:kontor-verbindung', (_e, v) => {
     if (v === undefined) { const e = EINST().lesen().kontor; return e && e.adresse ? { adresse: e.adresse, eingerichtet: !!e.schluessel } : null; }
     if (!v || !v.adresse) { EINST().schreiben({ kontor: null }); return null; }

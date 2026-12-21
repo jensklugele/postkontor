@@ -108,8 +108,26 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
         raster.append(el('label', { class: f === 'auftrag' ? 'breit' : '' }, document.createTextNode(name), inp));
       }
       const meldung = el('span', { class: 'klein' });
-      const werte = () => Object.fromEntries([...raster.querySelectorAll('input,textarea')].map(i => [i.name, i.value.trim()]));
-      feld.append(raster, el('div', { class: 'ki-aktionen' },
+      /* Kundenabgleich mit Kontor: passenden Kunden wählen oder „Neuer Kunde“ */
+      const wahl = el('select', { name: 'kdnr', class: 'kd-wahl', 'aria-label': 'Kunde in Kontor' }, el('option', { value: '', text: 'Wird gesucht …' }));
+      const abgleich = el('div', { class: 'kd-abgleich' }, el('span', { class: 'kd-titel', text: 'Kunde in Kontor' }), wahl);
+      const werte = () => { const w = Object.fromEntries([...raster.querySelectorAll('input,textarea')].map(i => [i.name, i.value.trim()])); w.kdnr = wahl.value === 'neu' ? '' : wahl.value; w.neuerKunde = wahl.value === 'neu'; return w; };
+      const suchen = async () => {
+        const info = abgleich.querySelector('.kd-info');
+        try {
+          const r = await api.kontorKunden(werte());
+          if (!r.verbunden) { wahl.replaceChildren(el('option', { value: '', text: 'Keine Verbindung zu Kontor' })); return; }
+          const opt = r.kunden.map(k => el('option', { value: String(k.kdnr), text: `${k.kdnr} · ${k.name || ''}` + ((k.objekte && k.objekte.length) ? ' · ' + [].concat(k.objekte).slice(0, 2).join(', ') : '') }));
+          wahl.replaceChildren(...opt, el('option', { value: 'neu', text: 'Neuer Kunde (noch nicht in Kontor)' }));
+          const best = r.kunden[0];
+          if (best && best.passt >= 60) { wahl.value = String(best.kdnr); info.textContent = '✓ In Kontor gefunden, bitte kurz prüfen.'; abgleich.classList.add('gefunden'); }
+          else { wahl.value = 'neu'; info.textContent = r.kunden.length ? 'Kein sicherer Treffer. Bitte auswählen oder als neuen Kunden lassen.' : 'Nicht in Kontor. Geht als neuer Kunde mit allen Angaben rüber.'; abgleich.classList.add('neu'); }
+        } catch (x) { wahl.replaceChildren(el('option', { value: '', text: 'Abgleich nicht möglich' })); info.textContent = sauber(x); }
+      };
+      const nochmal = el('button', { type: 'button', class: 'knopf leise klein', text: 'Neu suchen', onclick: () => { abgleich.classList.remove('gefunden', 'neu'); wahl.replaceChildren(el('option', { value: '', text: 'Wird gesucht …' })); suchen(); } });
+      abgleich.append(nochmal, el('span', { class: 'kd-info klein' }));
+      suchen();
+      feld.append(raster, abgleich, el('div', { class: 'ki-aktionen' },
         el('button', { type: 'button', class: 'knopf haupt', text: 'Als Arbeitsnotiz an Kontor', onclick: async (e) => {
           e.target.disabled = true;
           try {

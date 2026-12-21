@@ -40,3 +40,36 @@ test('An Kontor: ohne Server als Übergabe-Datei, mit Server als Arbeitsnotiz, W
     await assert.rejects(B.senden({ adresse: 'http://beispiel.example', schluessel: 'x' }, a, MAIL, ordner), /https/);
   } finally { s.close(); }
 });
+
+test('Kundenabgleich: sucht nach Kunde und Objekt, ordnet den passenden Kunden nach oben, Notiz trägt die Kundennummer', async () => {
+  const http = await import('node:http');
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const { createRequire } = await import('node:module'); const require = createRequire(import.meta.url);
+  const B = require('../src/main/kontor-bruecke.js');
+  process.env.POSTKONTOR_TEST_OHNE_TLS = '1';
+  const KUNDEN = [{ kdnr: '57', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'] }, { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], email: 'service@hv-nord.example' }];
+  let notiz = null; const suchen = [];
+  const s = http.createServer(async (req, res) => {
+    let b = ''; for await (const c of req) b += c;
+    if (req.headers['x-kontor-token'] !== 'x'.repeat(40)) { res.statusCode = 403; return res.end('{}'); }
+    if (req.url === '/kontor/kunden') { const q = JSON.parse(b).suche.toLowerCase(); suchen.push(q); return res.end(JSON.stringify({ ok: true, kunden: KUNDEN.filter(k => JSON.stringify(k).toLowerCase().includes(q)) })); }
+    if (req.url === '/kontor/notiz') { notiz = JSON.parse(b); return res.end(JSON.stringify({ ok: true })); }
+    res.statusCode = 404; res.end();
+  });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  const einst = { adresse: `http://127.0.0.1:${s.address().port}`, schluessel: 'x'.repeat(40) };
+  try {
+    const r = await B.kundenSuchen(einst, { kunde: 'Hausverwaltung Nord', objekt: 'Ahornweg 7', email: 'service@hv-nord.example' });
+    assert.equal(r.verbunden, true);
+    assert.equal(r.kunden[0].kdnr, '220'); assert.ok(r.kunden[0].passt >= 60);
+    assert.deepEqual(suchen, ['hausverwaltung nord', 'ahornweg 7']);
+    assert.deepEqual(await B.kundenSuchen(null, { kunde: 'x' }), { verbunden: false, kunden: [] });
+    await assert.rejects(B.kundenSuchen({ ...einst, schluessel: 'falsch' }, { kunde: 'Nord' }), /abgelehnt/);
+    const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-kd-'));
+    await B.senden(einst, { kunde: 'Hausverwaltung Nord GmbH', objekt: 'Ahornweg 7', auftrag: 'Licht prüfen', kdnr: '220' }, { betreff: 'Licht', datum: new Date() }, ordner);
+    assert.equal(notiz.kdnr, '220');
+    await B.senden(einst, { kunde: 'Familie Neu', anschrift: 'Teststraße 1, 04318 Leipzig', auftrag: 'Zaun', neuerKunde: true }, { betreff: 'Zaun', datum: new Date() }, ordner);
+    assert.equal(notiz.kdnr, ''); assert.equal(notiz.kunde, '', 'Name nur im Text, keine automatische Zuordnung in Kontor');
+    assert.match(notiz.text, /Neuer Kunde: Familie Neu · Teststraße 1, 04318 Leipzig/);
+  } finally { s.close(); }
+});
