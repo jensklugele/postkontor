@@ -192,7 +192,9 @@ Keller, Zugang, Schlüssel, Schlüsseldienst, Zähler, Ablesung, Heizung, Wasser
 Aufträge, Angebote, Rechnungen an oder vom Betrieb, Mahnungen, Lieferanten, Material, Behörden und Ämter zum Betrieb, Steuerberater, Handwerkskammer, IHK.
 PRIVAT ist das persönliche Leben: Familie, Kinder, Freunde, „Hallo, wie geht's?“, Urlaub, Reisen, Flüge, Hotels, Spanien und die Ferienwohnung in Torrevieja,
 Shopping und Bestellungen für sich selbst, Hobbys, Auto privat, Newsletter und Werbung ohne Bezug zum Betrieb, Gesundheit, Vereine, Streaming.
-Ein Handwerker kann auch privat sein (z. B. Glaser für die eigene Wohnung); entscheide nach dem Zusammenhang. Im Zweifel PRIVAT.
+Firmen, GmbH, Immobilien, Verwaltungen, Vermietung, Makler, Notare, Versorger und Handwerksbetriebe sind fast immer GESCHÄFTLICH.
+Ein Handwerker kann auch privat sein (z. B. Glaser für die eigene Wohnung); entscheide nach dem Zusammenhang.
+PRIVAT nur, wenn es klar ums persönliche Leben geht: Familie, Freunde, Urlaub, Spanien, Einkäufe, Hobbys, Werbung für Privatleute.
 Ist eine geschäftliche Mail vor allem eine Rechnung, Gutschrift, Mahnung, Zahlungserinnerung oder Zahlungsavis für den Betrieb, antworte mit "rechnung".
 Antworte NUR mit JSON: {"bereich":"geschaeftlich"|"rechnung"|"privat","grund":"wenige Worte"}`;
 function bereichNachrichten(mail) {

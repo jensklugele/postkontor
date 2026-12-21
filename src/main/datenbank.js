@@ -79,24 +79,35 @@ create table if not exists kontakte (
    Geschäftlich ist sie, wenn sie in einem Geschäftskonto liegt, an eine Geschäftsadresse ging (Weiterleitung ins private Gmail),
    der Absender als geschäftlich gemerkt ist oder Mistral sie so erkannt hat. Von Hand eingeordnet gilt immer zuerst. */
 const EINORDNUNG = `
+  eigene as (select lower(adresse) as a, split_part(lower(adresse), '@', 2) as d from konten),
+  /* Wer schon einmal an ein Geschäftspostfach geschrieben hat (nicht Spam, nicht Papierkorb), ist ein Geschäftskontakt:
+     bei Firmen gilt die ganze Domain, bei Freemail-Adressen nur die eine Adresse */
+  gkontakt as (select distinct lower(n.von_adresse) as a, split_part(lower(n.von_adresse), '@', 2) as d
+         from nachrichten n join fundorte f on f.nachricht_id = n.id join konten k on k.id = f.konto_id
+         left join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner
+         where k.bereich = 'geschaeftlich' and coalesce(o.art, 'eingang') not in ('spam', 'papierkorb', 'gesendet', 'entwuerfe')
+           and n.von_adresse is not null and lower(n.von_adresse) not in (select a from eigene)
+           and split_part(lower(n.von_adresse), '@', 2) not in (select d from eigene)),
   g0 as (select n.id, n.ki_bereich, n.bereich_hand,
            (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'geschaeftlich') as gesch_fund,
            (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'privat') as priv_fund,
            (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
               and position(lower(kb.adresse) in lower(coalesce(n.an, '') || ' ' || coalesce(n.cc, ''))) > 0 order by kb.reihenfolge, kb.id limit 1) as an_konto,
            (exists (select 1 from absender a where a.regel = 'geschaeftlich'
-              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt
+              and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))) as gemerkt,
+           (exists (select 1 from gkontakt c where c.a = lower(n.von_adresse)
+              or (c.d = split_part(lower(n.von_adresse), '@', 2) and c.d !~ '^(gmail\\.com|googlemail\\.com|web\\.de|gmx\\.(de|net|at|ch)|t-online\\.de|outlook\\.(com|de)|hotmail\\.(com|de)|live\\.(com|de)|yahoo\\.(com|de)|icloud\\.com|me\\.com|mail\\.de|freenet\\.de|aol\\.(com|de)|posteo\\.de|online\\.de|arcor\\.de|1und1\\.de|gmx\\.com)$'))) as bekannt
          from nachrichten n where exists (select 1 from fundorte f where f.nachricht_id = n.id)),
   einordnung as (select g0.id, g0.gemerkt, g0.ki_bereich, g0.bereich_hand, (g0.gesch_fund is not null) as im_konto,
            x.gesch,
            case when g0.bereich_hand is not null then 'hand' when g0.gesch_fund is not null then 'konto' when g0.an_konto is not null then 'adresse'
-                when g0.gemerkt then 'absender' when g0.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
+                when g0.gemerkt then 'absender' when g0.bekannt then 'bekannt' when g0.ki_bereich in ('geschaeftlich', 'rechnung') then 'mistral' else null end as grund,
            case when x.gesch then coalesce(g0.gesch_fund, g0.an_konto,
                   case when g0.ki_bereich = 'rechnung' then (select kb.id from konten kb where kb.bereich = 'geschaeftlich' and (kb.name ilike '%rechnung%' or kb.adresse ilike 'rechnung%') order by kb.id limit 1) end,
                   (select kb.id from konten kb where kb.bereich = 'geschaeftlich' order by kb.reihenfolge, kb.id limit 1), g0.priv_fund)
                 else coalesce(g0.priv_fund, (select kb.id from konten kb where kb.bereich = 'privat' order by kb.reihenfolge, kb.id limit 1), g0.gesch_fund) end as anzeige_id
          from g0 cross join lateral (select case when g0.bereich_hand is not null then g0.bereich_hand = 'geschaeftlich'
-                      else (g0.gesch_fund is not null or g0.an_konto is not null or g0.gemerkt or coalesce(g0.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch) x)`;
+                      else (g0.gesch_fund is not null or g0.an_konto is not null or g0.gemerkt or g0.bekannt or coalesce(g0.ki_bereich, '') in ('geschaeftlich', 'rechnung')) end as gesch) x)`;
 
 /* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
    Message-ID vergibt), gilt sie als doppelt, wenn Absender und Betreff gleich sind und sie höchstens zwei Minuten auseinander liegen. */

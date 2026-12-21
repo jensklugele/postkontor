@@ -36,6 +36,8 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 Unterm Strich: Das Sortieren von Hand fällt weg, das Postfach bleibt aufgeräumt, und die Zeit ist wieder für die eigentliche Arbeit da.
 
+**Die ersten Tests im echten Betrieb** sind ermutigend. Ein voller Briefkasten mit allem, was der Alltag so hergibt, also Post aus drei Postfächern, doppelt angekommene Mails und Geschäftsbriefe, die über eine Weiterleitung im privaten Postfach gelandet waren, wurde von Postkontor und Mistral sauber auseinandergenommen. Doppeltes ist verschwunden, Falschgelandetes liegt dort, wo es hingehört, und die Ordner sind gefüllt. Dazu lernt Postkontor mit: Wer schon einmal an die Geschäftsadresse geschrieben hat, wird auch über das private Postfach als Geschäftskontakt erkannt. Für eine erste Testfassung läuft das erstaunlich rund.
+
 > „Ich kannte so etwas in dieser Form bisher nicht: lokal auf dem eigenen Rechner, ohne Cloud und genau auf einen Handwerksbetrieb zugeschnitten. Vielleicht gibt es das irgendwo schon, mir ist es jedenfalls noch nicht begegnet.“
 >
 > <sub>Jens Kutzscher, Hausmeisterservice Kutzscher, Leipzig</sub>

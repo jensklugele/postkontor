@@ -83,3 +83,22 @@ test('Rechnungen zu Rechnungen: von Mistral erkannte Rechnungen stehen im Rechnu
   assert.equal(z.konto, 'Rechnung'); assert.equal(z.grund, 'mistral');
   await db.schliessen();
 });
+
+test('Bekannte Geschäftskontakte: wer schon ans Geschäftspostfach schrieb, landet auch über Gmail im Geschäftlichen', async () => {
+  const db = await DB.oeffnen();
+  const info = await db.kontoSpeichern({ name: 'Info', adresse: 'info@muster.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'i', imap_port: 993, benutzer: 'x', passwort: null });
+  const priv = await db.kontoSpeichern({ name: 'Privat', adresse: 'max@gmail.com', bereich: 'privat', farbe: '#34d399', imap_host: 'g', imap_port: 993, benutzer: 'y', passwort: null });
+  const m = (id, von, betreff) => ({ messageId: `<b${id}@x>`, vonAdresse: von, an: 'x@y.example', betreff, datum: new Date(Date.now() - id * 600000), text: 'x' });
+  await db.nachrichtSpeichern(info, 'INBOX', 1, 1, m(1, 'a.meier@verwaltung.example', 'Auftrag'));
+  await db.nachrichtSpeichern(info, 'INBOX', 1, 2, m(2, 'mieter.huber@gmx.de', 'Heizung kalt'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 3, m(3, 'b.schulz@verwaltung.example', 'Zähler'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 4, m(4, 'mieter.huber@gmx.de', 'Nochmal Heizung'));
+  await db.nachrichtSpeichern(priv, 'INBOX', 1, 5, m(5, 'tante@gmx.de', 'Weihnachten'));
+  const privat = (await db.liste({ kontoId: priv })).map(x => x.betreff);
+  assert.deepEqual(privat, ['Weihnachten'], 'im privaten Postfach bleibt nur Privates');
+  const g = await db.liste({ kontoId: info });
+  assert.deepEqual(g.map(x => x.betreff).sort(), ['Auftrag', 'Heizung kalt', 'Nochmal Heizung', 'Zähler']);
+  assert.equal(g.find(x => x.betreff === 'Zähler').grund, 'bekannt');
+  const k = (await db.konten()).find(x => x.id === priv); assert.equal(k.ungelesen, 1, 'Zahl am privaten Konto zählt nur Privates');
+  await db.schliessen();
+});
