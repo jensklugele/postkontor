@@ -72,7 +72,13 @@ function verschluesseln(t) {
 }
 function entschluesseln(b) { return safeStorage.decryptString(Buffer.from(b, 'base64')); }
 
+/* „imap://imap.ionos.de“, „imaps://imap.ionos.de:993/“ oder „ imap.ionos.de “ werden zu „imap.ionos.de“ */
+function serverName(s) {
+  return String(s || '').trim().replace(/\s*\(.*\)\s*$/, '').replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').trim().toLowerCase();
+}
+
 function pruefeKonto(k) {
+  k = { ...k, imap_host: serverName(k.imap_host), smtp_host: serverName(k.smtp_host) };
   const fehler = [];
   if (!k.name || !k.name.trim()) fehler.push('Name fehlt');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k.adresse || '')) fehler.push('E-Mail-Adresse ungültig');
