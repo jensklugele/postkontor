@@ -1,7 +1,9 @@
 /* Postkontor – Hamburger-Menü (oben und an jedem Konto) und die Sammelstelle „Nicht angekommen“ */
-(() => {
+(async () => {
+  /* app.js holt beim Start erst Daten; bis window.pk da ist, wird gewartet (im Programm später als in der Vorführung) */
+  if (!window.pk) await new Promise(r => { const u = setInterval(() => { if (window.pk) { clearInterval(u); r(); } }, 30); });
   const $ = (s) => document.querySelector(s);
-  const pk = window.pk; if (!pk) return;
+  const pk = window.pk;
   const { api, el, S, zustand, meldung } = pk;
   const BILD = {
     haus: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', stift: 'M4 20l1-4L16 5l3 3L8 19z', holen: 'M12 4v11M7 11l5 5 5-5M5 20h14', weg: 'M4 6h16v12H4zM4 7l8 6 8-6M9 21l6-6', labels: 'M3 12V4h8l10 10-8 8z',
@@ -113,5 +115,5 @@
   $('#unz-alt').addEventListener('click', () => { alte = !alte; liste(); });
   if (api.beimNeuenMails) api.beimNeuenMails((x) => { if (x && x.fertig) aktualisieren(); });
   api.beimEnde(() => aktualisieren());
-  setTimeout(aktualisieren, 1500);
+  aktualisieren();
 })();

@@ -116,7 +116,7 @@ async function listeLaden() {
   const ord = zustand.ordner && zustand.ordnerListe.find(o => o.konto_id === zustand.ordner.kontoId && o.pfad === zustand.ordner.pfad);
   const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe'));
   const zeile = (m) => {
-    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
+    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') + (mistralGefunden.has(m.id) ? ' · M = von Mistral gerade ins Geschäftliche einsortiert' : '') },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
@@ -159,7 +159,6 @@ async function oeffnen(id) {
   const konto = (n.wege || []).map(w => w.konto).join(', ');
   const ma = el('article', { class: 'mail-ansicht' },
     el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
-      el('button', { type: 'button', class: 'wz wz-start', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)' }, S(SYMBOL.privat), el('span', { text: 'Start' })),
       el('button', { type: 'button', class: 'wz wz-antworten', title: 'Diese Mail beantworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Diese Mail beantworten' })),
       schiebetuer(n), el('span', { class: 'ma-luecke' })),
     el('h1', { class: 'ma-betreff', text: n.betreff || '(ohne Betreff)' }),
@@ -273,7 +272,14 @@ function zeilenKnoepfe(m) {
     onclick: halt(async () => { await oeffnen(m.id); $('#lesen .tuer-griff')?.click(); }) }, S(SYMBOL.aktionen));
   const weg = el('button', { type: 'button', class: 'zk zk-loeschen', title: 'In den Papierkorb', 'aria-label': 'Mail löschen',
     onclick: halt(() => loeschen(m.id, weg.closest('.mail'))) }, S(SYMBOL.loeschen));
-  return el('span', { class: 'zeile-knoepfe' }, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
+  /* Gelesen, aber noch zu erledigen: gelbe Laserkante, bis der Haken wieder weg ist */
+  const text = (an) => an ? 'Erledigt: gelbe Markierung entfernen' : 'Gelesen, aber noch zu erledigen';
+  const offen = el('button', { type: 'button', class: 'zk zk-offen', title: text(m.offen), 'aria-label': text(m.offen), 'aria-pressed': String(!!m.offen),
+    onclick: halt(async () => {
+      try { m.offen = await api.offen(m.id, !m.offen); } catch (e) { return meldung(sauberFehler(e), 'schlecht'); }
+      offen.closest('.mail').classList.toggle('offen', m.offen); offen.setAttribute('aria-pressed', String(m.offen)); offen.title = text(m.offen); offen.setAttribute('aria-label', text(m.offen));
+    }) }, S('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M12 7v5l3.5 2'));
+  return el('span', { class: 'zeile-knoepfe' }, offen, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
 }
 
 /* ---------- Schiebetür „Aktionen“: ein Knopf, die Felder fahren seitlich heraus ---------- */

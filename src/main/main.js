@@ -348,6 +348,7 @@ function ipc() {
   });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
+  ipcMain.handle('post:offen', async (_e, id, wert) => { await db.offenSetzen(Number(id), !!wert); return !!wert; });
   ipcMain.handle('post:aktion', async (_e, id, art, wert) => aktionAusfuehren(Number(id), art, wert));
   ipcMain.handle('post:absender', async (_e, a = {}) => {
     if (a.art === 'liste') return db.absenderListe(a.regel || 'spam');

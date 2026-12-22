@@ -64,3 +64,13 @@ test('Mail wird sauber zerlegt', async () => {
   assert.equal(m.betreff, 'Licht im Treppenhaus ä'); assert.equal(m.messageId, '<z1@hv.example>');
   assert.equal(m.gelesen, true); assert.match(m.text, /bitte ansehen/);
 });
+
+test('Gelesen, aber noch zu erledigen: bleibt gemerkt und hängt nicht am Gelesen-Zustand', async () => {
+  const db = await DB.oeffnen();
+  const k = await db.kontoSpeichern({ name: 'Info', adresse: 'info@hms.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'x', imap_port: 1, benutzer: 'x' });
+  await db.nachrichtSpeichern(k, 'INBOX', 1, 1, { messageId: 'a', vonAdresse: 'a@b.example', betreff: 'Zähler', datum: new Date() });
+  const m = (await db.liste())[0]; assert.equal(m.offen, false);
+  await db.offenSetzen(m.id, true); await db.gelesen(m.id); assert.deepEqual((await db.liste()).map(x => [x.gelesen, x.offen]), [[true, true]]);
+  await db.offenSetzen(m.id, false); assert.equal((await db.liste())[0].offen, false);
+  await db.schliessen();
+});

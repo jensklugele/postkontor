@@ -38,6 +38,10 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 <p align="center"><img src="bilder/kontakt-aus-mail.png" alt="Eine Mail in Postkontor, darüber der eben gespeicherte Kontakt mit Name, Firma und Telefon" width="100%"></p>
 
+**Gelesen ist noch nicht erledigt.** Eine Mail, um die ich mich noch kümmern muss, bekommt mit einem Klick in der Liste eine gelbe Laserkante, die langsam um sie herumläuft. Sie bleibt, bis die Sache erledigt ist.
+
+<p align="center"><img src="bilder/noch-zu-erledigen.png" alt="Zwei Mails in der Liste mit gelber Laserkante: gelesen, aber noch zu erledigen" width="100%"></p>
+
 **Was nicht ankommt, fällt auf.** Ein Tippfehler in der Adresse, ein Postfach, das es nicht mehr gibt, und schon wartet man auf eine Antwort, die nie kommt. Postkontor sammelt solche Meldungen aus allen Konten hinter einem Knopf, der rot leuchtet, sobald etwas offen ist. Dort steht der Grund in einfachen Worten, und mit einem Klick geht die Mail mit der richtigen Adresse noch einmal raus.
 
 <p align="center"><img src="bilder/nicht-angekommen.png" alt="Sammelstelle Nicht angekommen mit Empfänger, Grund und den Knöpfen zum Ansehen und noch einmal Senden" width="100%"></p>

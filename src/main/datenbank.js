@@ -67,6 +67,7 @@ create table if not exists absender (
 );
 alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
+alter table nachrichten add column if not exists offen boolean not null default false;
 alter table absender drop constraint if exists absender_regel_check;
 alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat', 'rechnung'));
 create table if not exists merker (schluessel text primary key, wert text not null);
@@ -172,7 +173,7 @@ async function oeffnen({ ordner } = {}) {
   await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
   let veraltet = true, rechnet = null;
   const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
-  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|lesebestaetigung|ablage|dringend)\b|update\s+ordner\s+set\s+stand\b)/i;
+  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|lesebestaetigung|ablage|dringend)\b|update\s+ordner\s+set\s+stand\b)/i;
   const q = async (sql, werte = []) => { const r = (await db.query(sql, werte)).rows; if (BERUEHRT.test(sql) && !EGAL.test(sql)) veraltet = true; return r; };
   const einordnen = async () => {
     while (rechnet) await rechnet;
@@ -319,7 +320,7 @@ async function oeffnen({ ordner } = {}) {
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       await einordnen();
       const rows = await q(`
-        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
+        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
@@ -490,6 +491,8 @@ async function oeffnen({ ordner } = {}) {
     },
     async dringendSetzen(id) { await q('update nachrichten set dringend = true, gelesen = false where id = $1', [id]); },
     async spamRegelWeg(adresse) { await q(`delete from absender where regel = 'spam' and adresse = $1`, [String(adresse || '').toLowerCase()]); },
+    /* Gelesen, aber noch zu erledigen: eigene Merkhilfe, bleibt nur in Postkontor */
+    async offenSetzen(id, wert) { await q('update nachrichten set offen = $2 where id = $1', [id, !!wert]); },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },

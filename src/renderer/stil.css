@@ -1036,3 +1036,15 @@ main.lesen, #lesen { min-width: 0; overflow-x: hidden; }
 .unz-knoepfe { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; } .unz-knoepfe .knopf { padding: 7px 12px; font-size: 13px; }
 .konto { grid-template-columns: auto 12px 1fr auto auto; } .konto .hm-klein { grid-column: 5; margin-left: -4px; }
 .unz-knopf span { white-space: nowrap; } .unz-dialog .knoepfe { justify-content: space-between; }
+
+/* Gelesen, aber noch zu erledigen: ein gelber Laser läuft langsam rund um die Mail */
+@property --kreis { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes offenKreis { to { --kreis: 360deg; } }
+.mail.offen, .mail.offen[aria-selected="true"] { border: 1.5px solid transparent; border-radius: 12px;
+  background: linear-gradient(#17140c, #17140c) padding-box, conic-gradient(from var(--kreis), rgba(242,201,76,.28) 0deg 250deg, #f2c94c 320deg, #fff7d6 350deg, rgba(242,201,76,.28) 360deg) border-box;
+  box-shadow: 0 0 16px -7px var(--gold); animation: offenKreis 9s steps(180) infinite; }
+.mail.offen[aria-selected="true"] { background: linear-gradient(120deg, #2b2140, #241d12) padding-box, conic-gradient(from var(--kreis), rgba(242,201,76,.4) 0deg 250deg, #f2c94c 320deg, #fff7d6 350deg, rgba(242,201,76,.4) 360deg) border-box; }
+.mail.offen .betreff, .mail.offen .von { color: #fdf3cf; }
+.zk-offen svg { stroke: var(--gold); } .zk-offen:hover { background: rgba(242,201,76,.15); border-color: rgba(242,201,76,.55); box-shadow: 0 0 10px -3px var(--gold); }
+.zk-offen[aria-pressed="true"] { opacity: 1; background: rgba(242,201,76,.24); border-color: rgba(242,201,76,.7); }
+@media (prefers-reduced-motion: reduce) { .mail.offen { animation: none !important; } }
