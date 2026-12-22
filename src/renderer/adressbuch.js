@@ -111,4 +111,43 @@
     input.addEventListener('blur', () => setTimeout(zu, 120));
   }
   const sw = $('#sw-form'); if (sw) { vorschlagFeld(sw.an); vorschlagFeld(sw.cc); }
+
+  /* ---------- Schreibfenster: Empfänger gleich als neuen Kontakt aufnehmen ---------- */
+  const kKnopf = $('#sw-kontakt'), kFeld = $('#sw-kontakt-feld');
+  if (sw && kKnopf) {
+    const feld = (n) => $('#swk-' + n), stand = (t) => { feld('stand').textContent = t || ''; };
+    /* „Frau Berger <b@hv.de>“, „b@hv.de“ oder nur ein Name */
+    const lesen = (t) => { const m = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(t); return m ? { name: m[1].trim(), adresse: m[2].trim() } : t.includes('@') ? { name: '', adresse: t } : { name: t, adresse: '' }; };
+    const teile = (v) => v.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+    let quelle = '';
+    const zuklappen = () => { kFeld.hidden = true; kKnopf.setAttribute('aria-expanded', 'false'); };
+    kKnopf.addEventListener('click', async () => {
+      if (!kFeld.hidden) return zuklappen();
+      stand('');
+      /* Der erste Empfänger, der noch nicht im Adressbuch steht */
+      const alle = [...teile(sw.an.value), ...teile(sw.cc.value)]; let k = { name: '', adresse: '' }; quelle = '';
+      const buch = new Set((await pk().api.kontakte({ art: 'liste', suche: '' })).map(x => x.adresse));
+      const neu = alle.find(t => !buch.has(lesen(t).adresse.toLowerCase()));
+      if (neu) { quelle = neu; k = lesen(neu); } else if (alle.length) stand('Alle Empfänger stehen schon im Adressbuch.');
+      feld('name').value = k.name; feld('adresse').value = k.adresse; feld('firma').value = ''; feld('telefon').value = '';
+      kFeld.hidden = false; kKnopf.setAttribute('aria-expanded', 'true'); (k.name ? (k.adresse ? feld('firma') : feld('adresse')) : feld('name')).focus();
+    });
+    feld('weg').addEventListener('click', () => { zuklappen(); kKnopf.focus(); });
+    const speichern = async () => {
+      const k = { name: feld('name').value.trim(), adresse: feld('adresse').value.trim(), firma: feld('firma').value.trim(), telefon: feld('telefon').value.trim() };
+      try {
+        const buch = await pk().api.kontakte({ art: 'liste', suche: k.adresse });
+        const alt = buch.find(x => x.adresse === k.adresse.toLowerCase());
+        await pk().api.kontakte({ art: 'speichern', kontakt: alt ? { ...alt, name: k.name || alt.name, firma: k.firma || alt.firma, telefon: k.telefon || alt.telefon } : k });
+        const eintrag = k.name ? `${k.name.replace(/[",<>;]/g, '')} <${k.adresse}>` : k.adresse;
+        const inFeld = quelle && teile(sw.an.value).includes(quelle) ? sw.an : quelle && teile(sw.cc.value).includes(quelle) ? sw.cc : null;
+        if (inFeld) inFeld.value = teile(inFeld.value).map(t => t === quelle ? eintrag : t).join(', ');
+        else if (!(sw.an.value + sw.cc.value).toLowerCase().includes(k.adresse.toLowerCase())) sw.an.value = [...teile(sw.an.value), eintrag].join(', ');
+        zuklappen(); pk().meldung(`${k.name || k.adresse} ist jetzt in deinen Kontakten.`); sw.betreff.focus();
+      } catch (x) { stand(fehlerText(x)); feld('adresse').focus(); }
+    };
+    feld('speichern').addEventListener('click', speichern);
+    kFeld.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); speichern(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zuklappen(); kKnopf.focus(); } });
+    $('#schreiben').addEventListener('close', zuklappen);
+  }
 })();

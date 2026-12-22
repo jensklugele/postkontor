@@ -46,8 +46,8 @@ window.KiMatrix = (function () {
   }
   function takt(t) {
     requestAnimationFrame(takt);
+    if (document.hidden || document.body.classList.contains('ruht') || t - zuletzt < 48) return;   // 20 Bilder je Sekunde genügen dem ruhigen Regen
     const dt = Math.min(0.06, (t - zuletzt) / 1000 || 0.016); zuletzt = t;
-    if (document.hidden) return;
     for (const s of alle) {
       if (!s.canvas.isConnected) { alle.delete(s); continue; }
       malen(s, still ? 0 : dt);

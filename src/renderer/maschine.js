@@ -69,5 +69,5 @@
   /* Flüssig drehen, aber sparsam: etwa 30 Bilder pro Sekunde, nur solange das Fenster sichtbar ist */
   const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (ruhig) setInterval(stellen, 10000);
-  else { let zuletzt = 0; const lauf = (t) => { if (t - zuletzt > 33 && !document.hidden) { zuletzt = t; stellen(); } requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
+  else { let zuletzt = 0; const lauf = (t) => { if (t - zuletzt > (document.body.classList.contains('ruht') && !box.classList.contains('arbeitet') ? 1000 : 48) && !document.hidden) { zuletzt = t; stellen(); } requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
 })();

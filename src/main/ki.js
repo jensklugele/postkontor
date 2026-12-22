@@ -17,7 +17,9 @@ function nurLokal(url) {
 async function status() {
   try {
     nurLokal(BASIS());
-    const r = await fetch(BASIS() + '/api/tags', { signal: AbortSignal.timeout(2500) });
+    /* Ein Aussetzer (Rechner gerade voll beschäftigt) heißt noch nicht, dass Mistral aus ist: einmal nachfragen */
+    const holen = () => fetch(BASIS() + '/api/tags', { signal: AbortSignal.timeout(4000) });
+    const r = await holen().catch(async (e) => { if (e && e.cause && e.cause.code === 'ECONNREFUSED') throw e; return holen(); });
     if (!r.ok) return { laeuft: false, modelle: {} };
     const namen = ((await r.json()).models || []).map(m => String(m.name || m.model || ''));
     const da = (m) => namen.some(n => n === m || n === m + ':latest' || n.startsWith(m + ':') && !m.includes(':'));
@@ -227,5 +229,64 @@ async function schlafen(schluessel = 'mistral') {
   try { await fetch(BASIS() + '/api/generate', { method: 'POST', body: JSON.stringify({ model: m.modell, keep_alive: 0 }), signal: AbortSignal.timeout(10000) }); } catch (_) {}
 }
 module.exports.schlafen = schlafen;
+/* Mistral wecken: das Modell in die Grafikkarte laden (kann nach dem Einschalten eine Weile dauern) und eine Weile wach halten */
+async function wecken(schluessel = 'mistral', wachHalten = '5m') {
+  const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
+  nurLokal(BASIS());
+  const r = await fetch(BASIS() + '/api/generate', { method: 'POST', body: JSON.stringify({ model: m.modell, keep_alive: wachHalten, stream: false }), signal: AbortSignal.timeout(180000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(r.status === 404 ? `Das Modell ${m.modell} ist noch nicht geladen.` : `Ollama meldet: ${String(j.error || r.status).slice(0, 200)}`);
+  return true;
+}
+/* Ist das Modell gerade geladen? (true/false) */
+async function wach(schluessel = 'mistral') {
+  const m = MODELLE[schluessel]; if (!m) return false;
+  try { nurLokal(BASIS()); const r = await fetch(BASIS() + '/api/ps', { signal: AbortSignal.timeout(4000) }); return ((await r.json()).models || []).some(x => String(x.name || x.model || '').split(':')[0] === m.modell); } catch { return false; }
+}
+module.exports.wecken = wecken;
+module.exports.wach = wach;
 module.exports.bereichLesen = bereichLesen;
 module.exports.bereichNachrichten = bereichNachrichten;
+
+
+/* ---------- Kontakt: Visitenkarte des Absenders aus Mail und Signatur lesen (nur lokal) ---------- */
+/* Nur der eigene Text des Absenders zählt. Im zitierten Verlauf darunter stehen fremde Signaturen (auch die eigene). */
+function ohneVerlauf(text) {
+  const z = String(text || '').replace(/\r/g, '').split('\n');
+  const i = z.findIndex((x, n) => n > 0 && (/^\s*(Am|On)\b.{4,200}\b(schrieb|wrote)\b.*:\s*$/i.test(x + (/:\s*$/.test(x) ? '' : ' ' + (z[n + 1] || ''))) || /^\s*-{2,}\s*(Ursprüngliche|Original|Weitergeleitete|Forwarded)/i.test(x)
+    || (/^\s*(Von|From):\s/i.test(x) && z.slice(n + 1, n + 5).some(y => /^\s*(Gesendet|Sent|Datum|Date|An|To):\s/i.test(y)))));
+  return (i > 0 ? z.slice(0, i) : z).filter(x => !/^\s*>/.test(x)).join('\n').trim();
+}
+function kontaktText(mail) { const t = ohneVerlauf(mail.text); return t.length > 6000 ? t.slice(0, 2500) + '\n…\n' + t.slice(-3500) : t; }
+function kontaktNachrichten(mail) {
+  const system = `Du liest aus einer Mail die Kontaktdaten der Person heraus, die sie GESCHRIEBEN hat. Meist stehen sie in der Signatur am Ende.
+Antworte NUR mit JSON in genau diesem Aufbau, ohne weiteren Text:
+{"name":"","firma":"","funktion":"","telefon":"","mobil":"","anschrift":"","webseite":""}
+name = Vor- und Nachname der Person. firma = ihr Unternehmen oder ihre Hausverwaltung. funktion = Aufgabe oder Abteilung.
+anschrift = Straße Nr, PLZ Ort. Daten des Empfängers oder anderer Personen gehören nicht hinein.
+Was nicht in der Mail steht, bleibt leer. Nichts erfinden.`;
+  return [{ role: 'system', content: system }, { role: 'user', content: `Von: ${mail.von_name || ''} <${mail.von_adresse || ''}>\nBetreff: ${mail.betreff || ''}\n\n${kontaktText(mail)}` }];
+}
+/* Prüft jede Angabe gegen die Mail: Was dort nicht wörtlich vorkommt, hat die KI erfunden und fliegt raus */
+function kontaktLesen(roh, mail) {
+  let j = {}; try { const m = String(roh).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : {}; } catch { j = {}; }
+  const quelle = `${mail.von_name || ''} ${mail.von_adresse || ''} ${kontaktText(mail)}`;
+  const glatt = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), alles = glatt(quelle);
+  const ziffern = (s) => String(s).replace(/\(0\)/g, '').replace(/\D/g, '').replace(/^(0049|49|0)/, ''), alleZiffern = quelle.replace(/\(0\)/g, '').replace(/\D/g, '');
+  const wert = (f) => typeof j[f] === 'string' ? j[f].replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  const text = (f) => { const w = wert(f); return w && glatt(w) && w.split(/[\s,]+/).every(t => alles.includes(glatt(t))) ? w : ''; };
+  const nummer = (f) => { const w = wert(f), z = ziffern(w); return z.length >= 5 && alleZiffern.includes(z) ? w : ''; };
+  const tel = nummer('telefon'), mobil = nummer('mobil');
+  const notiz = [text('funktion'), tel && mobil && ziffern(tel) !== ziffern(mobil) ? 'Mobil: ' + mobil : '', text('anschrift'), text('webseite')].filter(Boolean).join(' · ');
+  return { adresse: String(mail.von_adresse || '').trim().toLowerCase(), name: text('name') || String(mail.von_name || '').trim(), firma: text('firma'), telefon: tel || mobil, notiz };
+}
+async function kontakt(schluessel, mail, signal) {
+  const m = MODELLE[schluessel]; if (!m) throw new Error('Unbekanntes Modell');
+  nurLokal(BASIS());
+  const r = await fetch(BASIS() + '/api/chat', { method: 'POST', signal,
+    body: JSON.stringify({ model: m.modell, stream: false, format: 'json', messages: kontaktNachrichten(mail), options: { temperature: 0, num_ctx: 8192 } }) });
+  if (!r.ok) throw new Error(r.status === 404 ? `${m.name} ist noch nicht geladen.` : 'Die KI antwortet nicht (' + r.status + ')');
+  const j = await r.json();
+  return kontaktLesen(j.message && j.message.content || '', mail);
+}
+Object.assign(module.exports, { kontakt, kontaktLesen, kontaktNachrichten, ohneVerlauf });

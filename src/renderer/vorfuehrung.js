@@ -41,6 +41,8 @@ window.vorfuehrung = function vorfuehrung() {
       claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),
     senden: async (e) => { await new Promise(r => setTimeout(r, 400)); return { ok: true, an: e.an, abgelegt: 'Gesendet' }; },
     kiAuftrag: async () => { await new Promise(r => setTimeout(r, 500)); return { kunde: 'Hausverwaltung Nord', ansprechpartner: 'Frau Berger', anschrift: '', telefon: '', email: 'berger@hv-nord.example', objekt: 'Ahornweg 7', auftrag: 'Flackerndes Licht im Treppenhaus, 2. OG, prüfen und Leuchtmittel tauschen.', frist: 'diese Woche' }; },
+    mistralWecken: async () => true,
+    kiKontakt: async () => { await new Promise(r => setTimeout(r, 500)); return { neu: true, hinweis: '', kontakt: { adresse: 'berger@hv-nord.example', name: 'Frau Berger', firma: 'Hausverwaltung Nord', telefon: '0341 0000000', notiz: 'Objektbetreuung' } }; },
     anKontor: async () => ({ weg: 'server' }), kontorVerbindung: async () => null,
     kontorKunden: async () => { await new Promise(r => setTimeout(r, 300)); return { verbunden: true, kunden: [
       { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], passt: 110 },

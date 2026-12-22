@@ -28,9 +28,15 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 **Geschäftlich bleibt geschäftlich.** Landet eine Geschäftsmail über eine Weiterleitung im privaten Postfach, merkt Postkontor das und legt sie ins Geschäftliche. Was dann noch übrig ist, liest Mistral im Hintergrund durch und trennt Geschäftliches, Rechnungen und Privates. Wer selbst auf „Geschäftlich“ oder „Privat“ drückt, hat immer das letzte Wort, und Postkontor merkt sich das für die nächsten Mails vom selben Absender.
 
+**Neue Post ist sofort da.** Postkontor hält zu jedem Posteingang eine Leitung offen. Kommt eine Mail an, meldet sich der Server von selbst, und kurz darauf steht sie in der Liste. Auch was ich verschicke, liegt sofort in „Gesendet“. Der Wechsel zwischen Geschäftlich und Privat geht ohne Wartezeit, und wenn niemand am Programm sitzt, halten die Zierbewegungen an, damit der Rechner leise bleibt.
+
 **Ordner und Labels sind sofort da.** Alle Ordner und Gmail-Labels erscheinen in Postkontor, gefüllt und sortiert. Ein Knopf öffnet den Labels-Raum, in dem alle Ordner als farbige Kacheln über den ganzen Bildschirm gehen.
 
 **Schreiben wie gewohnt, nur schneller.** Schrift, Farben, Bilder und Anhänge, auch ganze Ordner. Beim Tippen schlägt das Adressbuch die richtigen Leute vor. Wer keine Lust auf lange Sätze hat, schreibt ein paar Stichworte, und Mistral macht daraus eine fertige Mail.
+
+**Neue Ansprechpartner mit einem Klick.** Unter jeder Mail steht „Zu Kontakten hinzufügen“. Mistral liest Name, Firma und Telefon aus der Signatur und legt den Absender im Adressbuch an. Übernommen wird nur, was wirklich in der Mail steht. Beim Schreiben geht das genauso, direkt neben dem Empfänger.
+
+<p align="center"><img src="bilder/kontakt-aus-mail.png" alt="Eine Mail in Postkontor, darüber der eben gespeicherte Kontakt mit Name, Firma und Telefon" width="100%"></p>
 
 **Aus der Mail direkt in die Rechnung.** Ein Klick auf „Für Kontor“, und Postkontor holt Kunde, Objekt und Auftrag aus der Mail und schickt sie als Arbeitsnotiz an mein Rechnungsprogramm.
 

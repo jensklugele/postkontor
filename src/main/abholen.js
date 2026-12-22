@@ -1,6 +1,6 @@
 'use strict';
 /* Postkontor – Mails per IMAP abholen. Liest nur, ändert nichts im Postfach.
-   Beim ersten Abholen die letzten MAX_ERST Mails, danach nur Neues (ab der höchsten bekannten UID). */
+   Beim ersten Abholen die letzten MAX_ERST Mails, danach nur, was fehlt. */
 const { ImapFlow } = require('imapflow');
 const { simpleParser } = require('mailparser');
 
@@ -12,15 +12,17 @@ const VORLAGEN = {
            hinweis: 'Bei Gmail ein App-Passwort verwenden (Google-Konto → Sicherheit → App-Passwörter), nicht das normale Passwort.' }
 };
 
-function verbindung(konto, passwort) {
+function verbindung(konto, passwort, mehr = {}) {
   /* Ausnahme nur für die automatische Prüfung mit einem Test-Server auf diesem Rechner */
   const nurTest = process.env.POSTKONTOR_TEST_OHNE_TLS === '1' && konto.imap_host === 'localhost';
-  return new ImapFlow({
+  const c = new ImapFlow({
     host: konto.imap_host, port: Number(konto.imap_port) || 993, secure: !nurTest, doSTARTTLS: nurTest ? false : undefined,
     auth: { user: konto.benutzer, pass: passwort },
     logger: false, emitLogs: false,
-    tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }
+    tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, ...mehr
   });
+  c.on('error', () => {});   // Abbrüche melden die laufenden Befehle selbst; ohne Empfänger würde das Programm abstürzen
+  return c;
 }
 
 /* Verständliche Fehlermeldung statt Technik */
@@ -116,52 +118,101 @@ function ordnerAufbereiten(liste) {
   return raus.map((o, i) => ({ ...o, reihenfolge: i }));
 }
 
-/* Einen Ordner abholen: Neues holen und abgleichen, was auf dem Server inzwischen fehlt (verschoben oder gelöscht) */
+/* Zahlenliste kurz schreiben: [1,2,3,7] → „1:3,7“ */
+function uidBereich(uids) {
+  const u = [...uids].sort((a, b) => a - b), raus = [];
+  for (let i = 0; i < u.length; i++) { let j = i; while (u[j + 1] === u[j] + 1) j++; raus.push(i === j ? `${u[i]}` : `${u[i]}:${u[j]}`); i = j; }
+  return raus.join(',');
+}
+/* Mails zu Paketen schnüren: höchstens 25 Stück oder rund 8 MB am Stück, damit große Anhänge den Speicher nicht füllen */
+function pakete(liste, stueck = 25, bytes = 8 * 1024 * 1024) {
+  const raus = []; let p = [], b = 0;
+  for (const e of liste) {
+    const g = Number(e.size) || 0;
+    if (p.length && (p.length >= stueck || b + g > bytes)) { raus.push(p); p = []; b = 0; }
+    p.push(e); b += g;
+  }
+  if (p.length) raus.push(p);
+  return raus;
+}
+
+/* Einen Ordner abholen: Neues holen und abgleichen, was auf dem Server inzwischen fehlt (verschoben oder gelöscht).
+   Ergebnis true = der Ordner ist vollständig auf dem Stand des Servers. */
 async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
   const lock = await c.getMailboxLock(ordner);
   try {
     const mb = c.mailbox; const uidv = Number(mb.uidValidity);
-    const t0 = Date.now(); let geladen = 0, verknuepft = 0;
+    const t0 = Date.now(); let geladen = 0, verknuepft = 0, ganz = true;
     const vorhanden = mb.exists ? await c.search({ all: true }, { uid: true }) : [];
     /* Liefert der Server keine Liste (Fehler, Zeitüberschreitung), wird nichts gelöscht – sonst würde alles neu geladen */
-    if (Array.isArray(vorhanden)) await db.fundorteAbgleichen(konto.id, ordner, uidv, vorhanden);
-    const hoechste = await db.hoechsteUid(konto.id, ordner, uidv);
-    let bereich, nachUid;
-    if (hoechste > 0) { bereich = `${hoechste + 1}:*`; nachUid = true; }
-    else { const max = /spam|papierkorb|trash|junk/i.test(ordner) ? 100 : MAX_ERST; if (!mb.exists) bereich = null; else bereich = `${Math.max(1, mb.exists - max + 1)}:*`; nachUid = false; }
+    const listeDa = Array.isArray(vorhanden);
+    if (listeDa) await db.fundorteAbgleichen(konto.id, ordner, uidv, vorhanden); else ganz = false;
+    const bekannt = new Set(await db.bekannteUids(konto.id, ordner, uidv));
+    let hoechste = 0, kleinste = Infinity;
+    for (const u of bekannt) { if (u > hoechste) hoechste = u; if (u < kleinste) kleinste = u; }
+    const max = /spam|papierkorb|trash|junk/i.test(ordner) ? 100 : MAX_ERST;
+    let bereich = null, nachUid = true;
+    if (listeDa) {
+      /* Es fehlt, was der Server ab unserer ältesten Mail hat und wir nicht. Beim ersten Mal: die letzten „max“ Mails. */
+      const fehlt = bekannt.size ? vorhanden.filter(u => u > kleinste && !bekannt.has(u)) : [...vorhanden].sort((a, b) => a - b).slice(-max);
+      if (fehlt.length) bereich = uidBereich(fehlt);
+    } else if (hoechste > 0) bereich = `${hoechste + 1}:*`;
+    else if (mb.exists) { bereich = `${Math.max(1, mb.exists - max + 1)}:*`; nachUid = false; }
     const liste = [];
     if (bereich) for await (const e of c.fetch(bereich, { uid: true, envelope: true, flags: true, size: true, internalDate: true }, { uid: nachUid })) {
-      if (e.uid > hoechste) liste.push(e);
+      if (!bekannt.has(e.uid)) liste.push(e);
     }
-    let n = 0;
+    /* Das Neueste zuerst. Nur beim allerersten Abholen von alt nach neu, damit nach einem Abbruch keine Lücke bleibt. */
+    liste.sort((a, b) => bekannt.size ? b.uid - a.uid : a.uid - b.uid);
+    let n = 0; const offen = [];
+    const stand = (neu) => fortschritt({ konto: konto.name, kontoId: konto.id, ordner, geholt: ++n, gesamt: liste.length, neu });
     for (const e of liste) {
       /* Schon bekannt (z. B. dieselbe Mail im Posteingang und unter einem Gmail-Label)? Dann nur den Fundort merken, nichts neu laden. */
       const mid = e.envelope && e.envelope.messageId;
-      if (mid && db.fundortWennBekannt && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid)) { ergebnis.doppelt++; verknuepft++; fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length }); continue; }
-      const voll = await c.fetchOne(String(e.uid), { source: true }, { uid: true });
-      const m = await zerlegen(voll.source, e);
-      const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m); geladen++;
-      if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
-      fortschritt({ konto: konto.name, ordner, geholt: ++n, gesamt: liste.length });
+      if (mid && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid, !(e.flags && e.flags.has('\\Seen')))) { ergebnis.doppelt++; verknuepft++; stand(false); }
+      else offen.push(e);
+    }
+    /* Neue Mails im Paket holen statt jede einzeln zu bestellen */
+    for (const paket of pakete(offen)) {
+      const wartet = new Map(paket.map(e => [e.uid, e]));
+      for await (const voll of c.fetch(uidBereich(wartet.keys()), { uid: true, source: true }, { uid: true })) {
+        const e = wartet.get(voll.uid); if (!e || !voll.source) continue;
+        wartet.delete(voll.uid);
+        const m = await zerlegen(voll.source, e);
+        const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m); geladen++;
+        if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
+        stand(r === 'neu');
+      }
+      if (wartet.size) ganz = false;   // etwas kam nicht an: beim nächsten Mal noch einmal nachsehen
     }
     (ergebnis.ordner = ergebnis.ordner || []).push({ ordner, ab: hoechste, geladen, verknuepft, ms: Date.now() - t0 });
+    return ganz;
   } finally { lock.release(); }
 }
 
-/* Holt Neues aus allen Ordnern eines Kontos (Posteingang zuerst). fortschritt({konto, ordner, geholt, gesamt}) wird laufend gemeldet. */
-async function abholen(db, konto, passwort, fortschritt = () => {}) {
+/* Holt Neues aus einem Konto. Der Posteingang kommt immer zuerst; andere Ordner nur, wenn sich auf dem Server etwas geändert hat.
+   nur: Liste von Ordnern, die allein geprüft werden (z. B. nach dem Senden). fortschritt({konto, ordner, geholt, gesamt, neu}) wird laufend gemeldet. */
+async function abholen(db, konto, passwort, fortschritt = () => {}, { nur = null } = {}) {
   const ergebnis = { konto: konto.name, neu: 0, doppelt: 0, fehler: null };
   const c = verbindung(konto, passwort);
   try {
     await c.connect();
-    const ordner = ordnerAufbereiten(await c.list());
-    if (db.ordnerSpeichern) await db.ordnerSpeichern(konto.id, ordner);
+    if (nur) { for (const pfad of nur) await ordnerAbholen(c, db, konto, pfad, fortschritt, ergebnis); await c.logout(); return ergebnis; }
+    await ordnerAbholen(c, db, konto, 'INBOX', fortschritt, ergebnis);
+    const roh = await c.list({ statusQuery: { messages: true, uidNext: true, uidValidity: true } });
+    const ordner = ordnerAufbereiten(roh);
+    await db.ordnerSpeichern(konto.id, ordner);
+    /* Stand eines Ordners auf dem Server: Kommt oder geht dort eine Mail, ändert sich mindestens eine der drei Zahlen */
+    const jetzt = new Map(roh.map(o => { const s = o.status; return [o.path, s && !s.error && s.uidNext != null && s.uidValidity != null && s.messages != null ? `${s.uidValidity}/${s.uidNext}/${s.messages}` : null]; }));
+    const zuletzt = await db.ordnerStaende(konto.id);
     const fehler = [];
-    /* Reihenfolge beim Holen: Posteingang, dann eigene Ordner und Labels, dann Gesendet und Co., Spam und Papierkorb zuletzt */
-    const vorrang = { eingang: 0, eigen: 1, entwuerfe: 2, gesendet: 3, archiv: 4, spam: 5, papierkorb: 6 };
-    for (const o of [...ordner].sort((a, b) => (vorrang[a.art] ?? 1) - (vorrang[b.art] ?? 1))) {
-      try { await ordnerAbholen(c, db, konto, o.pfad, fortschritt, ergebnis); }
-      catch (e) { if (o.art === 'eingang') throw e; fehler.push(o.name); }
+    /* Reihenfolge beim Holen: eigene Ordner und Labels, dann Gesendet und Co., Spam und Papierkorb zuletzt */
+    const vorrang = { eigen: 1, entwuerfe: 2, gesendet: 3, archiv: 4, spam: 5, papierkorb: 6 };
+    for (const o of ordner.filter(x => x.art !== 'eingang').sort((a, b) => (vorrang[a.art] ?? 1) - (vorrang[b.art] ?? 1))) {
+      const s = jetzt.get(o.pfad);
+      if (s && zuletzt.get(o.pfad) === s) continue;   // unverändert
+      try { const ganz = await ordnerAbholen(c, db, konto, o.pfad, fortschritt, ergebnis); await db.ordnerStandMerken(konto.id, o.pfad, ganz ? s : null); }
+      catch (e) { if (!c.usable) throw e; fehler.push(o.name); }
     }
     if (fehler.length) ergebnis.hinweis = 'Nicht lesbar: ' + fehler.join(', ');
     await c.logout();
@@ -169,4 +220,4 @@ async function abholen(db, konto, passwort, fortschritt = () => {}) {
   return ergebnis;
 }
 
-module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen, verbindung, ordnerAufbereiten };
+module.exports = { abholen, testen, VORLAGEN, meldung, zerlegen, verbindung, ordnerAufbereiten, uidBereich, pakete };

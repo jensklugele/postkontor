@@ -22,10 +22,15 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   let aufr = { an: false, offen: 0 };
   if (api.beimAufraeumen) api.beimAufraeumen((s) => { aufr = s; aktualisieren().catch(() => {}); });
   if (api.mistralAufraeumen) setTimeout(async () => { try { aufr = await api.mistralAufraeumen(); aktualisieren(); } catch (_) {} }, 3000);
+  if (api.beimHinweis) api.beimHinweis((h) => { if (h && h.text) hinweis(h.text, 12000); });
+  let wecktGerade = false;
   async function schalten(an) {
+    if (wecktGerade) return;
+    if (an) { wecktGerade = true; aktualisieren(); hinweis('Mistral wird geweckt. Beim ersten Mal nach dem Einschalten dauert das einen Moment …', 0); }
     try { const r = await api.mistralAufraeumen(an); aufr = { ...aufr, ...r };
-      hinweis(r.nichtsZuTun ? 'Mistral hat nachgeschaut: Es ist schon alles einsortiert. Sie schläft weiter.' : an ? 'Mistral ist wach und räumt auf.' : 'Mistral schläft. Grafikkarte und Speicher sind frei.', 5000); }
-    catch (e) { hinweis('Mistral ließ sich nicht wecken: ' + sauber(e), 10000); }
+      hinweis(r.nichtsZuTun ? 'Mistral ist wach und bereit. Aufzuräumen gibt es nichts, alles ist einsortiert. Nach fünf Minuten ohne Arbeit schläft sie wieder ein.' : an ? 'Mistral ist wach und räumt auf.' : 'Mistral schläft. Grafikkarte und Speicher sind frei.', 7000); }
+    catch (e) { hinweis('Mistral ließ sich nicht wecken: ' + sauber(e), 20000); }
+    finally { wecktGerade = false; }
     aktualisieren(); }
   async function aktualisieren() {
     const neu = await api.kiStatus();
@@ -35,9 +40,12 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     /* Ein einziger Mistral-Knopf oben rechts: wecken, Fortschritt, schlafen legen */
     const i = info('mistral') || { name: 'Mistral', herkunft: '' };
     let text, zust, titel, klick;
-    if (!stand.laeuft || !bereit('mistral')) { text = stand.laeuft ? 'Mistral laden' : 'Mistral aus'; zust = 'aus'; titel = `${i.name} · ${i.herkunft}\nKlicken zum Einrichten.`; klick = () => chipKlick('mistral'); }
+    if (wecktGerade) { text = 'Mistral wacht auf …'; zust = 'arbeitet'; titel = 'Das Modell wird in die Grafikkarte geladen.'; klick = () => {}; }
+    else if (!stand.laeuft && stand.installiert) { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Postkontor startet Ollama und weckt Mistral.'; klick = () => schalten(true); }
+    else if (!stand.laeuft || !bereit('mistral')) { text = stand.laeuft ? 'Mistral laden' : 'Mistral aus'; zust = 'aus'; titel = `${i.name} · ${i.herkunft}\nKlicken zum Einrichten.`; klick = () => chipKlick('mistral'); }
     else if (laeuft === 'mistral') { text = 'Mistral liest …'; zust = 'arbeitet'; titel = 'Mistral arbeitet gerade für dich.'; klick = () => {}; }
     else if (aufr.an) { text = sortiert ? `Mistral räumt auf ${sortiert.fertig}/${sortiert.gesamt}` : 'Mistral räumt auf'; zust = 'arbeitet'; titel = 'Klicken: Mistral schlafen legen. Grafikkarte und Speicher werden sofort frei.'; klick = () => schalten(false); }
+    else if (stand.wach && !aufr.offen) { text = 'Mistral ist wach'; zust = 'wach'; titel = 'Bereit zum Lesen und Schreiben. Klicken: schlafen legen, dann sind Grafikkarte und Speicher sofort frei.'; klick = () => schalten(false); }
     else { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Mistral macht Kehraus. Sie liest die noch nicht einsortierten Mails, legt Geschäftliches ins Geschäftliche und geht danach von selbst wieder schlafen.'; klick = () => schalten(true); }
     box.append(el('button', { type: 'button', class: 'mistral-knopf ' + zust, title: titel, onclick: klick },
       el('img', { src: 'assets/ki-mistral.svg', alt: '' }), el('span', { text }),
@@ -48,7 +56,15 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
   }
 
   async function chipKlick(k) {
-    if (!stand.laeuft) { await aktualisieren(); if (!stand.laeuft) return ollamaFehlt(); }
+    if (!stand.laeuft) {
+      await aktualisieren();
+      if (!stand.laeuft && !stand.installiert) return ollamaFehlt();
+      if (!stand.laeuft) {
+        hinweis('Mistral wird geweckt …', 0);
+        try { await api.mistralWecken(); hinweis('Mistral ist wach.', 4000); } catch (e) { hinweis('Mistral ließ sich nicht wecken: ' + sauber(e), 20000); }
+        await aktualisieren(); return;
+      }
+    }
     if (bereit(k)) return hinweis(`${info(k).name} ist bereit.`, 4000);
     hinweis(`${info(k).name} wird vorbereitet …`, 0);
     const ab = api.beimKiLadenStand((f) => { if (f.k === k) hinweis(`${info(k).name} wird geladen (einmalig, einige GB): ${f.prozent != null ? f.prozent + ' %' : f.text}`, 0); });
@@ -102,10 +118,53 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     return box;
   }
 
+  function personBild() {
+    const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'person-bild');
+    for (const d of ['M10 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z', 'M3 20c.4-3.9 3.2-6 7-6 1.7 0 3.2.4 4.4 1.2', 'M18.5 14v6M15.5 17h6']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); }
+    return s;
+  }
+  /* Knopf unter jeder Mail */
+  function kontaktKnopf(mailId, ziel) {
+    return el('button', { type: 'button', class: 'sw-kontakt-knopf', title: 'Mistral liest Name, Firma und Telefon aus der Mail und legt den Absender im Adressbuch an. Läuft nur auf diesem Rechner.', onclick: () => inKontakte(mailId, ziel) },
+      personBild(), el('span', { text: 'Zu Kontakten hinzufügen' }));
+  }
+  /* Ein Klick: Mistral liest die Signatur, der Kontakt ist sofort gespeichert und lässt sich hier noch ändern oder wieder entfernen */
+  async function inKontakte(mailId, ziel) {
+    if (laeuft) return;
+    ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
+    const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
+    const wer = el('span', { class: 'wer', text: 'Mistral liest die Kontaktdaten …' });
+    const feld = el('section', { class: 'ki-feld aktiv', 'data-k': 'kontakt', 'aria-live': 'polite' }, el('div', { class: 'ki-kopf' }, el('span', { class: 'ki-zeichen', 'aria-hidden': 'true' }, personBild()), wer, denkt));
+    feld.querySelector('.ki-kopf').append(ausweg(feld));
+    (ziel.querySelector('.ma-ki-platz') || ziel).append(feld); feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    laeuft = 'mistral'; aktualisieren(); aktivSetzen(ziel, feld, 'kontakt');
+    try {
+      const r = await api.kiKontakt(mailId); denkt.remove();
+      wer.textContent = r.neu ? 'Gespeichert in deinen Kontakten' : 'Schon in deinen Kontakten, leere Felder sind ergänzt';
+      const weg = feld.querySelector('.ki-weg'); weg.title = 'Schließen (Esc)'; weg.setAttribute('aria-label', 'Schließen'); weg.firstChild.textContent = 'Schließen';
+      let adresse = r.kontakt.adresse;
+      const raster = el('div', { class: 'kontor-raster' });
+      for (const [f, name] of [['name', 'Name'], ['firma', 'Firma'], ['telefon', 'Telefon'], ['adresse', 'E-Mail'], ['notiz', 'Notiz']]) {
+        const inp = el('input', { name: f, autocomplete: 'off' }); inp.value = r.kontakt[f] || ''; raster.append(el('label', { class: f === 'notiz' ? 'breit' : '' }, document.createTextNode(name), inp));
+      }
+      const meldung = el('span', { class: 'klein', role: 'status', text: r.hinweis || '' });
+      const speichern = el('button', { type: 'button', class: 'knopf haupt', text: 'Änderungen speichern', onclick: async () => {
+        const k = Object.fromEntries([...raster.querySelectorAll('input')].map(i => [i.name, i.value.trim()]));
+        try { const neu = await api.kontakte({ art: 'speichern', kontakt: k }); if (typeof neu === 'string' && neu !== adresse) { await api.kontakte({ art: 'loeschen', adresse }); adresse = neu; } meldung.textContent = 'Gespeichert.'; }
+        catch (x) { meldung.textContent = sauber(x); }
+      } });
+      feld.append(raster, el('div', { class: 'ki-aktionen' }, speichern,
+        r.neu ? el('button', { type: 'button', class: 'knopf leise', text: 'Wieder entfernen', onclick: async () => { await api.kontakte({ art: 'loeschen', adresse }); feld.remove(); hinweis('Der Kontakt ist wieder entfernt.', 4000); } }) : null, meldung));
+      feld.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) { denkt.remove(); wer.textContent = 'In Kontakte'; feld.append(el('p', { class: 'ki-fehler', text: sauber(e) })); }
+    finally { laeuft = null; aktualisieren(); aktivSetzen(ziel, feld, null); }
+  }
+
   const BESCHRIFTUNG = { kunde: 'Kunde', ansprechpartner: 'Ansprechpartner', anschrift: 'Anschrift', telefon: 'Telefon', email: 'E-Mail', objekt: 'Objekt', auftrag: 'Auftrag', frist: 'Frist' };
   async function fuerKontor(mailId, ziel) {
+    if (!bereit('mistral')) await chipKlick('mistral');
     const k = bereit('mistral') ? 'mistral' : null;
-    if (!k) { hinweis('Für Kontor wird Mistral gebraucht. Bitte unten links einmal auf Mistral klicken, dann lädt es sich.'); return; }
+    if (!k) return;
     if (window.tresorOeffnen && !(await window.tresorOeffnen())) return;   // Tresor: nur mit Passwort
     ziel.querySelectorAll('.ki-feld').forEach(x => x.remove());
     const denkt = el('span', { class: 'ki-denkt' }, el('i'), el('i'), el('i'));
@@ -192,5 +251,5 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     } finally { ab && ab(); laeuft = null; aktualisieren(); aktivSetzen(ziel, feld, null); }
   }
 
-  return { aktualisieren, leiste, regen, bereit: (k) => !!stand && bereit(k), vorschlag, fuerKontor, abbrechen: () => api.kiAbbrechen() };
+  return { aktualisieren, leiste, regen, bereit: (k) => !!stand && bereit(k), vorschlag, fuerKontor, kontaktKnopf, abbrechen: () => api.kiAbbrechen() };
 };

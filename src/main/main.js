@@ -2,7 +2,7 @@
 /* Postkontor – Hauptprozess. Fenster, Datenbank, Konten, Abholen.
    Passwörter werden mit dem Schlüsselbund des Betriebssystems verschlüsselt (Windows DPAPI, macOS Schlüsselbund)
    und nie im Klartext gespeichert. Postkontor ändert im Postfach nichts: es liest nur. */
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog, protocol, powerMonitor } = require('electron');
 const ANZEIGE = require('./anzeige');
 protocol.registerSchemesAsPrivileged([{ scheme: 'postmail', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false } }]);
 const path = require('node:path');
@@ -14,6 +14,7 @@ const KI = require('./ki');
 const SENDEN = require('./senden');
 const BRUECKE = require('./kontor-bruecke');
 const AKTIONEN = require('./aktionen');
+const { waechter: WAECHTER } = require('./waechter');
 const { tresor: TRESOR_BAU } = require('./tresor');
 
 let fenster = null, db = null, laeuft = false, umzug = false;
@@ -95,7 +96,7 @@ function pruefeKonto(k) {
 
 function melden(kanal, daten) { if (fenster && !fenster.isDestroyed()) fenster.webContents.send(kanal, daten); }
 
-/* Alle 5 Minuten abholen. Jedes Abholen (auch per Knopf) startet die Uhr neu; die Zeitleiste im Banner zeigt sie an. */
+/* Alle 10 Minuten abholen (dazwischen meldet der Wächter neue Post sofort). Jedes Abholen (auch per Knopf) startet die Uhr neu; die Zeitleiste im Banner zeigt sie an. */
 const TAKT = Number(process.env.POSTKONTOR_TAKT_MS) || 10 * 60 * 1000;
 let naechstes = 0, taktUhr = null;
 function planen() {
@@ -127,19 +128,38 @@ function protokoll(ergebnisse) {
 async function regelnLaden() {
   try { const datei = path.join(datenOrdner(), 'einordnung.txt'); if (fs.existsSync(datei)) await db.regelnUebernehmen(fs.readFileSync(datei, 'utf8')); } catch {}
 }
-async function allesAbholen() {
-  if (laeuft || umzug || !db) return { laeuft: true };
-  await regelnLaden();
-  laeuft = true; planen(); melden('post:abholen-start', {});
+/* Aufträge, die warten müssen, weil gerade schon abgeholt wird: „voll“ oder je Konto die Ordner */
+let wartend = { voll: false, teile: new Map() };
+/* Solange Mails eintreffen, die Liste alle anderthalb Sekunden auffrischen, statt erst ganz am Schluss */
+let frischZuletzt = 0, frischUhr = null;
+function frischMelden() {
+  if (frischUhr) return;
+  frischUhr = setTimeout(() => { frischUhr = null; frischZuletzt = Date.now(); melden('post:neue-mails', {}); }, Math.max(0, 1500 - (Date.now() - frischZuletzt)));
+}
+/* Ohne Angabe: alle Konten und Ordner. Mit teil = { kontoId, nur: [Ordner] }: leise nur diese Ordner
+   (der Server hat neue Post gemeldet, oder es wurde gerade gesendet). */
+async function allesAbholen(teil = null) {
+  if (umzug || !db) return { laeuft: true };
+  if (laeuft) {
+    if (!teil) { if (laeuft === 'teil') wartend.voll = true; }
+    else { const s = wartend.teile.get(teil.kontoId) || new Set(); teil.nur.forEach(o => s.add(o)); wartend.teile.set(teil.kontoId, s); }
+    return { laeuft: true };
+  }
+  laeuft = teil ? 'teil' : 'voll';
   const ergebnisse = [];
   try {
-    for (const k of await db.konten()) {
-      const voll = await db.kontoMitPasswort(k.id);
-      if (!voll.passwort) { ergebnisse.push({ konto: k.name, fehler: 'Kein Passwort hinterlegt.' }); continue; }
-      let pw; try { pw = entschluesseln(voll.passwort); } catch { ergebnisse.push({ konto: k.name, fehler: 'Passwort kann auf diesem Rechner nicht entschlüsselt werden. Bitte neu eingeben.' }); continue; }
-      melden('post:fortschritt', { konto: k.name, farbe: k.farbe, geholt: 0, gesamt: 0 });
-      ergebnisse.push(await POST.abholen(db, voll, pw, (f) => melden('post:fortschritt', { ...f, farbe: k.farbe })));
-    }
+    await regelnLaden();
+    if (!teil) { planen(); melden('post:abholen-start', {}); }
+    /* Alle Konten gleichzeitig: Ein langsames Postfach hält die anderen nicht mehr auf */
+    ergebnisse.push(...await Promise.all((await db.konten()).filter(k => !teil || k.id === teil.kontoId).map(async (k) => {
+      try {
+        const voll = await db.kontoMitPasswort(k.id);
+        if (!voll.passwort) return { konto: k.name, fehler: 'Kein Passwort hinterlegt.' };
+        let pw; try { pw = entschluesseln(voll.passwort); } catch { return { konto: k.name, fehler: 'Passwort kann auf diesem Rechner nicht entschlüsselt werden. Bitte neu eingeben.' }; }
+        if (!teil) melden('post:fortschritt', { konto: k.name, kontoId: k.id, farbe: k.farbe, geholt: 0, gesamt: 0 });
+        return await POST.abholen(db, voll, pw, (f) => { if (!teil) melden('post:fortschritt', { ...f, farbe: k.farbe }); if (f.neu) frischMelden(); }, { nur: teil && teil.nur });
+      } catch (e) { return { konto: k.name, fehler: POST.meldung(e) }; }
+    })));
     /* Gemerkte Spam-Absender: ihre neuen Mails wandern von selbst in den Spam-Ordner (auch auf dem Server) */
     let aussortiert = 0;
     for (const id of await db.spamImPosteingang()) { try { await aktionAusfuehren(id, 'spam'); aussortiert++; } catch {} }
@@ -153,23 +173,63 @@ async function allesAbholen() {
       }
     } catch (e) { protokollZeile('Spam-Prüfung ging nicht: ' + e.message); }
     if (gerettet) { protokollZeile(`${gerettet} wichtige Mails aus dem Spam in den Posteingang geholt`); melden('post:gerettet', { anzahl: gerettet }); }
-  } finally { laeuft = false; }
-  melden('post:abholen-ende', ergebnisse);
-  protokoll(ergebnisse);
+  } finally {
+    laeuft = false; const w = wartend; wartend = { voll: false, teile: new Map() };
+    setImmediate(async () => {
+      if (w.voll) await allesAbholen().catch(() => {});
+      for (const [kontoId, nur] of w.teile) await allesAbholen({ kontoId, nur: [...nur] }).catch(() => {});
+    });
+  }
+  if (teil) { const neu = ergebnisse.reduce((s, e) => s + (e.neu || 0), 0); melden('post:neue-mails', { fertig: true, neu, eingang: teil.nur.includes('INBOX') }); if (neu || ergebnisse.some(e => e.fehler)) protokoll(ergebnisse); }
+  else { melden('post:abholen-ende', ergebnisse); protokoll(ergebnisse); }
   return { ergebnisse };
+}
+
+/* Der Wächter hält zu jedem Posteingang eine Verbindung offen; meldet der Server neue Post, wird sie gleich geholt */
+const WACHE = WAECHTER({ verbindung: POST.verbindung, melden: (t) => protokollZeile(t), neuePost: (kontoId) => { allesAbholen({ kontoId, nur: ['INBOX'] }).catch(() => {}); } });
+async function wacheStellen() {
+  if (!db || process.env.POSTKONTOR_OHNE_WACHE) return;
+  const liste = [];
+  for (const k of await db.konten()) { const konto = await db.kontoMitPasswort(k.id); if (konto && konto.passwort) { try { liste.push({ konto, passwort: entschluesseln(konto.passwort) }); } catch {} } }
+  WACHE.starten(liste);
+}
+
+/* Gesendete Mail: sofort in „Gesendet“ zeigen, die Kopie auf dem Server im Hintergrund ablegen (bis zu drei Versuche) */
+const ABLAGEN = new Set();
+async function nachDemSenden(k, passwort, roh) {
+  const ordner = await db.gesendetOrdner(k.id);
+  if (ordner) { await db.gesendetVormerken(k.id, ordner, await POST.zerlegen(roh, { flags: new Set(['\\Seen']), size: roh.length, internalDate: new Date() })); melden('post:neue-mails', {}); }
+  const lauf = (async () => {
+    let ziel = null;
+    for (const pause of [0, 5000, 20000]) { if (pause) await new Promise(r => setTimeout(r, pause)); ziel = await SENDEN.gesendetAblegen(k, passwort, roh, ordner); if (ziel) break; }
+    if (!ziel) { protokollZeile(`Kopie in „Gesendet“ ging nicht (${k.name})`); melden('post:hinweis', { text: 'Die Mail ist verschickt, aber die Kopie konnte nicht auf dem Mailserver in „Gesendet“ abgelegt werden.' }); return; }
+    if (ziel === 'gmail-selbst') await new Promise(r => setTimeout(r, 3000));
+    const pfad = ordner || (ziel === 'gmail-selbst' ? null : ziel);
+    if (db && pfad) await allesAbholen({ kontoId: k.id, nur: [pfad] });
+  })().catch((e) => protokollZeile('Ablegen in „Gesendet“: ' + e.message));
+  ABLAGEN.add(lauf); lauf.finally(() => ABLAGEN.delete(lauf));
+  return !!ordner;
 }
 
 /* Mistral räumt im Hintergrund auf: Mails in privaten Postfächern, die geschäftlich sind, wandern ins Geschäftliche.
    Läuft nur, wenn Mistral bereit ist und gerade nicht für etwas anderes gebraucht wird. Mistral wird nur geweckt,
    wenn wirklich Mails warten, liest höchstens 15 am Stück, legt sich dann schlafen (Grafikkarte frei, Rechner kühlt ab)
    und schaut nach drei Minuten Ruhe wieder nach. */
-let sortiertGerade = false;
+let sortiertGerade = false, sortierPech = 0;
 /* Aufräumen nur von Hand: Jens schaltet Mistral über den Knopf unten ein. Ist alles einsortiert, geht Mistral von selbst schlafen. */
 let aufraeumenAn = false;
 async function aufraeumenStand() { melden('post:mistral-aufraeumen', { an: aufraeumenAn, offen: db ? (await db.unsortiert(500)).length : 0 }); }
 async function mistralSortiert() {
   if (!aufraeumenAn || sortiertGerade || !db || umzug) return;
-  const st = await KI.status(); if (!st.laeuft || !st.modelle.mistral) { protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama läuft nicht' : 'Modell mistral-nemo fehlt'}`); return; }
+  const st = await KI.status();
+  if (!st.laeuft || !st.modelle.mistral) {
+    protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama antwortet nicht' : 'Modell mistral-nemo fehlt'}`);
+    /* Nicht auf „räumt auf“ hängen bleiben: noch ein paar Versuche, dann ehrlich abschalten */
+    if (++sortierPech < 4) setTimeout(() => mistralSortiert().catch(() => {}), 15000);
+    else { sortierPech = 0; aufraeumenAn = false; aufraeumenStand().catch(() => {}); melden('post:hinweis', { text: 'Mistral antwortet nicht mehr. Bitte noch einmal wecken.' }); }
+    return;
+  }
+  sortierPech = 0;
   sortiertGerade = true; let gesch = 0, fertig = 0; const gefunden = [];
   try {
     const liste = await db.unsortiert(15);
@@ -219,11 +279,16 @@ async function aktionAusfuehren(id, art, wert) {
 function ipc() {
   ipcMain.handle('post:mistral-aufraeumen', async (_e, an) => {
     if (an === undefined) return { an: aufraeumenAn, offen: (await db.unsortiert(500)).length };
-    aufraeumenAn = !!an; protokollZeile(aufraeumenAn ? 'Mistral aufräumen: von Hand gestartet' : 'Mistral aufräumen: von Hand angehalten');
-    if (aufraeumenAn) mistralSortiert().catch(() => {}); else if (!sortiertGerade) await KI.schlafen('mistral');
+    protokollZeile(an ? 'Mistral: von Hand geweckt' : 'Mistral: von Hand schlafen gelegt');
+    if (!an) { aufraeumenAn = false; if (!sortiertGerade) await KI.schlafen('mistral'); }
+    else {
+      sortierPech = 0;
+      try { await mistralWecken(); } catch (e) { protokollZeile('Mistral wecken ging nicht: ' + e.message); throw e; }
+    }
     const offen = (await db.unsortiert(500)).length;
-    if (aufraeumenAn && !offen) { aufraeumenAn = false; protokollZeile('Mistral geweckt: nichts zu tun, alles einsortiert'); }
-    await aufraeumenStand(); return { an: aufraeumenAn, offen, nichtsZuTun: an && !offen };
+    /* Wartet Post, macht Mistral Kehraus und geht danach schlafen. Sonst bleibt sie fünf Minuten wach und hilft beim Lesen und Schreiben. */
+    if (an && offen) { aufraeumenAn = true; mistralSortiert().catch(() => {}); }
+    await aufraeumenStand(); return { an: aufraeumenAn, offen, nichtsZuTun: !!an && !offen };
   });
   /* Doppelte Mails: zählen, und nur auf Jens' Klick in den Papierkorb legen (30 Tage zurückholbar) */
   ipcMain.handle('post:doppelte', async (_e, art) => {
@@ -251,9 +316,9 @@ function ipc() {
   ipcMain.handle('post:konto-speichern', async (_e, k) => {
     const sauber = pruefeKonto(k);
     sauber.passwort = k.passwort ? verschluesseln(k.passwort) : null;
-    return db.kontoSpeichern(sauber);
+    const id = await db.kontoSpeichern(sauber); wacheStellen().catch(() => {}); return id;
   });
-  ipcMain.handle('post:konto-loeschen', (_e, id) => db.kontoLoeschen(Number(id)));
+  ipcMain.handle('post:konto-loeschen', async (_e, id) => { const r = await db.kontoLoeschen(Number(id)); wacheStellen().catch(() => {}); return r; });
   ipcMain.handle('post:liste', (_e, f) => db.liste(f || {}));
   ipcMain.handle('post:ordnerliste', () => db.ordnerListe());
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
@@ -352,7 +417,11 @@ function ipc() {
     if (!k) throw new Error('Bitte das Konto wählen, von dem gesendet wird.');
     if (!k.smtp_host) throw new Error('Für dieses Konto ist kein Postausgangsserver eingetragen.');
     if (!k.passwort) throw new Error('Für dieses Konto ist kein Passwort hinterlegt.');
-    return SENDEN.senden(k, entschluesseln(k.passwort), entwurf);
+    const passwort = entschluesseln(k.passwort);
+    const { roh, ...erg } = await SENDEN.verschicken(k, passwort, entwurf);
+    /* Ab hier ist die Mail draußen: Ein Fehler beim Ablegen darf nicht wie ein Sendefehler aussehen, sonst geht sie zweimal raus */
+    let sichtbar = false; try { sichtbar = await nachDemSenden(k, passwort, roh); } catch (e) { protokollZeile('Nach dem Senden: ' + e.message); }
+    return { ...erg, sichtbar };
   });
   ipcMain.handle('post:lesebestaetigung', async (_e, id, senden) => {
     const n = await db.nachricht(Number(id));
@@ -416,7 +485,23 @@ async function ollamaStatus() {
     ollamaVersuch = Date.now();
     try { require('node:child_process').spawn(exe, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch {}
   }
-  return { ...s, installiert: s.laeuft || !!exe };
+  return { ...s, installiert: s.laeuft || !!exe, wach: s.laeuft && await KI.wach('mistral') };
+}
+/* Mistral wirklich aufstehen lassen: Läuft Ollama nicht, wird es gestartet und abgewartet, dann das Modell geladen.
+   Klappt etwas nicht, kommt der Grund im Klartext zurück. */
+let weckt = null;
+function mistralWecken() {
+  return weckt || (weckt = (async () => {
+    let s = await KI.status();
+    if (!s.laeuft) {
+      if (process.platform === 'win32' && !ollamaPfad()) throw new Error('Das Programm Ollama ist auf diesem Rechner nicht zu finden.');
+      ollamaVersuch = 0;
+      for (let i = 0; i < 20 && !s.laeuft; i++) { await ollamaStatus(); await new Promise(r => setTimeout(r, 1500)); s = await KI.status(); }
+      if (!s.laeuft) throw new Error('Ollama startet nicht. Bitte Ollama einmal über das Startmenü öffnen und dann noch einmal wecken.');
+    }
+    if (!s.modelle.mistral) throw new Error('Das Modell mistral-nemo fehlt noch. Ein Klick auf „Mistral laden“ holt es.');
+    await KI.wecken('mistral');
+  })().finally(() => { weckt = null; }));
 }
 let kiLauf = null;
 function kiProfil() {
@@ -424,6 +509,7 @@ function kiProfil() {
 }
 function kiIpc() {
   ipcMain.handle('post:ki-status', async () => ({ ...(await ollamaStatus()), info: Object.fromEntries(Object.entries(KI.MODELLE).map(([k, v]) => [k, { name: v.name, farbe: v.farbe, modell: v.modell, herkunft: v.herkunft }])), profil: !!kiProfil() }));
+  ipcMain.handle('post:mistral-wecken', async () => { await mistralWecken(); return true; });
   ipcMain.handle('post:ki-laden', async (_e, k) => {
     await KI.laden(k, (f) => melden('post:ki-laden-stand', { k, ...f }));
     return KI.status();
@@ -443,6 +529,20 @@ function kiIpc() {
     const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
     if (!n.text && n.html) n.text = String(n.html).replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ');
     return KI.auftrag('mistral', n);
+  });
+  /* In Kontakte: Mistral liest die Signatur, der Absender kommt gleich ins Adressbuch. Ist Mistral aus, wenigstens Name und Adresse. */
+  ipcMain.handle('post:ki-kontakt', async (_e, { id }) => {
+    const n = await db.nachricht(Number(id)); if (!n || !n.von_adresse) throw new Error('Diese Mail hat keinen Absender, den man übernehmen könnte.');
+    if (!n.text && n.html) n.text = String(n.html).replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<(br|\/p|\/div|\/tr|\/li)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[ \t]{2,}/g, ' ');
+    if (kiLauf) kiLauf.abort();
+    const lauf = kiLauf = new AbortController(); let k, hinweis = '';
+    try { await mistralWecken(); k = await KI.kontakt('mistral', n, AbortSignal.any([lauf.signal, AbortSignal.timeout(90000)])); }
+    catch (e) {
+      if (lauf.signal.aborted) throw new Error('Abgebrochen. Es wurde nichts gespeichert.');
+      k = KI.kontaktLesen('', n); hinweis = 'Mistral war nicht erreichbar. Übernommen sind nur Name und Adresse.'; protokollZeile('Kontakt auslesen: ' + e.message);
+    } finally { if (kiLauf === lauf) kiLauf = null; }
+    if (lauf.signal.aborted) throw new Error('Abgebrochen. Es wurde nichts gespeichert.');
+    return { ...(await db.kontaktErgaenzen(k)), hinweis };
   });
   ipcMain.handle('post:an-kontor', async (_e, { id, angaben }) => {
     const n = await db.nachricht(Number(id)); if (!n) throw new Error('Mail nicht gefunden');
@@ -563,6 +663,10 @@ app.whenReady().then(async () => {
   }, 800);
   planen();
   /* Beim Einschalten gleich einmal abholen, danach im Takt (alle 10 Minuten) */
-  if (!process.env.POSTKONTOR_PRUEFBILD) setTimeout(() => allesAbholen().catch(() => {}), 6000);
+  if (!process.env.POSTKONTOR_PRUEFBILD) {
+    setTimeout(() => { allesAbholen().catch(() => {}); wacheStellen().catch(() => {}); }, 2500);
+    /* Nach dem Ruhezustand sind die offenen Verbindungen tot: neu aufbauen und gleich nachsehen */
+    powerMonitor.on('resume', () => setTimeout(() => { allesAbholen().catch(() => {}); wacheStellen().catch(() => {}); }, 4000));
+  }
 });
-app.on('window-all-closed', async () => { aufraeumenAn = false; try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });
+app.on('window-all-closed', async () => { aufraeumenAn = false; WACHE.anhalten(); try { await Promise.race([Promise.allSettled([...ABLAGEN]), new Promise(r => setTimeout(r, 10000))]); } catch {} try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });

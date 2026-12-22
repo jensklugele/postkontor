@@ -105,12 +105,16 @@ async function sammelAktion(art) {
   await kontenLaden(); await listeLaden();
   meldung(`${ok} von ${ids.length} Mails erledigt.` + (fehler.length ? ' Nicht geklappt: ' + [...new Set(fehler)].slice(0, 2).join(', ') : ''), fehler.length ? 'schlecht' : undefined);
 }
+let listeNr = 0;
 async function listeLaden() {
+  const nr = ++listeNr;
   const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
-  const ol = $('#mails'); ol.replaceChildren();
+  if (nr !== listeNr) return;   // inzwischen wurde schon eine neuere Ansicht angefordert
+  const ol = $('#mails'); const oben = ol.scrollTop, fokus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#mails .mail[data-id]');
+  ol.replaceChildren();
   const ord = zustand.ordner && zustand.ordnerListe.find(o => o.konto_id === zustand.ordner.kontoId && o.pfad === zustand.ordner.pfad);
   const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe'));
-  for (const m of liste) {
+  const zeile = (m) => {
     const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
@@ -124,8 +128,14 @@ async function listeLaden() {
     li.prepend(haken);
     li.addEventListener('click', () => oeffnen(m.id));
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') oeffnen(m.id); });
-    ol.append(li);
-  }
+    return li;
+  };
+  /* Sofort nur, was man sieht; der Rest der Liste kommt gleich danach in Portionen, damit das Umschalten nicht hakt */
+  const ERSTE = oben > 0 ? liste.length : 80;
+  ol.append(...liste.slice(0, ERSTE).map(zeile));
+  (function rest(ab) { if (ab >= liste.length) return; setTimeout(() => { if (nr !== listeNr) return; ol.append(...liste.slice(ab, ab + 200).map(zeile)); auswahlLeiste(); rest(ab + 200); }, 16); })(ERSTE);
+  ol.scrollTop = oben;
+  if (fokus) { const f = ol.querySelector(`.mail[data-id="${fokus.dataset.id}"]`); if (f) f.focus({ preventScroll: true }); }
   auswahlLeiste();
   if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : 'Keine Mails. Auf „Abholen“ klicken.' }));
   const z = await api.zahlen();
@@ -149,7 +159,7 @@ async function oeffnen(id) {
   const ma = el('article', { class: 'mail-ansicht' },
     el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
       el('button', { type: 'button', class: 'wz wz-start', 'data-haus': '', title: 'Zur Startseite (Alt + Pos1)' }, S(SYMBOL.privat), el('span', { text: 'Start' })),
-      el('button', { type: 'button', class: 'wz wz-antworten', title: 'Antworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Antworten' })),
+      el('button', { type: 'button', class: 'wz wz-antworten', title: 'Diese Mail beantworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Diese Mail beantworten' })),
       schiebetuer(n), el('span', { class: 'ma-luecke' })),
     el('h1', { class: 'ma-betreff', text: n.betreff || '(ohne Betreff)' }),
     el('div', { class: 'ma-kopf' },
@@ -167,7 +177,8 @@ async function oeffnen(id) {
       leseAnfrageLeiste(n)),
     (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: a.name }))) : null,
     el('div', { class: 'ma-ki-platz' }),
-    inhaltAnzeigen(n));
+    inhaltAnzeigen(n),
+    n.von_adresse && !zustand.konten.some(k => k.adresse.toLowerCase() === n.von_adresse.toLowerCase()) ? el('div', { class: 'ma-fuss' }, ki.kontaktKnopf(n.id, ziel)) : null);
   ziel.append(ma);
   await kontenLaden(); await listeLaden();
 }
@@ -426,7 +437,19 @@ function textAusHtml(html) {
 async function abholen() { await api.abholen(); }
 function laser(an, farbe) { const l = $('#laser'); if (farbe) l.style.setProperty('--lf', farbe); l.classList.toggle('an', !!an); }
 api.beimStart(() => { $('#abholen').classList.add('laeuft'); const t = $('#abholen .txt'); t.textContent = 'Hole …'; if (window.zahnradLader) t.prepend(window.zahnradLader()); laser(true); });
-api.beimFortschritt((f) => { laser(true, f.farbe); $('#stand').textContent = f.gesamt ? `${f.konto}: ${f.geholt} von ${f.gesamt}` : `${f.konto}: wird abgeholt …`; });
+/* Die Konten laufen gleichzeitig: gemeinsamer Stand über alle, die gerade etwas holen */
+const holStand = new Map();
+api.beimStart(() => holStand.clear());
+api.beimFortschritt((f) => {
+  laser(true, f.farbe); holStand.set(f.konto, f);
+  const aktiv = [...holStand.values()].filter(x => x.gesamt && x.geholt < x.gesamt);
+  $('#stand').textContent = aktiv.length ? aktiv.map(x => `${x.konto}: ${x.geholt} von ${x.gesamt}`).join(' · ') : 'Postfächer werden abgeholt …';
+});
+/* Neue Mails erscheinen, sobald sie da sind, auch mitten im Abholen */
+if (api.beimNeuenMails) api.beimNeuenMails(async (d) => {
+  await kontenLaden(); await listeLaden();
+  if (d && d.fertig && d.eingang && d.neu) $('#stand').textContent = d.neu === 1 ? 'Eine neue Mail.' : `${d.neu} neue Mails.`;
+});
 api.beimEnde(async (erg) => {
   $('#abholen').classList.remove('laeuft'); $('#abholen .txt').textContent = 'Abholen'; laser(false);
   await kontenLaden(); await listeLaden();
@@ -495,12 +518,12 @@ $('#sw-form').addEventListener('submit', async (ev) => {
     dringend: f.dringend.checked, lesebestaetigung: f.lesebestaetigung.checked,
     inReplyTo: swEntwurf.inReplyTo, references: swEntwurf.inReplyTo };
   $('#sw-senden').disabled = true;
-  $('#schreiben').close();
+  $('#schreiben').close(); $('#stand').textContent = 'Wird gesendet …';
   const [erg] = await Promise.allSettled([api.senden(entwurf), singularitaet()]);
   $('#sw-senden').disabled = false;
   if (erg.status === 'fulfilled') {
-    $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.abgelegt ? ' · Kopie liegt in „Gesendet“.' : '.');
-    meldung(`Gesendet an ${erg.value.an}` + (erg.value.abgelegt ? '. Kopie liegt in „Gesendet“.' : '.'));
+    $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.sichtbar ? ' · liegt in „Gesendet“.' : '.');
+    meldung(`Gesendet an ${erg.value.an}` + (erg.value.sichtbar ? '. Liegt in „Gesendet“.' : '.'));
     $('#sg-ansage').textContent = 'Mail gesendet.';
   } else {
     $('#schreiben').showModal();
@@ -672,7 +695,7 @@ $('#kd-loeschen').addEventListener('click', async () => {
 /* ---------- Bereiche, Suche ---------- */
 document.querySelectorAll('.bereiche button').forEach(b => b.addEventListener('click', async () => {
   document.querySelectorAll('.bereiche button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-  zustand.bereich = b.dataset.bereich; zustand.kontoId = null; await kontenLaden(); await listeLaden();
+  zustand.bereich = b.dataset.bereich; zustand.kontoId = null; $('#mails').scrollTop = 0; await Promise.all([kontenLaden(), listeLaden()]);
 }));
 let suchTimer; $('#suche').addEventListener('input', (e) => { clearTimeout(suchTimer); suchTimer = setTimeout(() => { zustand.suche = e.target.value; listeLaden(); }, 200); });
 $('#abholen').addEventListener('click', abholen);
@@ -727,3 +750,13 @@ zustand.vorlagen = await api.vorlagen();
 await lokalZeigen();
 await kontenLaden(); await listeLaden();
 })();
+
+/* Ruhe: Ist Postkontor nicht im Vordergrund oder rührt sich eine Minute niemand, halten die Zierbewegungen an
+   (Laserkanten, Regen, Zahnräder). Das schont Prozessor und Grafikkarte. Bei der ersten Bewegung läuft alles weiter. */
+{
+  let zuletztDa = Date.now();
+  const ruhe = () => { const r = !document.hasFocus() || Date.now() - zuletztDa > 60000; if (r !== document.body.classList.contains('ruht')) document.body.classList.toggle('ruht', r); };
+  const da = () => { zuletztDa = Date.now(); if (document.body.classList.contains('ruht')) ruhe(); };
+  for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, da, { passive: true, capture: true });
+  addEventListener('focus', () => { zuletztDa = Date.now(); ruhe(); }); addEventListener('blur', ruhe); setInterval(ruhe, 5000);
+}

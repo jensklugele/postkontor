@@ -81,24 +81,29 @@ function mitSignatur(text, signatur) {
   return `${text.slice(0, i).trimEnd()}\n\n-- \n${signatur}${text.slice(i)}`;
 }
 
-async function gesendetAblegen(konto, passwort, roh) {
+/* ziel: bekannter Ordner „Gesendet“; ohne Angabe wird er auf dem Server gesucht */
+async function gesendetAblegen(konto, passwort, roh, ziel = null) {
   if (/gmail|googlemail/i.test(konto.smtp_host || '')) return 'gmail-selbst';
   const t = nurTest(konto);
   const c = new ImapFlow({ host: konto.imap_host, port: Number(konto.imap_port) || 993, secure: !t, doSTARTTLS: t ? false : undefined,
     auth: { user: konto.benutzer, pass: passwort }, logger: false, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' } });
+  c.on('error', () => {});
   try {
     await c.connect();
+    if (!ziel) {
     const ordner = await c.list();
     const gesendet = ordner.find(o => o.specialUse === '\\Sent') || ordner.find(o => /^(gesendet|gesendete objekte|sent|sent items|inbox\.sent)$/i.test(o.path));
-    const ziel = gesendet ? gesendet.path : 'Gesendet';
+    ziel = gesendet ? gesendet.path : 'Gesendet';
     if (!gesendet) { try { await c.mailboxCreate(ziel); } catch {} }
-    await c.append(ziel, roh, ['\\Seen']);
+    }
+    if (!(await c.append(ziel, roh, ['\\Seen']))) throw new Error('Kopie abgelehnt');
     await c.logout();
     return ziel;
   } catch (e) { try { c.close(); } catch {} return null; }
 }
 
-async function senden(konto, passwort, entwurf) {
+/* Verschickt die Mail und ist fertig, sobald der Mailserver sie angenommen hat. Die Kopie in „Gesendet“ legt gesendetAblegen ab. */
+async function verschicken(konto, passwort, entwurf) {
   const msg = nachricht(konto, entwurf);
   const t = nurTest(konto);
   const port = Number(konto.smtp_port) || 465;
@@ -116,8 +121,11 @@ async function senden(konto, passwort, entwurf) {
     if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT/i.test(s)) throw new Error('Der Mailserver ist nicht erreichbar. Internet prüfen und noch einmal senden.');
     throw new Error('Senden fehlgeschlagen: ' + s.slice(0, 160));
   } finally { transport.close(); }
-  const abgelegt = await gesendetAblegen(konto, passwort, roh);
-  return { ok: true, messageId: info.messageId, abgelegt, an: msg.to };
+  return { ok: true, messageId: info.messageId, an: msg.to, roh };
+}
+async function senden(konto, passwort, entwurf) {
+  const { roh, ...r } = await verschicken(konto, passwort, entwurf);
+  return { ...r, abgelegt: await gesendetAblegen(konto, passwort, roh) };
 }
 
 /* Lesebestätigung (RFC 8098) – nur auf ausdrücklichen Klick, nie von selbst */
@@ -157,4 +165,4 @@ async function lesebestaetigung(konto, passwort, n) {
   return { ok: true, an };
 }
 
-module.exports = { senden, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh, htmlSaeubern, bilderAlsAnhang };
+module.exports = { senden, verschicken, gesendetAblegen, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh, htmlSaeubern, bilderAlsAnhang };

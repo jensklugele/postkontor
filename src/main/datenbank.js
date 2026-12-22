@@ -58,6 +58,7 @@ create table if not exists ordner (
   primary key (konto_id, pfad)
 );
 create index if not exists fundorte_ordner on fundorte (ordner);
+alter table ordner add column if not exists stand text;
 create table if not exists absender (
   adresse text primary key,
   regel text not null,
@@ -104,8 +105,8 @@ const EINORDNUNG = `
            (exists (select 1 from absender a where a.regel = 'privat'
               and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)
                    or (a.adresse like 'name:%' and lower(coalesce(n.von_name, '')) ~ ('\\m' || substr(a.adresse, 6) || '\\M'))))) as privat_gemerkt,
-           (exists (select 1 from gkontakt c where c.a = lower(n.von_adresse)
-              or (c.d = split_part(lower(n.von_adresse), '@', 2) and c.d !~ '^(gmail\\.com|googlemail\\.com|web\\.de|gmx\\.(de|net|at|ch)|t-online\\.de|outlook\\.(com|de)|hotmail\\.(com|de)|live\\.(com|de)|yahoo\\.(com|de)|icloud\\.com|me\\.com|mail\\.de|freenet\\.de|aol\\.(com|de)|posteo\\.de|online\\.de|arcor\\.de|1und1\\.de|gmx\\.com)$'))) as bekannt
+           (lower(n.von_adresse) in (select c.a from gkontakt c)
+              or split_part(lower(n.von_adresse), '@', 2) in (select c.d from gkontakt c where c.d !~ '^(gmail\\.com|googlemail\\.com|web\\.de|gmx\\.(de|net|at|ch)|t-online\\.de|outlook\\.(com|de)|hotmail\\.(com|de)|live\\.(com|de)|yahoo\\.(com|de)|icloud\\.com|me\\.com|mail\\.de|freenet\\.de|aol\\.(com|de)|posteo\\.de|online\\.de|arcor\\.de|1und1\\.de|gmx\\.com)$')) as bekannt
          from nachrichten n where exists (select 1 from fundorte f where f.nachricht_id = n.id)),
   einordnung as (select g0.id, g0.gemerkt, g0.ki_bereich, g0.bereich_hand, (g0.gesch_fund is not null) as im_konto,
            x.gesch,
@@ -149,7 +150,22 @@ async function oeffnen({ ordner } = {}) {
   if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
   const db = await PGlite.create({ dataDir: ordner || undefined });
   await db.exec(SCHEMA);
-  const q = async (sql, werte = []) => (await db.query(sql, werte)).rows;
+  /* Die Einordnung (geschäftlich/privat, Konto) ist aufwendig. Sie wird einmal ausgerechnet und gemerkt; neu gerechnet wird nur,
+     wenn sich etwas ändert, wovon sie abhängt. Gelesen, markiert oder dringend gehören nicht dazu. */
+  await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create unique index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
+  let veraltet = true, rechnet = null;
+  const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
+  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|lesebestaetigung|ablage|dringend)\b|update\s+ordner\s+set\s+stand\b)/i;
+  const q = async (sql, werte = []) => { const r = (await db.query(sql, werte)).rows; if (BERUEHRT.test(sql) && !EGAL.test(sql)) veraltet = true; return r; };
+  const einordnen = async () => {
+    while (rechnet) await rechnet;
+    if (!veraltet) return;
+    veraltet = false;
+    rechnet = db.transaction(async (tx) => {
+      await tx.exec(`truncate pk_einordnung; insert into pk_einordnung with ${EINORDNUNG} select * from einordnung; analyze pk_einordnung`);
+    }).catch((e) => { veraltet = true; throw e; }).finally(() => { rechnet = null; });
+    await rechnet;
+  };
 
   return {
     q,
@@ -157,12 +173,12 @@ async function oeffnen({ ordner } = {}) {
 
     /* ---------- Konten ---------- */
     async konten() {
+      await einordnen();
       return q(`select k.id, k.name, k.adresse, k.farbe, k.bereich, k.imap_host, k.imap_port, k.smtp_host, k.smtp_port, k.benutzer, k.signatur, k.absendername,
                   (k.passwort is not null) as hat_passwort,
                   coalesce(u.n, 0)::int as ungelesen
                 from konten k
-                left join (with ${EINORDNUNG}
-                           select g.anzeige_id, count(*) as n from einordnung g join nachrichten n on n.id = g.id
+                left join (select g.anzeige_id, count(*) as n from pk_einordnung g join nachrichten n on n.id = g.id
                            where not n.gelesen and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')
                            group by g.anzeige_id) u on u.anzeige_id = k.id
                 order by k.reihenfolge, k.id`);
@@ -186,21 +202,34 @@ async function oeffnen({ ordner } = {}) {
     },
 
     /* ---------- Abholen ---------- */
-    async hoechsteUid(kontoId, ordner, uidvalidity) {
-      const r = await q('select max(uid)::bigint as m from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3', [kontoId, ordner, uidvalidity]);
-      return r[0] && r[0].m != null ? Number(r[0].m) : 0;
+    async bekannteUids(kontoId, ordner, uidvalidity) {
+      return (await q('select uid from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3', [kontoId, ordner, uidvalidity])).map(r => Number(r.uid));
+    },
+    /* Letzter vollständig abgeholter Stand je Ordner (UIDVALIDITY/UIDNEXT/Anzahl), damit Unverändertes übersprungen wird */
+    async ordnerStaende(kontoId) { return new Map((await q('select pfad, stand from ordner where konto_id = $1 and stand is not null', [kontoId])).map(r => [r.pfad, r.stand])); },
+    async ordnerStandMerken(kontoId, pfad, stand) { await q('update ordner set stand = $3 where konto_id = $1 and pfad = $2', [kontoId, pfad, stand || null]); },
+    async gesendetOrdner(kontoId) { const r = await q(`select pfad from ordner where konto_id = $1 and art = 'gesendet' order by reihenfolge limit 1`, [kontoId]); return r[0] ? r[0].pfad : null; },
+    /* Gerade gesendet: sofort in „Gesendet“ zeigen, noch bevor der Server die Kopie hat. Der Fundort ist vorläufig
+       (UIDVALIDITY 0, die es auf keinem Server gibt) und wird beim nächsten Abgleich durch den echten ersetzt. */
+    async gesendetVormerken(kontoId, ordner, m) {
+      const r = await q(`select least(min(uid), 0) - 1 as u from fundorte where konto_id = $1 and ordner = $2 and uidvalidity = 0`, [kontoId, ordner]);
+      return this.nachrichtSpeichern(kontoId, ordner, 0, Number(r[0].u ?? -1), m);
     },
     /* Speichert eine Mail. Ergebnis: 'neu' | 'doppelt' (gleiche Mail schon aus anderem Weg da) | 'bekannt' (genau dieser Fundort schon da) */
     /* Kennt Postkontor die Mail schon (gleiche Message-ID)? Dann nur den neuen Fundort eintragen und true melden. */
-    async fundortWennBekannt(kontoId, ordner, uidvalidity, uid, messageId) {
+    async fundortWennBekannt(kontoId, ordner, uidvalidity, uid, messageId, ungelesen = false) {
       const mid = String(messageId || '').trim().toLowerCase(); if (!mid) return false;
       const n = await q('select id from nachrichten where message_id = $1', [mid]); if (!n.length) return false;
+      /* An sich selbst geschickt: In „Gesendet“ gilt sie als gelesen, im Posteingang ist sie trotzdem neu */
+      if (ungelesen && ordner === 'INBOX') await q(`update nachrichten set gelesen = false where id = $1 and gelesen
+          and exists (select 1 from fundorte f join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = $1 and o.art = 'gesendet')
+          and not exists (select 1 from fundorte f where f.nachricht_id = $1 and f.ordner = 'INBOX')`, [n[0].id]);
       await q('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5) on conflict do nothing', [n[0].id, kontoId, ordner, uidvalidity, uid]);
       return true;
     },
     async nachrichtSpeichern(kontoId, ordner, uidvalidity, uid, m) {
       const mid = kennung(m);
-      return db.transaction(async (tx) => {
+      const r = await db.transaction(async (tx) => {
         const t = async (sql, w) => (await tx.query(sql, w)).rows;
         const da = await t('select 1 from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3 and uid=$4', [kontoId, ordner, uidvalidity, uid]);
         if (da.length) return 'bekannt';
@@ -216,6 +245,8 @@ async function oeffnen({ ordner } = {}) {
         await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
         return ergebnis;
       });
+      if (r !== 'bekannt') veraltet = true;
+      return r;
     },
 
     /* ---------- Anzeigen ---------- */
@@ -232,14 +263,14 @@ async function oeffnen({ ordner } = {}) {
         if (!kontoId && bereich === 'privat') w.push(`not g.gesch`);
       }
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
+      await einordnen();
       const rows = await q(`
-        with ${EINORDNUNG}
         select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.dringend,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
-        from nachrichten n join einordnung g on g.id = n.id join konten k on k.id = g.anzeige_id
+        from nachrichten n join pk_einordnung g on g.id = n.id join konten k on k.id = g.anzeige_id
         ${w.length ? 'where ' + w.join(' and ') : ''}
         order by n.datum desc nulls last, n.id desc limit 2000`, p);
       return ohneDoppelte(rows);
@@ -300,7 +331,7 @@ async function oeffnen({ ordner } = {}) {
     /* Gemerkte Absender: wer einmal als Spam markiert wurde, landet künftig von selbst im Spam-Ordner */
     /* Ordnerliste eines Kontos merken; verschwundene Ordner samt ihren Fundorten entfernen */
     async ordnerSpeichern(kontoId, liste) {
-      return db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         const pfade = liste.map(o => o.pfad);
         await tx.query('delete from fundorte where konto_id = $1 and not (ordner = any($2::text[]))', [kontoId, pfade]);
         await tx.query('delete from ordner where konto_id = $1 and not (pfad = any($2::text[]))', [kontoId, pfade]);
@@ -308,6 +339,7 @@ async function oeffnen({ ordner } = {}) {
           on conflict (konto_id, pfad) do update set name = excluded.name, art = excluded.art, eltern = excluded.eltern, ebene = excluded.ebene, reihenfolge = excluded.reihenfolge`,
           [kontoId, o.pfad, o.name, o.art, o.eltern || '', o.ebene || 0, o.reihenfolge || 0]);
       });
+      veraltet = true;
     },
     async ordnerListe() {
       return q(`select o.konto_id, o.pfad, o.name, o.art, o.eltern, o.ebene,
@@ -422,6 +454,13 @@ async function oeffnen({ ordner } = {}) {
                on conflict (adresse) do update set name = excluded.name, firma = excluded.firma, telefon = excluded.telefon, notiz = excluded.notiz, geaendert = now()`,
         [a, t(k.name), t(k.firma), t(k.telefon), t(k.notiz), k.quelle === 'thunderbird' ? 'thunderbird' : 'hand']);
       return a;
+    },
+    async kontakt(adresse) { return (await q('select adresse, name, firma, telefon, notiz, quelle from kontakte where adresse = $1', [String(adresse || '').trim().toLowerCase()]))[0] || null; },
+    /* Aus einer Mail übernehmen: Was schon im Adressbuch steht, bleibt; nur leere Felder werden ergänzt */
+    async kontaktErgaenzen(k) {
+      const alt = await this.kontakt(k.adresse);
+      const a = await this.kontaktSpeichern(alt ? { ...Object.fromEntries(['name', 'firma', 'telefon', 'notiz'].map(f => [f, alt[f] || k[f]])), adresse: k.adresse, quelle: alt.quelle } : k);
+      return { neu: !alt, kontakt: await this.kontakt(a) };
     },
     async kontaktLoeschen(adresse) { await q('delete from kontakte where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },
     /* Übernahme (z. B. aus Thunderbird): Vorhandene bleiben, wie sie sind; fehlende Namen werden ergänzt */

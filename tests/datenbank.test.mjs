@@ -37,8 +37,8 @@ test('Bereiche, Konto-Filter, Suche, gelesen und höchste UID', async () => {
   assert.equal((await db.liste({ bereich: 'privat' })).length, 1);
   assert.equal((await db.liste({ kontoId: p })).length, 1);
   assert.equal((await db.liste({ suche: 'winter' })).length, 1);
-  assert.equal(await db.hoechsteUid(a, 'INBOX', 5), 8);
-  assert.equal(await db.hoechsteUid(a, 'INBOX', 6), 0);
+  assert.equal(Math.max(...await db.bekannteUids(a, 'INBOX', 5)), 8);
+  assert.deepEqual(await db.bekannteUids(a, 'INBOX', 6), []);
   const k = await db.konten();
   assert.equal(k.find(x => x.id === a).ungelesen, 1);
   assert.equal(k[0].hat_passwort, true);
