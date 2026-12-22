@@ -119,3 +119,13 @@ test('Mistral wecken: Modell wird geladen, Zustand erkannt, Aussetzer verziehen,
     kaputt = true; await assert.rejects(KI.wecken(), /out of memory/);
   } finally { s.close(); delete process.env.POSTKONTOR_KI_URL; }
 });
+
+test('Beschädigte Datenbank: Eine Mail in zwei Fassungen leert nicht die Ansicht', async () => {
+  const db = await DB.oeffnen();
+  const k = await db.kontoSpeichern({ name: 'Info', adresse: 'info@hms.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'x', imap_port: 1, benutzer: 'x' });
+  for (const i of [1, 2]) await db.nachrichtSpeichern(k, 'INBOX', 1, i, { messageId: 'm' + i, vonAdresse: 'a@b.example', betreff: 'B' + i, datum: new Date(2026, 1, i) });
+  await db.q('alter table fundorte drop constraint fundorte_nachricht_id_fkey'); await db.q('alter table nachrichten drop constraint nachrichten_pkey'); await db.q('alter table nachrichten drop constraint nachrichten_message_id_key');
+  await db.q('insert into nachrichten select * from nachrichten where id = 1');
+  assert.equal((await db.konten()).length, 1); assert.equal((await db.liste()).length, 2);
+  await db.schliessen();
+});

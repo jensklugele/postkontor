@@ -150,9 +150,11 @@ async function oeffnen({ ordner } = {}) {
   if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
   const db = await PGlite.create({ dataDir: ordner || undefined });
   await db.exec(SCHEMA);
-  /* Die Einordnung (geschäftlich/privat, Konto) ist aufwendig. Sie wird einmal ausgerechnet und gemerkt; neu gerechnet wird nur,
+  /* Nach einem Absturz kann eine Mail in zwei Fassungen in der Datei stehen (im Dez. 2026 vorgekommen). Darum hier bewusst
+     kein eindeutiger Index und „distinct on“: Eine beschädigte Zeile darf nie die ganze Ansicht leeren.
+     Die Einordnung (geschäftlich/privat, Konto) ist aufwendig. Sie wird einmal ausgerechnet und gemerkt; neu gerechnet wird nur,
      wenn sich etwas ändert, wovon sie abhängt. Gelesen, markiert oder dringend gehören nicht dazu. */
-  await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create unique index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
+  await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
   let veraltet = true, rechnet = null;
   const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
   const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|lesebestaetigung|ablage|dringend)\b|update\s+ordner\s+set\s+stand\b)/i;
@@ -162,7 +164,7 @@ async function oeffnen({ ordner } = {}) {
     if (!veraltet) return;
     veraltet = false;
     rechnet = db.transaction(async (tx) => {
-      await tx.exec(`truncate pk_einordnung; insert into pk_einordnung with ${EINORDNUNG} select * from einordnung; analyze pk_einordnung`);
+      await tx.exec(`truncate pk_einordnung; insert into pk_einordnung with ${EINORDNUNG} select distinct on (id) * from einordnung order by id; analyze pk_einordnung`);
     }).catch((e) => { veraltet = true; throw e; }).finally(() => { rechnet = null; });
     await rechnet;
   };
