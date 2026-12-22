@@ -181,7 +181,7 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
       for await (const voll of c.fetch(uidBereich(wartet.keys()), { uid: true, source: true }, { uid: true })) {
         const e = wartet.get(voll.uid); if (!e || !voll.source) continue;
         wartet.delete(voll.uid);
-        const m = await zerlegen(voll.source, e, [konto.adresse]);
+        const m = await zerlegen(voll.source, e, ergebnis.eigene || [konto.adresse]);
         const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m); geladen++;
         if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
         stand(r === 'neu');
@@ -197,6 +197,7 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
    nur: Liste von Ordnern, die allein geprüft werden (z. B. nach dem Senden). fortschritt({konto, ordner, geholt, gesamt, neu}) wird laufend gemeldet. */
 async function abholen(db, konto, passwort, fortschritt = () => {}, { nur = null } = {}) {
   const ergebnis = { konto: konto.name, neu: 0, doppelt: 0, fehler: null };
+  Object.defineProperty(ergebnis, 'eigene', { value: (await db.q('select adresse from konten')).map(k => k.adresse), enumerable: false });
   const c = verbindung(konto, passwort);
   try {
     await c.connect();

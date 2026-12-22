@@ -25,6 +25,7 @@ test('Meldungen ohne Bericht und automatische Antworten; normale Post bleibt unb
   assert.match(e('damm@lwb.example', 'Automatische Antwort: Keller', 'Frau Damm ist nicht mehr bei der LWB tätig.').grund, /nicht mehr tätig/);
   assert.equal(e('a@b.example', 'Automatische Antwort: Urlaub', 'Ich bin bis zum 5. Januar nicht erreichbar.'), null);
   assert.equal(e('a@b.example', 'AW: Keller', 'Hallo, bitte alle Mails an mich.\n\nVon: x\nDiese E-Mail-Adresse wird nicht mehr verwendet.'), null);
+  assert.equal(e('mailer-daemon@kundenserver.de', 'Mail delivery failed: returning message to sender', 'Error message for [info@hms.example]\n550-5.7.1 blocked, message could not be delivered'), null, 'Weiterleitung an sich selbst');
   assert.equal(e('kunde@b.example', 'Zustellung heute', 'Paket nicht zugestellt'), null);
 });
 

@@ -55,6 +55,10 @@ function erkennen(mail, { roh = null, eigene = [] } = {}) {
     const weiter = /\(expanded from/i.test(text) ? empfaengerAusText(text, eigene) : null;
     if (weiter && empfaenger.length <= 1) empfaenger = [weiter];
     if (!empfaenger.length) { const e = empfaengerAusText(text, eigene); if (e) empfaenger = [e]; }
+    /* Weiterleitungen an das eigene Postfach, die unterwegs hängen blieben, sind keine verschickten Mails */
+    const meine = new Set(eigene.map(klein)); const fremd = empfaenger.filter(e => !meine.has(e));
+    if (empfaenger.length ? !fremd.length : (text.match(ADR) || []).some(a => meine.has(klein(a)))) return null;
+    empfaenger = fremd;
     /* Kopfzeilen der ursprünglichen Mail stehen hinter dem Bericht */
     const ab = rumpf.search(/^content-type:\s*(?:message\/rfc822|text\/rfc822-headers)/im), orig = ab >= 0 ? rumpf.slice(ab) : '';
     const id = /^message-id:\s*(<[^>\s]+>)/im.exec(orig);
