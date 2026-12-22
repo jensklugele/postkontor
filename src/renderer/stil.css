@@ -1000,14 +1000,39 @@ main.lesen, #lesen { min-width: 0; overflow-x: hidden; }
 .ma-fuss { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--linie); display: flex; justify-content: flex-start; }
 @media print { .ma-fuss { display: none !important; } }
 
-/* Niemand da: Zierbewegungen halten an. Alles, was laufende Arbeit zeigt, bewegt sich weiter. */
-body.ruht *:not(.arbeitet, .arbeitet *, .laeuft *, .laser.an *, .ki-denkt *, .zahnrad-lader, .aktiv, .jet-bahn *, .sperrbild *),
-body.ruht *:not(.arbeitet, .arbeitet *, .laeuft *, .laser.an *, .ki-denkt *, .zahnrad-lader, .aktiv, .jet-bahn *, .sperrbild *)::before,
-body.ruht *:not(.arbeitet, .arbeitet *, .laeuft *, .laser.an *, .ki-denkt *, .zahnrad-lader, .aktiv, .jet-bahn *, .sperrbild *)::after { animation-play-state: paused !important; }
-.schreiben .sw-an-zeile > label { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; }
-.schreiben .sw-an-zeile { align-items: center; }
-.schreiben .sw-kontakt-knopf { height: 36px; flex: 0 0 auto; }
-.schreiben .sw-kontakt-feld { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); flex-shrink: 0; }
-.banner .marke, .banner .banner-haus { flex-shrink: 0; }
-@media (max-width: 1280px) { .banner { gap: 10px; } .banner .marke span { display: none; } }
-@media (max-width: 1180px) { .banner { padding-right: 140px; } .banner .marke div { display: none; } }
+/* Hamburger-Menü oben und an jedem Konto */
+.hm-knopf { flex: 0 0 auto; width: 38px; height: 34px; display: grid; place-items: center; border-radius: 10px; cursor: pointer; color: #e9e3ff; background: rgba(139,92,246,.14); border: 1px solid rgba(167,139,250,.45); -webkit-app-region: no-drag; app-region: no-drag; }
+.hm-knopf:hover, .hm-knopf[aria-expanded="true"] { background: rgba(139,92,246,.32); }
+.hm-knopf svg, .hm-klein svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.hm-klein { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 0; background: none; color: var(--leise); cursor: pointer; margin-left: 4px; }
+.hm-klein svg { width: 16px; height: 16px; }
+.hm-klein:hover, .hm-klein[aria-expanded="true"] { color: #fff; background: var(--lila-hauch); }
+.hm-knopf:focus-visible, .hm-klein:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: 2px; }
+.hm-menue { position: fixed; z-index: 200; min-width: 262px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 7px; border-radius: 14px; border: 1px solid rgba(196,181,253,.4); background: #17131f; box-shadow: 0 20px 46px rgba(0,0,0,.65), 0 0 24px -8px rgba(139,92,246,.7); animation: menueRein .16s var(--kurve); }
+.hm-menue > button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 11px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.hm-menue > button:hover, .hm-menue > button:focus-visible { background: var(--lila-hauch); color: #fff; outline: none; }
+.hm-menue > button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--lila-hell); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hm-menue > button.rot svg { stroke: var(--rot); }
+.hm-menue > button b { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 11px; text-align: center; font-size: 12px; background: #dc2626; color: #fff; }
+.hm-menue hr { height: 1px; margin: 6px 4px; border: 0; background: var(--linie); }
+.hm-titel { padding: 6px 11px 4px; font-size: 12px; font-weight: 600; color: var(--leise); }
+.hm-groesse { display: flex; align-items: center; gap: 5px; padding: 5px 11px; font-size: 14px; } .hm-groesse span { margin-right: auto; } .hm-groesse output { min-width: 46px; text-align: center; font-size: 13px; color: var(--leise); }
+.hm-groesse button { min-width: 32px; height: 30px; border-radius: 8px; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; } .hm-groesse button:hover, .hm-groesse button:focus-visible { border-color: var(--lila-hell); outline: none; }
+
+/* Nicht angekommen: ruhig, solange nichts offen ist, rot, sobald etwas wartet */
+.unz-knopf { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--linie); background: transparent; color: var(--leise); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+.unz-knopf svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.unz-knopf:hover { color: #fff; border-color: var(--rot); }
+.unz-knopf.hat { color: #ffe4e4; font-weight: 600; border-color: rgba(248,113,113,.75); background: rgba(220,38,38,.2); box-shadow: 0 0 18px -6px #ef4444; }
+.unz-knopf.hat:hover { background: rgba(220,38,38,.34); }
+.unz-knopf:focus-visible { outline: 2px solid var(--rot); outline-offset: 2px; }
+.unz-knopf b { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 12px; text-align: center; font-size: 12.5px; background: #dc2626; color: #fff; } .unz-knopf b[hidden] { display: none; }
+.unz-dialog { width: min(760px, 94vw); } .unz-text { text-align: left; }
+.unz-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; max-height: 56vh; overflow: auto; } .unz-liste .leer { padding: 18px 4px; color: var(--gruen); }
+.unz { display: grid; gap: 5px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(248,113,113,.5); background: rgba(220,38,38,.09); } .unz.erledigt { border-color: var(--linie); background: none; }
+.unz-kopf { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .unz-kopf b { overflow-wrap: anywhere; } .unz-kopf i { font-style: normal; font-size: 12px; color: var(--rot); } .unz-kopf time { margin-left: auto; font-size: 12.5px; color: var(--leise); }
+.unz-grund { color: var(--rot); font-size: 14px; } .unz.erledigt .unz-grund { color: var(--leise); }
+.unz-betreff { font-size: 13.5px; color: var(--leise); } .unz-betreff .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+.unz-knoepfe { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; } .unz-knoepfe .knopf { padding: 7px 12px; font-size: 13px; }
+.konto { grid-template-columns: auto 12px 1fr auto auto; } .konto .hm-klein { grid-column: 5; margin-left: -4px; }
+.unz-knopf span { white-space: nowrap; } .unz-dialog .knoepfe { justify-content: space-between; }

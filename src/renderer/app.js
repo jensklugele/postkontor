@@ -42,6 +42,7 @@ async function kontenLaden() {
     const pfeil = ordner.length ? el('button', { type: 'button', class: 'o-pfeil' + (auf ? ' auf' : ''), title: auf ? 'Ordner einklappen' : 'Ordner und Labels zeigen', 'aria-label': (auf ? 'Ordner einklappen: ' : 'Ordner zeigen: ') + k.name, 'aria-expanded': String(auf),
       onclick: (e) => { e.stopPropagation(); auf ? zustand.offen.delete(k.id) : zustand.offen.add(k.id); kontenLaden(); } }, S('M9 6l6 6-6 6')) : null;
     if (pfeil) b.prepend(pfeil);
+    b.append(el('button', { type: 'button', class: 'hm-klein', title: 'Menü für dieses Konto', 'aria-label': 'Menü für ' + k.name, 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); window.kontoMenue && window.kontoMenue(k, e.currentTarget, { auf, ordner: ordner.length > 0 }); }, onkeydown: (e) => e.stopPropagation(), ondblclick: (e) => e.stopPropagation() }, S('M5 7h14M5 12h14M5 17h14')));
     const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.gewaehlt = null; kontenLaden(); listeLaden(); };
     b.addEventListener('click', waehlen);
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehlen(); } });
@@ -525,6 +526,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
     $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.sichtbar ? ' · liegt in „Gesendet“.' : '.');
     meldung(`Gesendet an ${erg.value.an}` + (erg.value.sichtbar ? '. Liegt in „Gesendet“.' : '.'));
     $('#sg-ansage').textContent = 'Mail gesendet.';
+    if (erg.value.abgelehnt && erg.value.abgelehnt.length) { meldung('Nicht angenommen: ' + erg.value.abgelehnt.join(', ') + '. Steht links unter „Nicht angekommen“.', 'schlecht'); if (window.unzAktualisieren) window.unzAktualisieren(); }
   } else {
     $('#schreiben').showModal();
     const m = $('#sw-meldung'); m.textContent = String(erg.reason && erg.reason.message || erg.reason).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); m.className = 'meldung schlecht';
@@ -744,7 +746,7 @@ const ki = window.KiOberflaeche(api, el, $);
 await ki.aktualisieren();
 setInterval(() => ki.aktualisieren().catch(() => {}), 30000);
 /* Brücke für Adressbuch und Labels (eigene Dateien) */
-window.pk = { api, el, S, zustand, meldung, schreibenOeffnen, kontenLaden, listeLaden, ORDNER_BILD,
+window.pk = { api, el, S, zustand, meldung, oeffnen, kontoDialog, textAusHtml, nachHause, schreibenOeffnen, kontenLaden, listeLaden, ORDNER_BILD,
   ordnerOeffnen: async (kontoId, pfad, name) => { zustand.ordner = { kontoId, pfad, name }; zustand.kontoId = null; zustand.gewaehlt = null; zustand.offen.add(kontoId); $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); } };
 zustand.vorlagen = await api.vorlagen();
 await lokalZeigen();
@@ -755,7 +757,14 @@ await kontenLaden(); await listeLaden();
    (Laserkanten, Regen, Zahnräder). Das schont Prozessor und Grafikkarte. Bei der ersten Bewegung läuft alles weiter. */
 {
   let zuletztDa = Date.now();
-  const ruhe = () => { const r = !document.hasFocus() || Date.now() - zuletztDa > 60000; if (r !== document.body.classList.contains('ruht')) document.body.classList.toggle('ruht', r); };
+  /* Nur endlose Bewegungen anhalten. Einblendungen (Menüs, Fenster) und alles, was laufende Arbeit zeigt, bleiben unberührt. */
+  const ARBEIT = '.arbeitet, .laeuft, .laser.an, .ki-denkt, .zahnrad-lader, .aktiv, .jet-bahn, .sperrbild';
+  let angehalten = [];
+  const ruhe = () => {
+    const r = !document.hasFocus() || Date.now() - zuletztDa > 60000; document.body.classList.toggle('ruht', r);
+    if (r) for (const a of document.getAnimations()) { const e = a.effect; if (a.playState === 'running' && e && e.getTiming().iterations === Infinity && e.target && !e.target.closest(ARBEIT)) { a.pause(); angehalten.push(a); } }
+    if (!r && angehalten.length) { angehalten.forEach(a => { try { if (a.playState === 'paused') a.play(); } catch {} }); angehalten = []; }
+  };
   const da = () => { zuletztDa = Date.now(); if (document.body.classList.contains('ruht')) ruhe(); };
   for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, da, { passive: true, capture: true });
   addEventListener('focus', () => { zuletztDa = Date.now(); ruhe(); }); addEventListener('blur', ruhe); setInterval(ruhe, 5000);

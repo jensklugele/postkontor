@@ -3,6 +3,7 @@
    Beim ersten Abholen die letzten MAX_ERST Mails, danach nur, was fehlt. */
 const { ImapFlow } = require('imapflow');
 const { simpleParser } = require('mailparser');
+const UNZ = require('./unzustellbar');
 
 const MAX_ERST = 300;
 
@@ -64,10 +65,12 @@ function leseAnfrage(p) {
   return a ? String(a).trim().slice(0, 254) : null;
 }
 
-async function zerlegen(quelle, eintrag) {
+async function zerlegen(quelle, eintrag, eigene = []) {
   const p = await simpleParser(quelle, { skipImageLinks: true });
   const von = p.from && p.from.value && p.from.value[0] || {};
+  let unzustellbar = null; try { unzustellbar = UNZ.erkennen({ vonAdresse: von.address, betreff: p.subject, text: p.text }, { roh: quelle, eigene }); } catch {}
   return {
+    unzustellbar,
     messageId: p.messageId || (eintrag.envelope && eintrag.envelope.messageId) || '',
     vonName: von.name || null, vonAdresse: von.address || null,
     an: adressen(p.to), cc: adressen(p.cc),
@@ -178,7 +181,7 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
       for await (const voll of c.fetch(uidBereich(wartet.keys()), { uid: true, source: true }, { uid: true })) {
         const e = wartet.get(voll.uid); if (!e || !voll.source) continue;
         wartet.delete(voll.uid);
-        const m = await zerlegen(voll.source, e);
+        const m = await zerlegen(voll.source, e, [konto.adresse]);
         const r = await db.nachrichtSpeichern(konto.id, ordner, uidv, e.uid, m); geladen++;
         if (r === 'neu') ergebnis.neu++; else if (r === 'doppelt') ergebnis.doppelt++;
         stand(r === 'neu');

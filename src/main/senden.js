@@ -121,7 +121,10 @@ async function verschicken(konto, passwort, entwurf) {
     if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT/i.test(s)) throw new Error('Der Mailserver ist nicht erreichbar. Internet prüfen und noch einmal senden.');
     throw new Error('Senden fehlgeschlagen: ' + s.slice(0, 160));
   } finally { transport.close(); }
-  return { ok: true, messageId: info.messageId, an: msg.to, roh };
+  /* Einzelne Empfänger können sofort abgelehnt werden, während die Mail an die anderen rausgeht */
+  const abgelehnt = (info.rejected || []).map(a => String(a.address || a));
+  const mid = /^message-id:\s*(<[^>\s]+>)/im.exec(roh.subarray(0, 20000).toString('latin1'));
+  return { ok: true, messageId: mid ? mid[1] : info.messageId, an: msg.to, abgelehnt, roh };
 }
 async function senden(konto, passwort, entwurf) {
   const { roh, ...r } = await verschicken(konto, passwort, entwurf);

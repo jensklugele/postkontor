@@ -1,6 +1,6 @@
 'use strict';
 /* Brücke zur Oberfläche: nur fest benannte Funktionen, kein Zugriff auf Node. */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const auf = (kanal) => (fn) => { const h = (_e, d) => fn(d); ipcRenderer.on(kanal, h); return () => ipcRenderer.removeListener(kanal, h); };
 contextBridge.exposeInMainWorld('post', {
   vorlagen: () => ipcRenderer.invoke('post:vorlagen'),
@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('post', {
   beimOrdnerNeu: auf('post:ordner-neu'),
   senden: (e) => ipcRenderer.invoke('post:senden', e),
   kiStatus: () => ipcRenderer.invoke('post:ki-status'),
+  unzustellbar: (a) => ipcRenderer.invoke('post:unzustellbar', a),
+  schriftgroesse: (f) => webFrame.setZoomFactor(Math.min(1.5, Math.max(0.8, Number(f) || 1))),
   mistralWecken: () => ipcRenderer.invoke('post:mistral-wecken'),
   beimHinweis: auf('post:hinweis'),
   kiLaden: (k) => ipcRenderer.invoke('post:ki-laden', k),

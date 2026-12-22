@@ -3,6 +3,7 @@
    Grundregel: Eine Mail ist EINE Mail. Kommt dieselbe Message-ID über zwei Postfächer an
    (typisch: Weiterleitung IONOS → Gmail), wird sie nur einmal gespeichert und als Fundort vermerkt. */
 const crypto = require('node:crypto');
+const UNZ = require('./unzustellbar');
 
 const SCHEMA = `
 create table if not exists konten (
@@ -68,6 +69,16 @@ alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table absender drop constraint if exists absender_regel_check;
 alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat', 'rechnung'));
+create table if not exists merker (schluessel text primary key, wert text not null);
+create table if not exists unzustellbar (
+  meldung_id text not null,          -- Message-ID der Meldung (oder der eigenen Mail, wenn der Server sofort abgelehnt hat)
+  empfaenger text not null,
+  grund text not null,
+  original_id text,
+  zeit timestamptz not null default now(),
+  erledigt boolean not null default false,
+  primary key (meldung_id, empfaenger)
+);
 create table if not exists kontakte (
   adresse text primary key,
   name text not null default '',
@@ -145,6 +156,10 @@ function kennung(m) {
   return 'ohne-id:' + crypto.createHash('sha256').update(roh).digest('hex').slice(0, 32);
 }
 
+/* Eine Meldung „nicht angekommen“ merken; schon erledigte bleiben erledigt */
+async function unzEintragen(t, mid, u, zeit, erledigt = false) {
+  for (const e of (u.empfaenger.length ? u.empfaenger : ['']).slice(0, 50)) await t(`insert into unzustellbar (meldung_id, empfaenger, grund, original_id, zeit, erledigt) values ($1,$2,$3,$4,coalesce($5, now()),$6) on conflict do nothing`, [mid, e, u.grund, u.originalId || null, zeit || null, erledigt]);
+}
 async function oeffnen({ ordner } = {}) {
   const { PGlite } = await import('@electric-sql/pglite');
   if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
@@ -237,6 +252,7 @@ async function oeffnen({ ordner } = {}) {
         if (da.length) return 'bekannt';
         let ergebnis = 'neu';
         let n = await t('select id from nachrichten where message_id = $1', [mid]);
+        if (m.unzustellbar) await unzEintragen(t, mid, m.unzustellbar, m.datum);
         if (n.length) ergebnis = 'doppelt';
         else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an)
                           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id`,
@@ -250,6 +266,42 @@ async function oeffnen({ ordner } = {}) {
       if (r !== 'bekannt') veraltet = true;
       return r;
     },
+
+    /* ---------- Nicht angekommen ---------- */
+    /* Einmalig: schon vorhandene Meldungen im Bestand finden. Was älter als 30 Tage ist, gilt als erledigt. */
+    async unzustellbarNachtragen() {
+      if ((await q(`select 1 from merker where schluessel = 'unzustellbar-1'`)).length) return 0;
+      const eigene = (await q('select adresse from konten')).map(k => k.adresse); if (!eigene.length) return 0;
+      const rows = await q(`select distinct on (id) id, message_id, von_adresse, betreff, text, datum from nachrichten
+        where von_adresse ~* '^(mailer-?daemon|mail-?daemon|postmaster|microsoftexchange|mail\\.delivery)' or betreff ~* '(automatische (antwort|e-?mail)|auto(matic|mated)?[- ]?(reply|antwort|response)|^ *(re|aw|antwort|abwesen))' order by id`);
+      let n = 0;
+      for (const r of rows) { const u = UNZ.erkennen({ vonAdresse: r.von_adresse, betreff: r.betreff, text: r.text }, { eigene }); if (!u) continue; n++; await unzEintragen(q, r.message_id, u, r.datum, !r.datum || Date.now() - new Date(r.datum) > 30 * 864e5); }
+      await q(`insert into merker (schluessel, wert) values ('unzustellbar-1', $1) on conflict do nothing`, [String(n)]);
+      return n;
+    },
+    async unzustellbarMerken(messageId, empfaenger, grund) { await unzEintragen(q, String(messageId).trim().toLowerCase(), { empfaenger: empfaenger.map(e => e.toLowerCase()), grund, originalId: String(messageId).trim().toLowerCase() }, null); },
+    /* Alle Konten, je Empfänger ein Eintrag (mit Anzahl), das Neueste oben. Meldungen im Spam zählen nur, wenn es die
+       eigene Mail dazu wirklich gibt; sonst sind es gefälschte. */
+    async unzustellbarListe(erledigt = false) {
+      const rows = await q(`select u.*, m.id as meldung, m.betreff as meldung_betreff,
+          exists (select 1 from fundorte f left join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = m.id and coalesce(o.art, 'eigen') not in ('spam', 'papierkorb')) as offen_da,
+          exists (select 1 from fundorte f left join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = m.id and o.art = 'spam') as im_spam
+        from unzustellbar u left join lateral (select id, betreff from nachrichten where message_id = u.meldung_id limit 1) m on true
+        where u.erledigt = $1 order by u.zeit desc limit 400`, [!!erledigt]);
+      const nach = new Map();
+      for (const r of rows) {
+        const o = (await q(`select s.id, s.betreff, s.datum, f.konto_id, k.name as konto, k.farbe from nachrichten s join fundorte f on f.nachricht_id = s.id
+            join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner and o.art = 'gesendet' join konten k on k.id = f.konto_id
+          where s.message_id = $1 or ($2 <> '' and position($2 in lower(coalesce(s.an, '') || ' ' || coalesce(s.cc, ''))) > 0 and s.datum between $3::timestamptz - interval '6 days' and $3::timestamptz + interval '10 minutes')
+          order by (s.message_id = $1) desc, s.datum desc limit 1`, [r.original_id || '', r.empfaenger, r.zeit]))[0] || null;
+        if (!o && !r.offen_da) continue;
+        const k = r.empfaenger || 'm:' + r.meldung_id;
+        const g = nach.get(k); if (g) { g.anzahl++; g.schluessel.push(r.meldung_id); continue; }
+        nach.set(k, { empfaenger: r.empfaenger, grund: r.grund, zeit: r.zeit, meldung: r.meldung, original: o && o.id, betreff: o ? o.betreff : null, konto_id: o && o.konto_id, konto: o && o.konto, farbe: o && o.farbe, anzahl: 1, schluessel: [r.meldung_id] });
+      }
+      return [...nach.values()];
+    },
+    async unzustellbarErledigt(empfaenger, schluessel, wert = true) { await q('update unzustellbar set erledigt = $3 where empfaenger = $1 and meldung_id = any($2::text[])', [String(empfaenger || ''), schluessel || [], !!wert]); },
 
     /* ---------- Anzeigen ---------- */
     async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null } = {}) {

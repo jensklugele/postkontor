@@ -421,7 +421,14 @@ function ipc() {
     const { roh, ...erg } = await SENDEN.verschicken(k, passwort, entwurf);
     /* Ab hier ist die Mail draußen: Ein Fehler beim Ablegen darf nicht wie ein Sendefehler aussehen, sonst geht sie zweimal raus */
     let sichtbar = false; try { sichtbar = await nachDemSenden(k, passwort, roh); } catch (e) { protokollZeile('Nach dem Senden: ' + e.message); }
+    if (erg.abgelehnt.length) { try { await db.unzustellbarMerken(erg.messageId, erg.abgelehnt, 'Der Mailserver hat diese Adresse sofort abgelehnt.'); } catch (e) { protokollZeile('Nicht angekommen merken: ' + e.message); } }
     return { ...erg, sichtbar };
+  });
+  /* Nicht angekommen: Sammelstelle über alle Konten */
+  ipcMain.handle('post:unzustellbar', async (_e, a = {}) => {
+    if (a.art === 'erledigt') { await db.unzustellbarErledigt(a.empfaenger, a.schluessel, a.wert !== false); return true; }
+    const n = await db.unzustellbarNachtragen(); if (n) protokollZeile(`Nicht angekommen: ${n} Meldungen im Bestand gefunden`);
+    return db.unzustellbarListe(!!a.erledigt);
   });
   ipcMain.handle('post:lesebestaetigung', async (_e, id, senden) => {
     const n = await db.nachricht(Number(id));

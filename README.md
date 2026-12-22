@@ -38,6 +38,10 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 <p align="center"><img src="bilder/kontakt-aus-mail.png" alt="Eine Mail in Postkontor, darüber der eben gespeicherte Kontakt mit Name, Firma und Telefon" width="100%"></p>
 
+**Was nicht ankommt, fällt auf.** Ein Tippfehler in der Adresse, ein Postfach, das es nicht mehr gibt, und schon wartet man auf eine Antwort, die nie kommt. Postkontor sammelt solche Meldungen aus allen Konten hinter einem Knopf, der rot leuchtet, sobald etwas offen ist. Dort steht der Grund in einfachen Worten, und mit einem Klick geht die Mail mit der richtigen Adresse noch einmal raus.
+
+<p align="center"><img src="bilder/nicht-angekommen.png" alt="Sammelstelle Nicht angekommen mit Empfänger, Grund und den Knöpfen zum Ansehen und noch einmal Senden" width="100%"></p>
+
 **Aus der Mail direkt in die Rechnung.** Ein Klick auf „Für Kontor“, und Postkontor holt Kunde, Objekt und Auftrag aus der Mail und schickt sie als Arbeitsnotiz an mein Rechnungsprogramm.
 
 Unterm Strich: Das Sortieren von Hand fällt weg, das Postfach bleibt aufgeräumt, und die Zeit ist wieder für die eigentliche Arbeit da.
@@ -157,7 +161,6 @@ Die wichtigste Regel: **Die Mails bleiben auf dem eigenen Rechner.** Sie werden 
 - Suche im ganzen Text der Mails
 - der Kalender, mit Terminen aus Mails
 - die Übernahme alter Mails aus Thunderbird
-- ein Menü mit Einstellungen für Schriftgröße und Ansicht
 
 ## Angekündigt: das große Vorhaben
 
