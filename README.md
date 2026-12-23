@@ -1,13 +1,16 @@
 <div align="center">
 
+<img src="bilder/banner.svg" alt="Postkontor. Das Mailprogramm aus dem Hausmeisterbüro." width="100%">
+
 # Postkontor
 
 **Das Mailprogramm aus dem Hausmeisterbüro.**
-Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu Hause.
 
-**Version 1.0 · erster großer Meilenstein · täglich im Einsatz · Setup folgt**
+Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu Hause.<br><sub>Version 1 · täglich im Einsatz · Open Source (Apache-2.0) · Setup folgt</sub>
 
 </div>
+
+<p align="center"><a href="https://github.com/jensklugele/jensklugele">Startseite</a> · <a href="https://github.com/jensklugele/kontor-frei">Kontor</a> · <b>Postkontor</b> · <a href="https://github.com/jensklugele/uebergabe-app">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero">Hausmeister Hero</a></p>
 
 ---
 
@@ -73,23 +76,7 @@ Wichtig dabei: Mistral entscheidet nichts allein. Gesendet wird nur auf Klick, a
 
 Am meisten überrascht hat mich, wie schnell das geht. Kein Rechenzentrum, sondern ein normaler Büro-PC mit einer Grafikkarte, wie man sie auch zum Spielen kauft:
 
-```
-C:\POSTKONTOR> MISTRAL /STATUS
-
-  POSTKONTOR 1.0  (C) JK SOFT            KI-MODUL: MISTRAL NEMO
-  ============================================================
-  PROZESSOR ......... AMD RYZEN 7 7700X  8 KERNE / 16 THREADS
-  SPEICHER .......... 32768 KB x 1024    OK
-  GRAFIK ............ NVIDIA RTX 4070    12 GB
-  SYSTEM ............ WINDOWS 11 HOME    64 BIT
-  MODELL IM VRAM .... JA, VOLLSTAENDIG
-  INTERNET .......... NICHT NOETIG
-  MAILS VERLASSEN PC  0
-
-  STATUS: BEREIT.  SORTIERT IM HINTERGRUND.  KEIN KAFFEE NOETIG.
-
-C:\POSTKONTOR> _
-```
+<img src="bilder/dos-mistral.svg" alt="Grüner DOS-Bildschirm: Mistral NeMo läuft vollständig auf der eigenen Grafikkarte, kein Internet nötig, null Mails verlassen den Rechner" width="100%">
 
 Das Modell passt komplett in den Speicher der Grafikkarte. Zusammenfassungen und Antwortvorschläge kommen in wenigen Sekunden, und das Aufräumen läuft nebenher, ohne dass die Arbeit stockt. Oben im Programm steht immer, was Mistral gerade tut: „bereit“, „liest“ oder „sortiert 12 von 40“.
 
@@ -188,3 +175,14 @@ Wer Erfahrung mit Mailprogrammen, Electron oder lokalen Sprachmodellen hat, ist 
 ## Lizenz
 
 Apache-2.0, siehe [LICENSE](LICENSE).
+
+## Das Kontor-Universum
+
+| | |
+|---|---|
+| [**Startseite**](https://github.com/jensklugele/jensklugele) | Wer dahintersteckt, und wie alles zusammenhängt |
+| [**Kontor**](https://github.com/jensklugele/kontor-frei) | Rechnungen schreiben, auch per Sprache |
+| [**Übergabekontor**](https://github.com/jensklugele/uebergabe-app) | Wohnungen und Zimmer übergeben, mit Fotos und Unterschrift |
+| [**Hausmeister Hero**](https://github.com/jensklugele/hausmeister-hero) | Das Spiel zum Feierabend |
+
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig<br>Ideen aus dem Handwerk, Code aus der KI, Daten in der eigenen Hand.</sub></p>
