@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bilder/banner.svg" alt="Postkontor. Das Mailprogramm aus dem Hausmeisterbüro." width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/banner.svg"><img src="bilder/banner.svg" alt="Postkontor. Das Mailprogramm aus dem Hausmeisterbüro." width="100%"></picture>
 
 # Postkontor
 
@@ -78,7 +78,7 @@ Wichtig dabei: Mistral entscheidet nichts allein. Gesendet wird nur auf Klick, a
 
 Am meisten überrascht hat mich, wie schnell das geht. Kein Rechenzentrum, sondern ein normaler Büro-PC mit einer Grafikkarte, wie man sie auch zum Spielen kauft:
 
-<img src="bilder/dos-mistral.svg" alt="Grüner DOS-Bildschirm: Mistral NeMo läuft vollständig auf der eigenen Grafikkarte, kein Internet nötig, null Mails verlassen den Rechner" width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/dos-mistral.svg"><img src="bilder/dos-mistral.svg" alt="Grüner DOS-Bildschirm: Mistral NeMo läuft vollständig auf der eigenen Grafikkarte, kein Internet nötig, null Mails verlassen den Rechner" width="100%"></picture>
 
 Das Modell passt komplett in den Speicher der Grafikkarte. Zusammenfassungen und Antwortvorschläge kommen in wenigen Sekunden, und das Aufräumen läuft nebenher, ohne dass die Arbeit stockt. Oben im Programm steht immer, was Mistral gerade tut: „bereit“, „liest“ oder „sortiert 12 von 40“.
 

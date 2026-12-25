@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="bilder/banner-en.svg" alt="Postkontor. The mail app from the caretaker's office." width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/banner-en.svg"><img src="bilder/banner-en.svg" alt="Postkontor. The mail app from the caretaker's office." width="100%"></picture>
 
 # Postkontor
 
@@ -78,7 +78,7 @@ Important: Mistral decides nothing on its own. Mail is only sent when I click, K
 
 What surprised me most is how fast it is. Not a data centre, just an ordinary office PC with a graphics card you would also buy for gaming:
 
-<img src="bilder/dos-mistral-en.svg" alt="Green DOS screen: Mistral NeMo runs entirely on the local graphics card, no internet needed, zero mails leave the computer" width="100%">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/ruhig/dos-mistral-en.svg"><img src="bilder/dos-mistral-en.svg" alt="Green DOS screen: Mistral NeMo runs entirely on the local graphics card, no internet needed, zero mails leave the computer" width="100%"></picture>
 
 The model fits completely into the memory of the graphics card. Summaries and suggested replies take a few seconds, and tidying up runs on the side without slowing down work. At the top of the program you always see what Mistral is up to: "ready", "reading" or "sorting 12 of 40".
 
