@@ -684,7 +684,7 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .ms-nabe { fill: #0b0a0d; } .ms-ring { fill: none; stroke: rgba(0,0,0,.35); stroke-width: .8; } .ms-speiche { stroke: #0b0a0d; stroke-width: 1; stroke-linecap: round; }
 .ms-halter { fill: #85828a; } .ms-beton { fill: #5f5c63; stroke: #85828a; stroke-width: .6; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .ms-name { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(196,181,253,.62); }
-@media (max-width: 1180px) { .maschine { display: none; } }
+@media (max-width: 1180px) { .banner .marke > div, .banner .pk-uhr { display: none; } .banner { gap: 10px; } }
 
 /* Zeitstempel in der Mailansicht, lila hervorgehoben */
 .ma-zeitstempel { display: grid; justify-items: end; gap: 1px; padding: 6px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(139,92,246,.20), rgba(109,40,217,.10)); border: 1px solid rgba(167,139,250,.38); box-shadow: 0 0 18px -10px #8b5cf6; }
@@ -1048,3 +1048,10 @@ main.lesen, #lesen { min-width: 0; overflow-x: hidden; }
 .zk-offen svg { stroke: var(--gold); } .zk-offen:hover { background: rgba(242,201,76,.15); border-color: rgba(242,201,76,.55); box-shadow: 0 0 10px -3px var(--gold); }
 .zk-offen[aria-pressed="true"] { opacity: 1; background: rgba(242,201,76,.24); border-color: rgba(242,201,76,.7); }
 @media (prefers-reduced-motion: reduce) { .mail.offen { animation: none !important; } }
+
+/* ---------- Mac: links Platz für die Ampelknöpfe, rechts braucht es keinen ---------- */
+.os-mac .banner { padding-left: 92px; padding-right: 16px; }
+/* ---------- Kleinere Fenster: Name nie unter den Knöpfen, rechts nichts abgeschnitten ---------- */
+.banner .marke { flex: 0 0 auto; }
+@media (max-width: 1420px) { .banner .maschine { display: none; } }
+@media (max-width: 1180px) { .banner .marke > div, .banner .pk-uhr { display: none; } .banner { gap: 10px; } }

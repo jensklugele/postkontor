@@ -1,6 +1,6 @@
 {
   "name": "postkontor",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Postkontor – Mailprogramm im Kontor-Stil. Mehrere Postfächer, Daten bleiben auf dem eigenen Rechner.",
   "main": "src/main/main.js",
   "author": "Jens Kutzscher · JK Soft",
@@ -22,6 +22,28 @@
     ],
     "directories": {
       "output": "release"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "Postkontor-${version}-${arch}.${ext}",
+      "hardenedRuntime": true
     }
   },
   "devDependencies": {

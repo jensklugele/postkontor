@@ -54,6 +54,6 @@
   $('#lr-suche').addEventListener('input', zeigen);
   document.addEventListener('keydown', (e) => {
     if (!raum.hidden && e.key === 'Escape') { e.preventDefault(); schliessen(); }
-    else if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) { e.preventDefault(); raum.hidden ? oeffnen() : schliessen(); }
+    else if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'L' || e.key === 'l')) { e.preventDefault(); raum.hidden ? oeffnen() : schliessen(); }
   });
 })();

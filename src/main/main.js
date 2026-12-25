@@ -42,7 +42,7 @@ async function datenbankOeffnen() {
 async function ordnerWechseln(gewaehlt, { vorhandeneNutzen = null } = {}) {
   if (laeuft) throw new Error('Gerade werden Mails abgeholt. Bitte kurz warten und dann noch einmal.');
   const alt = datenOrdner(), ziel = ABLAGE.zielOrdner(gewaehlt);
-  if (ABLAGE.liegtIn(app.getAppPath(), ziel)) throw new Error('Dieser Ordner gehört zum Programm selbst. Bitte einen anderen wählen, z. B. D:\\kontor.');
+  if (ABLAGE.liegtIn(app.getAppPath(), ziel)) throw new Error('Dieser Ordner gehört zum Programm selbst. Bitte einen anderen wählen' + (process.platform === 'win32' ? ', z. B. D:\\kontor.' : ', z. B. einen Ordner in „Dokumente“.'));
   if (path.resolve(alt).toLowerCase() === path.resolve(ziel).toLowerCase()) return { ordner: ziel, unveraendert: true };
   const zielHatDaten = !ABLAGE.istLeerOderNeu(ziel);
   if (zielHatDaten && vorhandeneNutzen === null) {
@@ -481,10 +481,9 @@ async function wetter() {
 /* ---------- KI-Helfer ---------- */
 /* Ist Ollama installiert, läuft aber nicht, startet Postkontor es leise im Hintergrund (höchstens alle 60 s ein Versuch). */
 let ollamaVersuch = 0;
+const SYSTEM = require('./menueleiste.js');
 function ollamaPfad() {
-  if (process.platform !== 'win32') return null;
-  const orte = [path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama', 'ollama.exe'), path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Ollama', 'ollama.exe')];
-  return orte.find(o => { try { return fs.existsSync(o); } catch { return false; } }) || null;
+  return SYSTEM.ollamaOrte(process.platform, process.env, app.getPath('home')).find(o => { try { return fs.existsSync(o); } catch { return false; } }) || null;
 }
 async function ollamaStatus() {
   const s = await KI.status();
@@ -502,10 +501,10 @@ function mistralWecken() {
   return weckt || (weckt = (async () => {
     let s = await KI.status();
     if (!s.laeuft) {
-      if (process.platform === 'win32' && !ollamaPfad()) throw new Error('Das Programm Ollama ist auf diesem Rechner nicht zu finden.');
+      if (process.platform !== 'linux' && !ollamaPfad()) throw new Error('Das Programm Ollama ist auf diesem Rechner nicht zu finden.');
       ollamaVersuch = 0;
       for (let i = 0; i < 20 && !s.laeuft; i++) { await ollamaStatus(); await new Promise(r => setTimeout(r, 1500)); s = await KI.status(); }
-      if (!s.laeuft) throw new Error('Ollama startet nicht. Bitte Ollama einmal über das Startmenü öffnen und dann noch einmal wecken.');
+      if (!s.laeuft) throw new Error('Ollama startet nicht. ' + (process.platform === 'darwin' ? 'Bitte Ollama einmal im Ordner „Programme“ öffnen' : 'Bitte Ollama einmal über das Startmenü öffnen') + ' und dann noch einmal wecken.');
     }
     if (!s.modelle.mistral) throw new Error('Das Modell mistral-nemo fehlt noch. Ein Klick auf „Mistral laden“ holt es.');
     await KI.wecken('mistral');
@@ -601,7 +600,7 @@ function fensterOeffnen() {
   fenster = new BrowserWindow({
     width: 1440, height: 900, minWidth: 980, minHeight: 620, backgroundColor: '#0b0a0d', title: 'Postkontor',
     /* keine graue Windows-Leiste: eigener Banner, die Fensterknöpfe zeichnet Windows passend dunkel darüber */
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#c4b5fd', height: 52 },
+    ...SYSTEM.rahmen(process.platform),
     icon: path.join(__dirname, '..', 'renderer', 'assets', 'postkontor.png'),
     webPreferences: { preload: path.join(__dirname, '..', 'preload', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true }
   });
@@ -651,7 +650,11 @@ function anzeigeProtokoll() {
 }
 
 app.whenReady().then(async () => {
-  Menu.setApplicationMenu(null);
+  const leiste = SYSTEM.vorlage(process.platform, { tu: (was) => {
+    if (was === 'hilfe') return shell.openExternal('https://github.com/jensklugele/postkontor');
+    if (fenster && !fenster.isDestroyed()) { fenster.show(); melden('post:menue', was); }
+  } });
+  Menu.setApplicationMenu(leiste ? Menu.buildFromTemplate(leiste) : null);
   anzeigeProtokoll();
   if (!(await datenbankOeffnen())) return;
   verbindungUebernehmen();

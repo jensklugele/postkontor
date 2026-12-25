@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const auf = (kanal) => (fn) => { const h = (_e, d) => fn(d); ipcRenderer.on(kanal, h); return () => ipcRenderer.removeListener(kanal, h); };
 contextBridge.exposeInMainWorld('post', {
+  beimMenue: auf('post:menue'),
   vorlagen: () => ipcRenderer.invoke('post:vorlagen'),
   konten: () => ipcRenderer.invoke('post:konten'),
   kontoTesten: (k) => ipcRenderer.invoke('post:konto-testen', k),
