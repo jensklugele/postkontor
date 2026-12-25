@@ -10,6 +10,8 @@ Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu H
 
 </div>
 
+<p align="center"><b>Deutsch</b> · <a href="README.en.md">English</a></p>
+
 <p align="center"><a href="https://github.com/jensklugele/jensklugele">Startseite</a> · <a href="https://github.com/jensklugele/kontor-frei">Kontor</a> · <b>Postkontor</b> · <a href="https://github.com/jensklugele/uebergabe-app">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero">Hausmeister Hero</a></p>
 
 ---

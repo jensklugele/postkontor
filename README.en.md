@@ -1,0 +1,190 @@
+<div align="center">
+
+<img src="bilder/banner-en.svg" alt="Postkontor. The mail app from the caretaker's office." width="100%">
+
+# Postkontor
+
+**The mail app from the caretaker's office.**
+
+Three mailboxes, one view, one AI on your own computer. The mail stays at home.<br><sub>Version 1 · in daily use · open source (Apache-2.0) · installer to follow · user interface in German</sub>
+
+</div>
+
+<p align="center"><a href="README.md">Deutsch</a> · <b>English</b></p>
+
+<p align="center"><a href="https://github.com/jensklugele/jensklugele/blob/main/README.en.md">Home</a> · <a href="https://github.com/jensklugele/kontor-frei/blob/main/README.en.md">Kontor</a> · <b>Postkontor</b> · <a href="https://github.com/jensklugele/uebergabe-app/blob/main/README.en.md">Übergabekontor</a> · <a href="https://github.com/jensklugele/hausmeister-hero/blob/main/README.en.md">Hausmeister Hero</a></p>
+
+---
+
+<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Short demo: switching between business and private, opening a mail, passing a job to Kontor, opening labels and address book, getting suggestions while writing" width="100%"></p>
+<p align="center"><sub>A little demo (<a href="bilder/postkontor-vorfuehrung.mp4">also as a video</a>). All names and contents in the pictures are made up.</sub></p>
+
+## What it is about
+
+I am a caretaker in Leipzig, Germany, and run a small business. Almost everything reaches me by mail: jobs from property managers, defects reported by tenants, invoices, letters from the authorities, and private mail in between. It is spread over three mailboxes, and thanks to forwarding a lot of it ends up in the wrong one. Every day I lost time sorting, searching and shuffling things around.
+
+The well-known mail programs did not help. They are cluttered, or they send the data through somebody else's servers. So I had my own mail app developed. I am not the programmer here, I am the creative department: I have the ideas and explain in conversation what I need, and Claude by Anthropic writes the code. The result is Postkontor.
+
+Postkontor is the brother of [Kontor](https://github.com/jensklugele/kontor-frei/blob/main/README.en.md), my invoicing app, and looks the part: black, purple, white, and big clear type.
+
+## What Postkontor does all day
+
+**Everything in one place.** Business mail, invoice mail and private Gmail sit in one list, each mailbox in its own colour: purple for business, gold for invoices, green for private. If the same mail arrives by two routes, it still shows up only once.
+
+**Business stays business.** If a business mail lands in the private mailbox through forwarding, Postkontor notices and files it under business. Whatever is left over is read by Mistral in the background and separated into business, invoices and private. If you press "business" or "private" yourself, you always have the last word, and Postkontor remembers it for the next mails from that sender.
+
+**New mail is there at once.** Postkontor keeps a line open to every inbox. When a mail arrives, the server speaks up, and moments later it is in the list. Whatever I send shows up in "Sent" right away. Switching between business and private takes no waiting, and when nobody is at the desk the decorative animations pause so the computer stays quiet.
+
+**Folders and labels straight away.** All folders and Gmail labels appear in Postkontor, filled and sorted. One button opens the label room, where all folders spread across the whole screen as coloured tiles.
+
+**Writing as usual, only faster.** Fonts, colours, pictures and attachments, even whole folders. The address book suggests the right people while you type. If you don't feel like long sentences, jot down a few keywords and Mistral turns them into a finished mail.
+
+**New contacts with one click.** Below every mail there is an "add to contacts" button. Mistral reads name, company and phone number from the signature and adds the sender to the address book. Only what is really in the mail is used. The same works while writing, right next to the recipient.
+
+<p align="center"><img src="bilder/kontakt-aus-mail.png" alt="A mail in Postkontor with the contact just saved: name, company and phone number" width="100%"></p>
+
+**Read does not mean done.** A mail I still have to deal with gets a yellow laser edge in the list with one click, slowly running around it. It stays until the matter is settled.
+
+<p align="center"><img src="bilder/noch-zu-erledigen.png" alt="Two mails in the list with a yellow laser edge: read, but still to do" width="100%"></p>
+
+**You notice what did not arrive.** A typo in the address, a mailbox that no longer exists, and you wait for a reply that never comes. Postkontor collects such messages from all accounts behind one button that glows red as long as something is open. It gives the reason in simple words, and with one click the mail goes out again to the correct address.
+
+<p align="center"><img src="bilder/nicht-angekommen.png" alt="Collection of undelivered mails with recipient, reason and buttons to view and send again" width="100%"></p>
+
+**From the mail straight to the invoice.** One click on "for Kontor", and Postkontor picks customer, building and job from the mail and sends them to my invoicing app as a work note.
+
+The bottom line: no more sorting by hand, the mailbox stays tidy, and there is time again for the actual work.
+
+**The first tests in real life** are encouraging. A full mailbox with everything daily life throws at it, meaning mail from three accounts, duplicates and business letters that had ended up in the private mailbox, was neatly taken apart by Postkontor and Mistral. Duplicates are gone, misplaced mail is where it belongs, and the folders are filled. Postkontor also learns: anyone who has ever written to the business address is recognised as a business contact in the private mailbox as well. For a first test version it runs surprisingly smoothly.
+
+> "I had never come across anything quite like this: local on your own computer, no cloud, and tailored to a small trade business. Maybe it exists somewhere already, I just haven't met it yet."
+>
+> <sub>Jens Kutzscher, Hausmeisterservice Kutzscher, Leipzig (translated from German)</sub>
+
+## Mistral: the AI on your own computer
+
+The helper in Postkontor is called **Mistral NeMo** and comes from Mistral AI in France. It is an open language model that runs directly on my office PC through Ollama. No mail and no customer name leaves the computer for it, and it costs nothing per request.
+
+What Mistral does:
+
+| | |
+|---|---|
+| **Reading** | sum up long mails in one sentence and suggest a reply in the sender's tone |
+| **Writing** | turn keywords into a mail, improve it, shorten it, make it friendlier or more formal |
+| **Tidying up** | recognise in the background what is business, an invoice or private |
+| **For Kontor** | extract customer, contact person, building, job and deadline from a job mail |
+
+Important: Mistral decides nothing on its own. Mail is only sent when I click, Kontor only gets what I have seen first, and my own sorting always beats the AI's.
+
+What surprised me most is how fast it is. Not a data centre, just an ordinary office PC with a graphics card you would also buy for gaming:
+
+<img src="bilder/dos-mistral-en.svg" alt="Green DOS screen: Mistral NeMo runs entirely on the local graphics card, no internet needed, zero mails leave the computer" width="100%">
+
+The model fits completely into the memory of the graphics card. Summaries and suggested replies take a few seconds, and tidying up runs on the side without slowing down work. At the top of the program you always see what Mistral is up to: "ready", "reading" or "sorting 12 of 40".
+
+## Postkontor and Kontor
+
+In a caretaker's life almost every job is a mail. That used to mean: read the mail, look up the customer, retype the address, note the building and later turn it all into an invoice. Now it goes like this:
+
+1. The mail arrives, Mistral reads along on the local computer.
+2. One click on "for Kontor", and customer, contact person, address, building, job and deadline are ready.
+3. Postkontor checks Kontor's customer database. A known customer appears with their customer number. A new one is suggested as a new customer.
+4. A quick check, enter the vault code, and the work note travels encrypted through my own server in Germany to Kontor.
+5. Kontor turns it into an invoice draft. New customers are only created once I confirm.
+
+If the internet is down, the note waits and is delivered later by itself.
+
+<p align="center"><img src="bilder/kundenabgleich.png" alt="For Kontor: the customer was found and is preselected with their customer number" width="560"></p>
+
+## The machine in the banner
+
+<p align="center"><img src="bilder/googol-maschine.png" alt="Postkontor banner with the little googol machine between program name and clock" width="100%"></p>
+
+At the top of the program a little googol machine is running, a bow to the artwork by Daniel de Bruin. Each gear turns ten times slower than the one before it. The first takes six seconds per turn, the second a minute, the third ten minutes, and further back you cannot see any movement at all. In the original with its hundred gears, the first would have to turn a googol times, a one followed by a hundred zeros, before the last one turns once.
+
+To me the machine describes how Postkontor works: many small gears interlock, fetching, sorting, Mistral, address book and Kontor. At the front something is always moving, and at the very back the goal stands calm and firm: a tidy mailbox and the data at home. While fetching mail the machine speeds up and glows in the colour of the mailbox whose turn it is.
+
+## What else is inside
+
+Besides the big things it is often the small ones that make the day nicer.
+
+**While reading,** Postkontor shows other people's mails in a sealed-off window so nothing harmful gets through, and only loads pictures from other servers if you want it to. Date and time are clearly visible at the top, and urgent mails or requests for a read receipt are clearly marked.
+
+**While tidying up,** one button slides out a bar for deleting, archiving, moving, flagging, printing or reporting a mail as spam. Anyone reported as spam once goes straight to the spam folder next time. If you like, search covers all folders at once.
+
+**While writing,** every mailbox has its own signature. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
+
+**For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
+
+**For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture, and of course the googol machine.
+
+## How it came about
+
+Postkontor did not appear all at once but bit by bit. Every evening something was added, whatever daily life was missing at the time. The pictures show a few stops along the way.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="bilder/schritt1-posteingang.png" alt="The first mails in the inbox"><br><b>The first mails</b><br><sub>In the beginning there was only one question: can Postkontor fetch mail reliably at all? It could, and every mailbox had its own colour from day one.</sub></td>
+<td width="50%" valign="top"><img src="bilder/html-sicher.png" alt="Safe display of an HTML mail"><br><b>Reading safely</b><br><sub>Many mails contain hidden pictures that tell the sender if and when you opened them. Postkontor only loads them if you explicitly allow it.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/fuer-kontor.png" alt="Mistral extracts a job for Kontor"><br><b>Mistral works for Kontor</b><br><sub>The first real time saver: Mistral reads customer, building, job and deadline from a mail, and nobody has to retype them.</sub></td>
+<td width="50%" valign="top"><img src="bilder/aktionen-nah.png" alt="The actions slide out like a sliding door"><br><b>All actions behind one button</b><br><sub>To keep the view calm, delete, archive, move and friends hide behind a single button and only slide out when clicked.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/labels.png" alt="Label room with coloured tiles"><br><b>The label room</b><br><sub>If you are looking for something, open the label room. The whole screen then belongs to folders and labels, and one click on the little house takes you back.</sub></td>
+<td width="50%" valign="top"><img src="bilder/schreiben-formatiert.png" alt="Compose window with formatting bar, Mistral and attachments"><br><b>Writing with Mistral</b><br><sub>The compose window handles fonts, colours, pictures and attachments. Mistral sits right above it and turns a few keywords into a decent mail.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="bilder/loeschen-singularitaet.png" alt="Animation when deleting a mail"><br><b>Deleting with a small animation</b><br><sub>A deleted mail shrinks to a tiny point of light and vanishes. One glance tells you it is really gone.</sub></td>
+<td width="50%" valign="top"><img src="bilder/sperrbildschirm.png" alt="Postkontor lock screen"><br><b>Privacy blur and lock</b><br><sub>When you leave your desk, the screen blurs after a minute, and after five minutes Postkontor locks itself. Only your own code opens it again.</sub></td>
+</tr>
+</table>
+
+## Privacy
+
+The most important rule: **the mails stay on your own computer.** They are stored there, and the AI only reads them there. No cloud AI is built in. The business mailboxes are hosted by IONOS in Germany, and the bridge to Kontor runs through a server of my own in Germany. A private Gmail account can still be added, which then of course lives with Google. Mail is only ever sent when a human presses "Send".
+
+## Coming up
+
+- an installer that takes just a few clicks
+- the scanner button in the compose window
+- text snippets
+- conversations as threads
+- full-text search
+- the calendar, with appointments taken from mails
+- importing old mails from Thunderbird
+
+## Announced: the big plan
+
+Postkontor and Kontor are only the beginning. The goal is an operating system of my own based on Linux, made for work in a small trade business: calm, in the familiar colours, with Postkontor and Kontor on board from the start, and with the data on your own computer and on servers in Germany. Before the first line of code we are writing a script for it. So far it is a plan and not a finished program, but you can follow along here.
+
+## Technology and partners
+
+- **Development:** Claude by Anthropic writes the code, ideas and tests come from daily work
+- **Framework:** Electron, one code base for Windows, macOS and Linux
+- **Mail:** imapflow for fetching, nodemailer for sending, mailparser for reading
+- **Database:** PGlite, a Postgres database right inside the program, stored in its own data folder; passwords encrypted via the operating system's keychain
+- **AI:** Mistral NeMo by Mistral AI via Ollama, only on the local computer
+- **Address book import:** sql.js reads the Thunderbird address book locally
+- **Servers and mailboxes:** IONOS in Germany; Kontor uses Supabase
+- **Code and pictures:** GitHub
+
+## Join in
+
+If you have experience with mail programs, Electron or local language models, you are warmly invited. Ideas as an **issue**, code as a **pull request**, in English or German.
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE).
+
+## The Kontor universe
+
+| | |
+|---|---|
+| [**Home**](https://github.com/jensklugele/jensklugele/blob/main/README.en.md) | Who is behind this and how it all fits together |
+| [**Kontor**](https://github.com/jensklugele/kontor-frei/blob/main/README.en.md) | Writing invoices, by voice if you like |
+| [**Übergabekontor**](https://github.com/jensklugele/uebergabe-app/blob/main/README.en.md) | Handing over flats and rooms, with photos and signatures |
+| [**Hausmeister Hero**](https://github.com/jensklugele/hausmeister-hero/blob/main/README.en.md) | The game for after hours |
+
+<p align="center"><sub>JK Soft · Jens Kutzscher · Leipzig, Germany<br>Ideas from the trades, code from the AI, data in your own hands.</sub></p>
