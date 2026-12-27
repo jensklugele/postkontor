@@ -55,7 +55,7 @@ Postkontor is the brother of [Kontor](https://github.com/jensklugele/kontor-frei
 
 The bottom line: no more sorting by hand, the mailbox stays tidy, and there is time again for the actual work.
 
-**The first tests in real life** are encouraging. A full mailbox with everything daily life throws at it, meaning mail from three accounts, duplicates and business letters that had ended up in the private mailbox, was neatly taken apart by Postkontor and Mistral. Duplicates are gone, misplaced mail is where it belongs, and the folders are filled. Postkontor also learns: anyone who has ever written to the business address is recognised as a business contact in the private mailbox as well. For a first test version it runs surprisingly smoothly.
+**The first tests in real life** are encouraging. A full mailbox with everything daily life throws at it, meaning mail from three accounts, duplicates and business letters that had ended up in the private mailbox, was neatly taken apart by Postkontor and Mistral. Duplicates are gone, misplaced mail is where it belongs, and the folders are filled. Postkontor also learns: anyone who has ever written to the business address is recognised as a business contact in the private mailbox as well. For the first big release it runs surprisingly smoothly.
 
 > "I had never come across anything quite like this: local on your own computer, no cloud, and tailored to a small trade business. Maybe it exists somewhere already, I just haven't met it yet."
 >

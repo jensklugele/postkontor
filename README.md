@@ -16,7 +16,7 @@ Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu H
 
 ---
 
-<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Kurze Vorführung: Geschäftlich und Privat umschalten, eine Mail öffnen, Auftrag an Kontor geben, Labels und Adressbuch öffnen, beim Schreiben Vorschläge bekommen" width="100%"></p>
+<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Kurze Vorführung: zwischen Geschäftlich und Privat umschalten, eine Mail öffnen, Auftrag an Kontor geben, Labels und Adressbuch öffnen, beim Schreiben Vorschläge bekommen" width="100%"></p>
 <p align="center"><sub>Eine kleine Vorführung (<a href="bilder/postkontor-vorfuehrung.mp4">auch als Video</a>). Alle Namen und Inhalte auf den Bildern sind erfunden.</sub></p>
 
 ## Worum es geht
@@ -55,7 +55,7 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 Unterm Strich: Das Sortieren von Hand fällt weg, das Postfach bleibt aufgeräumt, und die Zeit ist wieder für die eigentliche Arbeit da.
 
-**Die ersten Tests im echten Betrieb** sind ermutigend. Ein voller Briefkasten mit allem, was der Alltag so hergibt, also Post aus drei Postfächern, doppelt angekommene Mails und Geschäftsbriefe, die über eine Weiterleitung im privaten Postfach gelandet waren, wurde von Postkontor und Mistral sauber auseinandergenommen. Doppeltes ist verschwunden, Falschgelandetes liegt dort, wo es hingehört, und die Ordner sind gefüllt. Dazu lernt Postkontor mit: Wer schon einmal an die Geschäftsadresse geschrieben hat, wird auch über das private Postfach als Geschäftskontakt erkannt. Für eine erste Testfassung läuft das erstaunlich rund.
+**Die ersten Tests im echten Betrieb** sind ermutigend. Ein voller Briefkasten mit allem, was der Alltag so hergibt, also Post aus drei Postfächern, doppelt angekommene Mails und Geschäftsbriefe, die über eine Weiterleitung im privaten Postfach gelandet waren, wurde von Postkontor und Mistral sauber auseinandergenommen. Doppeltes ist verschwunden, Falschgelandetes liegt dort, wo es hingehört, und die Ordner sind gefüllt. Dazu lernt Postkontor mit: Wer schon einmal an die Geschäftsadresse geschrieben hat, wird auch über das private Postfach als Geschäftskontakt erkannt. Für die erste große Fassung läuft das erstaunlich rund.
 
 > „Ich kannte so etwas in dieser Form bisher nicht: lokal auf dem eigenen Rechner, ohne Cloud und genau auf einen Handwerksbetrieb zugeschnitten. Vielleicht gibt es das irgendwo schon, mir ist es jedenfalls noch nicht begegnet.“
 >
@@ -104,7 +104,7 @@ Oben im Programm läuft eine kleine Googol-Maschine, eine Verbeugung vor dem Kun
 
 Für mich beschreibt die Maschine, wie Postkontor arbeitet: Viele kleine Räder greifen ineinander, Abholen, Sortieren, Mistral, Adressbuch und Kontor. Vorne dreht sich ständig etwas, ganz hinten steht das Ziel ruhig und fest, Ordnung im Postfach und die Daten zu Hause. Beim Abholen legt die Maschine zu und leuchtet in der Farbe des Postfachs, das gerade dran ist. Auch sonst sitzen überall kleine Zahnräder: an den Zahlen der Postfächer, am Absenderbild und als Zeichen, dass Postkontor gerade arbeitet.
 
-## Was sonst noch alles drin steckt
+## Was sonst noch alles drinsteckt
 
 Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer machen.
 
