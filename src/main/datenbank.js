@@ -68,6 +68,7 @@ create table if not exists absender (
 alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table nachrichten add column if not exists offen boolean not null default false;
+alter table nachrichten add column if not exists zurueck_bis timestamptz;
 alter table absender drop constraint if exists absender_regel_check;
 alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat', 'rechnung'));
 create table if not exists merker (schluessel text primary key, wert text not null);
@@ -136,6 +137,8 @@ const EINORDNUNG = `
 /* Doppelte verbergen: Kommt dieselbe Mail mit anderer Kennung noch einmal an (z. B. über eine Weiterleitung, die eine neue
    Message-ID vergibt), gilt sie als doppelt, wenn Absender und Betreff gleich sind und sie höchstens zwei Minuten auseinander liegen. */
 /* Wichtig erkennen: was im Betreff nach Notfall klingt, glüht in der Liste rot */
+const ORDNER_SICHT = new Set(['gesendet', 'entwuerfe', 'archiv', 'spam', 'papierkorb']);
+const NICHT_WEG = `exists (select 1 from fundorte f3 left join ordner o3 on o3.konto_id = f3.konto_id and o3.pfad = f3.ordner where f3.nachricht_id = n.id and coalesce(o3.art, 'eingang') not in ('spam', 'papierkorb'))`;
 const WICHTIG = /(wasserschaden|wasserrohrbruch|rohrbruch|überschwemm|notfall|notdienst|havarie|dringend|eilt|eilig|sofort|wichtig|gasgeruch|brand|einbruch|stromausfall|heizungsausfall|kein warmwasser|aufzug steckt|urgent)/i;
 function ohneDoppelte(rows) {
   const gesehen = new Map(), aus = [];
@@ -161,10 +164,10 @@ function kennung(m) {
 async function unzEintragen(t, mid, u, zeit, erledigt = false) {
   for (const e of (u.empfaenger.length ? u.empfaenger : ['']).slice(0, 50)) await t(`insert into unzustellbar (meldung_id, empfaenger, grund, original_id, zeit, erledigt) values ($1,$2,$3,$4,coalesce($5, now()),$6) on conflict do nothing`, [mid, e, u.grund, u.originalId || null, zeit || null, erledigt]);
 }
-async function oeffnen({ ordner } = {}) {
+async function oeffnen({ ordner, paket } = {}) {
   const { PGlite } = await import('@electric-sql/pglite');
   if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
-  const db = await PGlite.create({ dataDir: ordner || undefined });
+  const db = await PGlite.create({ dataDir: ordner || undefined, ...(paket ? { loadDataDir: new Blob([paket], { type: 'application/x-gzip' }) } : {}) });
   await db.exec(SCHEMA);
   /* Nach einem Absturz kann eine Mail in zwei Fassungen in der Datei stehen (im Dez. 2026 vorgekommen). Darum hier bewusst
      kein eindeutiger Index und „distinct on“: Eine beschädigte Zeile darf nie die ganze Ansicht leeren.
@@ -173,7 +176,7 @@ async function oeffnen({ ordner } = {}) {
   await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
   let veraltet = true, rechnet = null;
   const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
-  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|lesebestaetigung|ablage|dringend)\b|update\s+ordner\s+set\s+stand\b)/i;
+  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|lesebestaetigung|ablage|dringend|zurueck_bis)\b|update\s+ordner\s+set\s+stand\b)/i;
   const q = async (sql, werte = []) => { const r = (await db.query(sql, werte)).rows; if (BERUEHRT.test(sql) && !EGAL.test(sql)) veraltet = true; return r; };
   const einordnen = async () => {
     while (rechnet) await rechnet;
@@ -197,7 +200,7 @@ async function oeffnen({ ordner } = {}) {
                   coalesce(u.n, 0)::int as ungelesen
                 from konten k
                 left join (select g.anzeige_id, count(*) as n from pk_einordnung g join nachrichten n on n.id = g.id
-                           where not n.gelesen and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')
+                           where not n.gelesen and (n.zurueck_bis is null or n.zurueck_bis <= now()) and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')
                            group by g.anzeige_id) u on u.anzeige_id = k.id
                 order by k.reihenfolge, k.id`);
     },
@@ -305,14 +308,21 @@ async function oeffnen({ ordner } = {}) {
     async unzustellbarErledigt(empfaenger, schluessel, wert = true) { await q('update unzustellbar set erledigt = $3 where empfaenger = $1 and meldung_id = any($2::text[])', [String(empfaenger || ''), schluessel || [], !!wert]); },
 
     /* ---------- Anzeigen ---------- */
-    async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null } = {}) {
+    async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null, sicht = 'eingang' } = {}) {
       const w = [], p = [];
       const allesDurchsuchen = !ordner && suche && suche.trim();
       if (ordner && ordner.kontoId && ordner.pfad) {
         p.push(Number(ordner.kontoId)); p.push(String(ordner.pfad));
         w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.konto_id = $${p.length - 1} and f2.ordner = $${p.length})`);
+      } else if (!allesDurchsuchen && ORDNER_SICHT.has(sicht)) {
+        /* Sammelansicht über alle Postfächer: Gesendet, Entwürfe, Archiv, Spam, Papierkorb */
+        p.push(sicht); let wo = `o2.art = $${p.length}`;
+        if (kontoId) { p.push(Number(kontoId)); wo += ` and f2.konto_id = $${p.length}`; }
+        else if (bereich === 'geschaeftlich' || bereich === 'privat') { p.push(bereich); wo += ` and k2.bereich = $${p.length}`; }
+        w.push(`exists (select 1 from fundorte f2 join ordner o2 on o2.konto_id = f2.konto_id and o2.pfad = f2.ordner join konten k2 on k2.id = f2.konto_id where f2.nachricht_id = n.id and ${wo})`);
       } else {
-        if (!allesDurchsuchen) w.push(`exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
+        if (!allesDurchsuchen) w.push({ markiert: 'n.markiert', offen: `n.offen and ${NICHT_WEG}`, zurueck: `n.zurueck_bis > now() and ${NICHT_WEG}` }[sicht]
+          || `(n.zurueck_bis is null or n.zurueck_bis <= now()) and exists (select 1 from fundorte f2 where f2.nachricht_id = n.id and f2.ordner = 'INBOX')`);
         if (kontoId) { p.push(Number(kontoId)); w.push(`g.anzeige_id = $${p.length}`); }
         if (!kontoId && bereich === 'geschaeftlich') w.push(`g.gesch`);
         if (!kontoId && bereich === 'privat') w.push(`not g.gesch`);
@@ -320,14 +330,14 @@ async function oeffnen({ ordner } = {}) {
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       await einordnen();
       const rows = await q(`
-        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.dringend,
+        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.dringend, n.zurueck_bis,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
                (select count(*)::int from fundorte f3 where f3.nachricht_id = n.id) as wege
         from nachrichten n join pk_einordnung g on g.id = n.id join konten k on k.id = g.anzeige_id
         ${w.length ? 'where ' + w.join(' and ') : ''}
-        order by n.datum desc nulls last, n.id desc limit 2000`, p);
+        order by ${sicht === 'zurueck' && !ordner ? 'n.zurueck_bis asc' : 'case when n.zurueck_bis <= now() then greatest(n.zurueck_bis, n.datum) else n.datum end desc nulls last'}, n.id desc limit 2000`, p);
       return ohneDoppelte(rows);
     },
     async nachricht(id) {
@@ -492,6 +502,24 @@ async function oeffnen({ ordner } = {}) {
     async dringendSetzen(id) { await q('update nachrichten set dringend = true, gelesen = false where id = $1', [id]); },
     async spamRegelWeg(adresse) { await q(`delete from absender where regel = 'spam' and adresse = $1`, [String(adresse || '').toLowerCase()]); },
     /* Gelesen, aber noch zu erledigen: eigene Merkhilfe, bleibt nur in Postkontor */
+    /* Zurückstellen: Die Mail verschwindet aus dem Posteingang und kommt zur gewählten Zeit oben wieder herein. Nur hier, das Postfach bleibt, wie es ist. */
+    async zurueckstellen(id, bis) {
+      const t = bis ? new Date(bis) : null;
+      if (t && (isNaN(t) || t.getTime() < Date.now() - 60000)) throw new Error('Dieser Zeitpunkt ist schon vorbei.');
+      await q('update nachrichten set zurueck_bis = $2 where id = $1', [id, t && t.toISOString()]); return t && t.toISOString();
+    },
+    async wiederDa(seit) { return (await q('select count(*)::int as n from nachrichten where zurueck_bis > $1 and zurueck_bis <= now()', [new Date(seit).toISOString()]))[0].n; },
+    /* Zahlen für die Ordner links */
+    async sichten({ bereich = 'alle' } = {}) {
+      await einordnen();
+      const b = bereich === 'geschaeftlich' ? 'and g.gesch' : bereich === 'privat' ? 'and not g.gesch' : '';
+      return (await q(`select
+          count(*) filter (where not n.gelesen and (n.zurueck_bis is null or n.zurueck_bis <= now()) and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX'))::int as eingang,
+          count(*) filter (where n.markiert)::int as markiert, count(*) filter (where n.offen and ${NICHT_WEG})::int as offen, count(*) filter (where n.zurueck_bis > now() and ${NICHT_WEG})::int as zurueck
+        from nachrichten n join pk_einordnung g on g.id = n.id where true ${b}`))[0];
+    },
+    /* Die ganze Datenbank als ein Paket, für die Sicherung außer Haus */
+    async paket() { const b = await db.dumpDataDir('gzip'); return Buffer.from(await b.arrayBuffer()); },
     async offenSetzen(id, wert) { await q('update nachrichten set offen = $2 where id = $1', [id, !!wert]); },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },

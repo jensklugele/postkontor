@@ -116,6 +116,10 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor-Code geschützt. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
 
+**Links stehen die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest, über alle Postfächer hinweg. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
+
+**Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Was noch fehlt, steht ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
+
 **Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt, und natürlich die Googol-Maschine.
 
 ## Wie es entstanden ist

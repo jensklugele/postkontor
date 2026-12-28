@@ -4,7 +4,7 @@ const api = window.post || window.vorfuehrung();
 
 const FARBEN = ['#8b5cf6', '#f2c94c', '#34d399', '#60a5fa', '#f472b6', '#fb923c', '#f87171', '#a3e635'];
 const $ = (s) => document.querySelector(s);
-const zustand = { bereich: 'alle', kontoId: null, suche: '', gewaehlt: null, konten: [], vorlagen: {}, ordner: null, ordnerListe: [], offen: new Set() };
+const zustand = { bereich: 'alle', kontoId: null, suche: '', gewaehlt: null, konten: [], vorlagen: {}, ordner: null, ordnerListe: [], offen: new Set(), sicht: 'eingang' };
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -26,10 +26,43 @@ function zeit(d) {
   return t.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: t.getFullYear() === heute.getFullYear() ? undefined : '2-digit' });
 }
 
+/* ---------- Ordner über alle Postfächer, wie man sie von jedem Mailprogramm kennt ---------- */
+const SICHTEN = [['eingang', 'Posteingang', 'eingang'], ['markiert', 'Markiert', 'markiert'], ['zurueck', 'Zurückgestellt', 'zurueck'], ['offen', 'Noch zu erledigen', 'offen'], ['gesendet', 'Gesendet', 'gesendet'], ['entwuerfe', 'Entwürfe', 'entwuerfe']];
+const SICHTEN_MEHR = [['archiv', 'Archiv', 'archiv'], ['spam', 'Spam', 'spam'], ['papierkorb', 'Papierkorb', 'papierkorb']];
+const SICHT_NAME = Object.fromEntries([...SICHTEN, ...SICHTEN_MEHR].map(s => [s[0], s[1]]));
+const SICHT_LEER = { markiert: 'Noch nichts markiert. In einer Mail auf „Aktionen“ und dann „Markieren“.', zurueck: 'Nichts zurückgestellt. In einer Mail auf „Aktionen“ und dann „Zurückstellen“.', offen: 'Alles erledigt.', entwuerfe: 'Keine Entwürfe.' };
+let mehrOffen = false;
+async function sichtWaehlen(s) { zustand.sicht = s; zustand.ordner = null; zustand.kontoId = null; zustand.suche = ''; $('#suche').value = ''; zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); $('#mails').scrollTop = 0; }
+async function sichtenZeichnen() {
+  const nav = $('#sichten'), z = api.sichten ? await api.sichten({ bereich: zustand.bereich }).catch(() => ({})) : {};
+  const entw = zustand.ordnerListe.filter(o => o.art === 'entwuerfe' && zustand.konten.some(k => k.id === o.konto_id && (zustand.bereich === 'alle' || k.bereich === zustand.bereich))).reduce((s, o) => s + (o.anzahl || 0), 0);
+  const zahl = { ...z, entwuerfe: entw };
+  const fokus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.sicht;
+  const zeile = ([id, name, bild]) => { const an = !zustand.ordner && !zustand.kontoId && !zustand.suche && zustand.sicht === id; return el('button', { type: 'button', class: 'sicht' + (an ? ' an' : '') + (id === 'eingang' && zahl.eingang ? ' neu' : ''), 'data-sicht': id, 'aria-current': an ? 'page' : false, onclick: () => sichtWaehlen(id) },
+    S(ORDNER_BILD[bild]), el('span', { text: name }), zahl[id] ? el('b', { text: String(zahl[id]), 'aria-label': id === 'eingang' ? zahl[id] + ' ungelesen' : zahl[id] + ' Mails' }) : null); };
+  if (SICHTEN_MEHR.some(s => s[0] === zustand.sicht)) mehrOffen = true;
+  nav.replaceChildren(...SICHTEN.map(zeile),
+    el('button', { type: 'button', class: 'sicht mehr', 'data-sicht': 'mehr', 'aria-expanded': String(mehrOffen), onclick: () => { mehrOffen = !mehrOffen; if (!mehrOffen && SICHTEN_MEHR.some(s => s[0] === zustand.sicht)) return sichtWaehlen('eingang'); sichtenZeichnen(); } }, S(mehrOffen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'), el('span', { text: mehrOffen ? 'Weniger' : 'Mehr' })),
+    ...(mehrOffen ? [...SICHTEN_MEHR.map(zeile), el('button', { type: 'button', class: 'sicht', 'data-sicht': 'labels', onclick: () => $('#labels-knopf').click() }, S('M3 12V4h8l10 10-8 8z|M7.5 8.5v.01'), el('span', { text: 'Labels verwalten' }))] : []));
+  if (fokus) { const f = nav.querySelector(`[data-sicht="${fokus}"]`); if (f) f.focus({ preventScroll: true }); }
+}
+/* Zurückstellen: ein paar übliche Zeiten oder ein eigener Zeitpunkt */
+function zurueckWaehlen(n) {
+  const d = $('#zurueck-dialog'), um = (tage, std) => { const t = new Date(); t.setDate(t.getDate() + tage); t.setHours(std, 0, 0, 0); return t; };
+  const jetzt = new Date(), montag = ((8 - jetzt.getDay()) % 7) || 7;
+  const W = [jetzt.getHours() < 17 ? ['Heute Abend', um(0, 18)] : null, ['Morgen früh', um(1, 7)], ['Montag früh', um(montag, 7)], ['In einer Woche', um(7, 7)], ['In einem Monat', um(30, 7)]].filter(Boolean);
+  const text = (t) => t.toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const setzen = async (t) => { try { await api.zurueckstellen(n.id, t.toISOString()); d.close(); zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); meldung(`Zurückgestellt. Sie kommt am ${text(t)} Uhr wieder in den Posteingang.`); } catch (e) { meldung(sauberFehler(e), 'schlecht'); } };
+  $('#zr-liste').replaceChildren(...W.map(([name, t]) => el('button', { type: 'button', class: 'ordner-zeile zr', onclick: () => setzen(t) }, S(ORDNER_BILD.zurueck), el('span', { text: name }), el('small', { text: text(t) }))));
+  const f = $('#zr-eigen'); f.value = ''; $('#zr-ok').onclick = () => { const t = new Date(f.value); if (isNaN(t) || t < new Date()) return meldung('Bitte einen Zeitpunkt in der Zukunft wählen.', 'schlecht'); setzen(t); };
+  d.showModal();
+}
+
 /* ---------- Konten ---------- */
 async function kontenLaden() {
   zustand.konten = await api.konten();
   zustand.ordnerListe = await api.ordnerliste().catch(() => []);
+  await sichtenZeichnen();
   const nav = $('#konten'); nav.replaceChildren();
   const sichtbar = zustand.konten.filter(k => zustand.bereich === 'alle' || k.bereich === zustand.bereich);
   for (const k of sichtbar) {
@@ -43,7 +76,7 @@ async function kontenLaden() {
       onclick: (e) => { e.stopPropagation(); auf ? zustand.offen.delete(k.id) : zustand.offen.add(k.id); kontenLaden(); } }, S('M9 6l6 6-6 6')) : null;
     if (pfeil) b.prepend(pfeil);
     b.append(el('button', { type: 'button', class: 'hm-klein', title: 'Menü für dieses Konto', 'aria-label': 'Menü für ' + k.name, 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); window.kontoMenue && window.kontoMenue(k, e.currentTarget, { auf, ordner: ordner.length > 0 }); }, onkeydown: (e) => e.stopPropagation(), ondblclick: (e) => e.stopPropagation() }, S('M5 7h14M5 12h14M5 17h14')));
-    const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.gewaehlt = null; kontenLaden(); listeLaden(); };
+    const waehlen = () => { const an = !(zustand.kontoId === k.id && !zustand.ordner); zustand.kontoId = an ? k.id : null; zustand.ordner = null; zustand.sicht = 'eingang'; zustand.gewaehlt = null; kontenLaden(); listeLaden(); };
     b.addEventListener('click', waehlen);
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehlen(); } });
     b.addEventListener('dblclick', (e) => { e.stopPropagation(); kontoDialog(k); });
@@ -109,12 +142,13 @@ async function sammelAktion(art) {
 let listeNr = 0;
 async function listeLaden() {
   const nr = ++listeNr;
-  const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
+  const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, sicht: zustand.kontoId ? 'eingang' : zustand.sicht, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
   if (nr !== listeNr) return;   // inzwischen wurde schon eine neuere Ansicht angefordert
   const ol = $('#mails'); const oben = ol.scrollTop, fokus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#mails .mail[data-id]');
   ol.replaceChildren();
   const ord = zustand.ordner && zustand.ordnerListe.find(o => o.konto_id === zustand.ordner.kontoId && o.pfad === zustand.ordner.pfad);
-  const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe'));
+  const sicht = !zustand.ordner && !zustand.suche && !zustand.kontoId ? zustand.sicht : 'eingang';
+  const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe')) || sicht === 'gesendet' || sicht === 'entwuerfe';
   const zeile = (m) => {
     const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') + (mistralGefunden.has(m.id) ? ' · M = von Mistral gerade ins Geschäftliche einsortiert' : '') },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
@@ -138,10 +172,11 @@ async function listeLaden() {
   ol.scrollTop = oben;
   if (fokus) { const f = ol.querySelector(`.mail[data-id="${fokus.dataset.id}"]`); if (f) f.focus({ preventScroll: true }); }
   auswahlLeiste();
-  if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : 'Keine Mails. Auf „Abholen“ klicken.' }));
+  if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : SICHT_LEER[sicht] || 'Keine Mails. Auf „Abholen“ klicken.' }));
   const z = await api.zahlen();
   $('#stand').textContent = zustand.ordner ? `${zustand.ordner.name} · ${liste.length} Mails`
     : zustand.suche ? `${liste.length} Treffer in allen Ordnern`
+    : sicht !== 'eingang' ? `${SICHT_NAME[sicht]} · ${liste.length} Mail${liste.length === 1 ? '' : 's'}`
     : `Posteingang · ${liste.length} Mails · ${z.ungelesen} ungelesen` + (z.doppelt > 0 ? ` · ${z.doppelt} doppelte ausgeblendet` : '');
 }
 
@@ -160,6 +195,8 @@ async function oeffnen(id) {
   const ma = el('article', { class: 'mail-ansicht' },
     el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
       el('button', { type: 'button', class: 'wz wz-antworten', title: 'Diese Mail beantworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Diese Mail beantworten' })),
+      (n.wege || []).some(w => zustand.ordnerListe.some(o => o.konto_id === w.konto_id && o.pfad === w.ordner && o.art === 'entwuerfe'))
+        ? el('button', { type: 'button', class: 'wz wz-antworten', onclick: () => { schreibenOeffnen({ kontoId: n.wege[0].konto_id, an: n.an || '', cc: n.cc || '', betreff: n.betreff || '', text: (n.text || textAusHtml(n.html) || '').replace(/\r/g, '').split(/\n-- \n/)[0].trimEnd() }); if (n.anhaenge && n.anhaenge.length) meldung('Bitte neu anhängen: ' + n.anhaenge.map(a => a.name).join(', '), 'hinweis'); } }, S(ORDNER_BILD.entwuerfe), el('span', { text: 'Weiterschreiben' })) : null,
       schiebetuer(n), el('span', { class: 'ma-luecke' })),
     el('h1', { class: 'ma-betreff', text: n.betreff || '(ohne Betreff)' }),
     el('div', { class: 'ma-kopf' },
@@ -237,12 +274,15 @@ async function loeschen(id, zeile) {
 /* Zeichen für die Ordner */
 const ORDNER_BILD = {
   eingang: 'M3 13h5l2 3h4l2-3h5|M5 5h14l2 8v6H3v-6z',
-  gesendet: 'M21 3 3 10l7 3 3 7z|M10 13l11-10',
+  gesendet: 'M21 3 3 10.5l7 3 3 7.5z|M10 13.5 21 3',
   entwuerfe: 'M4 20h4L19 9l-4-4L4 16z|M13 7l4 4',
   archiv: 'M3 4h18v4H3z|M5 8v12h14V8|M10 12h4',
   spam: 'M12 3 3 20h18z|M12 10v4|M12 17v.01',
   papierkorb: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14',
-  eigen: 'M3 6h6l2 2h10v11H3z'
+  eigen: 'M3 6h6l2 2h10v11H3z',
+  markiert: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
+  zurueck: 'M12 4a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z|M12 8v5l3.5 2',
+  offen: 'M4 5h16v14H4z|M8 12l3 3 5-6'
 };
 
 /* Verschieben in einen Ordner: Auswahl aus den Ordnern des Kontos, mit Häuschen und Abbrechen */
@@ -288,6 +328,7 @@ const S = (d) => { const s = document.createElementNS('http://www.w3.org/2000/sv
 const SYMBOL = {
   aktionen: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
   antworten: 'M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 6 6v4',
+  zurueck: 'M12 4a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z|M12 8v5l3.5 2',
   verschieben: 'M3 7h6l2 2h10v10H3z|M12 14h6|M15 11l3 3-3 3',
   alle: 'M9 14 4 9l5-5|M20 20v-4a7 7 0 0 0-7-7H4|M13 14l-5-5 5-5',
   weiter: 'M15 14l5-5-5-5|M4 20v-4a7 7 0 0 1 7-7h9',
@@ -366,6 +407,8 @@ function schiebetuer(n) {
     feld('ungelesen', 'Ungelesen', 'silber', async () => {
       try { await api.aktion(n.id, 'gelesen', false); } catch { await api.ungelesen(n.id); }
       zustand.gewaehlt = null; $('#lesen').replaceChildren(); await kontenLaden(); await listeLaden(); meldung('Als ungelesen markiert.'); }),
+    n.zurueck_bis && new Date(n.zurueck_bis) > new Date() ? feld('zurueck', 'Wieder holen', 'gold', async () => { try { await api.zurueckstellen(n.id, null); meldung('Wieder im Posteingang.'); await kontenLaden(); await listeLaden(); } catch (e) { meldung(sauberFehler(e), 'schlecht'); } })
+      : feld('zurueck', 'Zurückstellen', 'gold', () => zurueckWaehlen(n)),
     feld('verschieben', 'Verschieben', 'lila', () => verschiebenWaehlen(n)),
     feld('archiv', 'Archivieren', 'gruen', () => nachAblage('archiv', 'Ins Archiv gelegt.')),
     feld('geschaeftlich', 'Geschäftlich', 'lila', () => einordnen(n, 'geschaeftlich')),
@@ -526,7 +569,9 @@ $('#sw-form').addEventListener('submit', async (ev) => {
     inReplyTo: swEntwurf.inReplyTo, references: swEntwurf.inReplyTo };
   $('#sw-senden').disabled = true;
   $('#schreiben').close(); $('#stand').textContent = 'Wird gesendet …';
+  if (window.postweg) window.postweg.melde('senden', true);
   const [erg] = await Promise.allSettled([api.senden(entwurf), singularitaet()]);
+  if (window.postweg) window.postweg.melde('senden', false);
   $('#sw-senden').disabled = false;
   if (erg.status === 'fulfilled') {
     $('#stand').textContent = `Gesendet an ${erg.value.an}` + (erg.value.sichtbar ? ' · liegt in „Gesendet“.' : '.');
@@ -603,7 +648,7 @@ api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : '
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 
 /* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */
-function amStart() { return zustand.bereich === 'alle' && !zustand.kontoId && !zustand.ordner && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }
+function amStart() { return zustand.bereich === 'alle' && zustand.sicht === 'eingang' && !zustand.kontoId && !zustand.ordner && !zustand.suche && !zustand.gewaehlt && !document.querySelector('dialog[open]') && $('#lk-menue').hidden; }
 function hausStand() { $('#haus').hidden = amStart(); }
 async function nachHause() {
   const sw = $('#schreiben');
@@ -615,7 +660,7 @@ async function nachHause() {
   if (window.labelsSchliessen) window.labelsSchliessen();
   $('#lk-menue').hidden = true; $('#lokal').setAttribute('aria-expanded', 'false');
   ki.abbrechen();
-  zustand.bereich = 'alle'; zustand.kontoId = null; zustand.ordner = null; zustand.suche = ''; zustand.gewaehlt = null;
+  zustand.bereich = 'alle'; zustand.sicht = 'eingang'; zustand.kontoId = null; zustand.ordner = null; zustand.suche = ''; zustand.gewaehlt = null;
   $('#suche').value = '';
   document.querySelectorAll('.bereiche button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.bereich === 'alle')));
   $('#lesen').replaceChildren();

@@ -65,6 +65,7 @@
     { text: 'Datenordner öffnen', bild: 'ordner', tun: klick('#lk-oeffnen') },
     { text: 'Speicherort ändern …', bild: 'platte', tun: klick('#lk-aendern') },
     { text: 'Verbindung zu Kontor …', bild: 'kette', tun: klick('#lk-kontor') },
+    { text: 'Sicherung außer Haus …', bild: 'platte', tun: klick('#lk-sicherung') },
     { text: 'Tresor-Passwort ändern …', bild: 'schloss', tun: klick('#lk-tresor') }
   ], 'Hauptmenü'));
   window.kontoMenue = (k, anker, { auf, ordner }) => menue(anker, [

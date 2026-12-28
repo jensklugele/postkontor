@@ -1057,3 +1057,32 @@ main.lesen, #lesen { min-width: 0; overflow-x: hidden; }
 .banner .marke { flex: 0 0 auto; }
 @media (max-width: 1420px) { .banner .maschine { display: none; } }
 @media (max-width: 1180px) { .banner .marke > div, .banner .pk-uhr { display: none; } .banner { gap: 10px; } }
+
+/* Ordner über alle Postfächer */
+.leiste-mitte { flex: 1 1 0; min-height: 110px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.leiste-mitte .konten { flex: none; overflow: visible; padding-top: 10px; border-top: 1px solid var(--linie); }
+.sichten { display: grid; gap: 1px; }
+.sicht { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 6px 12px 6px 10px; border: 0; border-radius: 9px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
+.sicht svg { width: 18px; height: 18px; fill: none; stroke: var(--leise); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sicht b { font-size: 12px; font-weight: 600; color: var(--leise); font-variant-numeric: tabular-nums; }
+.sicht:hover { background: var(--flaeche); } .sicht.neu span { font-weight: 600; } .sicht.neu b { color: var(--lila-hell); }
+.sicht.an { background: var(--lila-hauch); color: #fff; } .sicht.an svg { stroke: var(--lila-hell); } .sicht.mehr { color: var(--leise); }
+.ordner-zeile.zr { grid-template-columns: 16px 1fr auto; } .ordner-zeile.zr small { color: var(--leise); }
+.zr-eigen { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--leise); } .zr-eigen input { padding: 9px 11px; border-radius: 9px; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); color-scheme: dark; }
+
+/* Postweg: zeigt still, was gerade läuft */
+.postweg { position: relative; flex: none; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; background: #08060d; }
+.postweg svg { display: block; width: 100%; height: auto; } .postweg .pw-text { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 11px; color: #b9b4c6; }
+.pw-l { fill: none; stroke: #8b6cf0; stroke-opacity: .35; stroke-width: .8; } .pw-f { fill: #150e26; stroke: #b79cff; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.pw-sat { fill: none; stroke: #7fd3ff; stroke-width: .7; opacity: .65; } .pw-fenster { fill: #f0c86a; opacity: .75; } .pw-led { fill: #62d99a; }
+.pw-schloss { fill: #2a1c0a; stroke: #f2c94c; stroke-width: 1; } .pw-ring { fill: none; stroke: #ff8205; stroke-width: .8; transform-box: fill-box; transform-origin: center; animation: pw-ring 4.8s ease-out infinite; }
+@keyframes pw-ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(4); opacity: 0; } }
+.pz { opacity: 0; transition: opacity 1.4s ease; } .postweg[data-z="ruhe"] .ruhe, .postweg[data-z="holen"] .holen, .postweg[data-z="senden"] .senden, .postweg[data-z="sichern"] .sichern, .postweg[data-z="mistral"] .mistral { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .pw-ring { animation: none; } } @media (max-height: 700px) { .postweg { display: none; } }
+
+.sicherung { width: min(520px, calc(100vw - 40px)); } .si-stand { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--flaeche2); font-size: 13.5px; } .si-stand.schlecht { color: var(--rot); }
+.si-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; } .sicherung details { margin: 14px 0; } .sicherung summary { cursor: pointer; font-size: 13.5px; color: var(--leise); } .sicherung details label { display: grid; gap: 4px; margin: 10px 0; font-size: 13px; color: var(--leise); }
+#lk-sicherung.mahnt::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--gold); }
+.pw-ring:nth-child(2) { animation-delay: -1.6s; } .pw-ring:nth-child(3) { animation-delay: -3.2s; }
+.konto { padding: 6px 10px; } .leiste-mitte .konten { gap: 2px; padding-top: 8px; } .leiste { gap: 8px; } #konto-neu { padding-top: 7px; padding-bottom: 7px; font-size: 13.5px; }
+.wz-kachel { min-width: 0; padding: 9px 6px; gap: 6px; font-size: 13px; } .wz-kachel span { overflow: hidden; text-overflow: ellipsis; } @media (max-width: 1100px) { .wz-kachel { padding: 9px 6px; font-size: 13px; gap: 5px; } .unz-knopf { padding: 10px; gap: 6px; font-size: 13px; } }

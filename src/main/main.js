@@ -14,6 +14,7 @@ const KI = require('./ki');
 const SENDEN = require('./senden');
 const BRUECKE = require('./kontor-bruecke');
 const AKTIONEN = require('./aktionen');
+const SICHERUNG = require('./sicherung');
 const { waechter: WAECHTER } = require('./waechter');
 const { tresor: TRESOR_BAU } = require('./tresor');
 
@@ -143,6 +144,51 @@ function kontorAdressen() {
     return { verbunden: true, ...r };
   })().finally(() => { kontorAbgleichLaeuft = null; });
 }
+/* ---------- Sicherung außer Haus: einmal am Tag, verschlüsselt, auf den eigenen Server ---------- */
+let sichertGerade = null;
+function sicherungZugang() {
+  const e = EINST().lesen(), k = e.kontor; if (!k || !k.adresse || !k.schluessel) return null;
+  let code; if (e.sicherung && e.sicherung.code) code = entschluesseln(e.sicherung.code);
+  else { code = SICHERUNG.neuerCode(); EINST().schreiben({ sicherung: { ...(e.sicherung || {}), code: verschluesseln(code), blatt: false } }); }
+  return { adresse: k.adresse, schluessel: entschluesseln(k.schluessel), code };
+}
+function sicherungMerken(patch) { EINST().schreiben({ sicherung: { ...(EINST().lesen().sicherung || {}), ...patch } }); melden('post:sicherung', sicherungStand()); }
+function sicherungStand() {
+  const e = EINST().lesen(), s = e.sicherung || {};
+  return { verbunden: !!(e.kontor && e.kontor.adresse && e.kontor.schluessel), laeuft: !!sichertGerade, zuletzt: s.zuletzt || null, bytes: s.bytes || 0, anzahl: s.anzahl || 0, fehler: s.fehler || null, blatt: !!s.blatt };
+}
+function jetztSichern(vonHand = false) {
+  if (sichertGerade) return sichertGerade;
+  const s = EINST().lesen().sicherung || {};
+  if (!db || umzug || (!vonHand && (Date.now() - (s.zuletzt || 0) < 20 * 3600e3 || Date.now() - (s.versuch || 0) < 3600e3))) return Promise.resolve(null);
+  return sichertGerade = (async () => {
+    const z = sicherungZugang(); if (!z) throw new Error('Dafür braucht Postkontor die Verbindung zum eigenen Server („Verbindung zu Kontor …“).');
+    sicherungMerken({ versuch: Date.now() });
+    const r = await SICHERUNG.sichern(await db.paket(), z);
+    protokollZeile(`Sicherung außer Haus: ${Math.round(r.bytes / 1048576)} MB verschlüsselt abgelegt (${r.anzahl} Stände)`);
+    sichertGerade = null; sicherungMerken({ zuletzt: Date.now(), bytes: r.bytes, anzahl: r.anzahl, fehler: null });
+    return r;
+  })().catch((e) => { sichertGerade = null; protokollZeile('Sicherung außer Haus ging nicht: ' + e.message); sicherungMerken({ fehler: e.message }); throw e; });
+}
+/* Zurückholen: Die Sicherung kommt in einen eigenen Ordner und wird erst geöffnet und gezählt. Der jetzige Stand bleibt daneben liegen. */
+async function sicherungZurueck({ adresse, code, name }) {
+  if (laeuft) throw new Error('Gerade werden Mails abgeholt. Bitte kurz warten und dann noch einmal.');
+  const daten = await SICHERUNG.holen({ adresse, code, name });
+  const o = datenOrdner(), ziel = path.join(o, 'datenbank'), neu = path.join(o, 'datenbank-aus-sicherung-' + Date.now());
+  const probe = await DB.oeffnen({ ordner: neu, paket: daten }); const mails = (await probe.zahlen()).mails; await probe.schliessen();
+  umzug = true; WACHE.anhalten();
+  const alt = path.join(o, 'datenbank-vor-zurueckholen-' + Date.now());
+  try {
+    await db.schliessen(); db = null;
+    fs.renameSync(ziel, alt);
+    try { fs.renameSync(neu, ziel); } catch (e) { fs.renameSync(alt, ziel); throw e; }
+    db = await DB.oeffnen({ ordner: ziel });
+  } catch (e) { if (!db) db = await DB.oeffnen({ ordner: ziel }); throw e; }
+  finally { umzug = false; wacheStellen().catch(() => {}); }
+  EINST().schreiben({ sicherung: { ...(EINST().lesen().sicherung || {}), code: verschluesseln(SICHERUNG.rein(code)), blatt: true } });
+  protokollZeile(`Sicherung zurückgeholt: ${mails} Mails, bisheriger Stand liegt in ${path.basename(alt)}`);
+  return { mails };
+}
 /* Aufträge, die warten müssen, weil gerade schon abgeholt wird: „voll“ oder je Konto die Ordner */
 let wartend = { voll: false, teile: new Map() };
 /* Solange Mails eintreffen, die Liste alle anderthalb Sekunden auffrischen, statt erst ganz am Schluss */
@@ -196,7 +242,7 @@ async function allesAbholen(teil = null) {
     });
   }
   if (teil) { const neu = ergebnisse.reduce((s, e) => s + (e.neu || 0), 0); melden('post:neue-mails', { fertig: true, neu, eingang: teil.nur.includes('INBOX') }); if (neu || ergebnisse.some(e => e.fehler)) protokoll(ergebnisse); }
-  else { melden('post:abholen-ende', ergebnisse); protokoll(ergebnisse); }
+  else { melden('post:abholen-ende', ergebnisse); protokoll(ergebnisse); setTimeout(() => jetztSichern().catch(() => {}), 60000); }
   return { ergebnisse };
 }
 
@@ -336,6 +382,23 @@ function ipc() {
   ipcMain.handle('post:konto-loeschen', async (_e, id) => { const r = await db.kontoLoeschen(Number(id)); wacheStellen().catch(() => {}); return r; });
   ipcMain.handle('post:liste', (_e, f) => db.liste(f || {}));
   ipcMain.handle('post:ordnerliste', () => db.ordnerListe());
+  ipcMain.handle('post:sichten', (_e, f) => db.sichten(f || {}));
+  ipcMain.handle('post:zurueckstellen', (_e, id, bis) => db.zurueckstellen(Number(id), bis || null));
+  /* Sicherung außer Haus: stand | jetzt | blatt (Notfallblatt speichern) | liste | zurueck */
+  ipcMain.handle('post:sicherung', async (_e, a = {}) => {
+    if (a.art === 'stand') return sicherungStand();
+    if (a.art === 'jetzt') { await jetztSichern(true); return sicherungStand(); }
+    if (a.art === 'blatt') {
+      const z = sicherungZugang(); if (!z) throw new Error('Erst die Verbindung zum eigenen Server einrichten.');
+      const r = await dialog.showSaveDialog(fenster, { title: 'Notfallblatt speichern', defaultPath: path.join(app.getPath('desktop'), 'Postkontor-Notfallblatt.txt'), filters: [{ name: 'Text', extensions: ['txt'] }] });
+      if (r.canceled || !r.filePath) return null;
+      fs.writeFileSync(r.filePath, '\ufeff' + SICHERUNG.notfallblatt(z)); sicherungMerken({ blatt: true }); shell.openPath(r.filePath); return { datei: r.filePath };
+    }
+    if (a.art === 'liste') return SICHERUNG.liste({ adresse: a.adresse, code: a.code });
+    if (a.art === 'zurueck') return sicherungZurueck(a);
+    if (a.art === 'adresse') return (EINST().lesen().kontor || {}).adresse || '';
+    throw new Error('Unbekannt.');
+  });
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   /* Drucken: die Mail als sauberes PDF mit Kopf (Von, An, Datum, Betreff) erzeugen und im PDF-Programm öffnen.
@@ -701,6 +764,9 @@ app.whenReady().then(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
   planen();
+  /* Zurückgestellte Mails kommen zur gewählten Zeit wieder herein */
+  let zuletztDa = Date.now();
+  setInterval(async () => { if (!db || umzug) return; const ab = zuletztDa; zuletztDa = Date.now(); try { const n = await db.wiederDa(ab); if (n) { melden('post:neue-mails', { fertig: true, neu: 0 }); melden('post:hinweis', { text: n === 1 ? 'Eine zurückgestellte Mail ist wieder da.' : n + ' zurückgestellte Mails sind wieder da.' }); } } catch {} }, 30000);
   /* Beim Einschalten gleich einmal abholen, danach im Takt (alle 10 Minuten) */
   if (!process.env.POSTKONTOR_PRUEFBILD) {
     setTimeout(() => { allesAbholen().catch(() => {}); wacheStellen().catch(() => {}); }, 2500);
