@@ -59,13 +59,14 @@ window.vorfuehrung = function vorfuehrung() {
         o(3, 'INBOX', 'Posteingang', 'eingang', '', 2, 300), o(3, 'Urlaub', 'Urlaub', 'eigen', '', 0, 41), o(3, 'Urlaub/Ferienwohnung', 'Ferienwohnung', 'eigen', 'Urlaub', 0, 19), o(3, 'Auto', 'Auto', 'eigen', '', 0, 12), o(3, 'Steuer', 'Steuer', 'eigen', '', 0, 26), o(3, 'Newsletter', 'Newsletter', 'eigen', '', 5, 120), o(3, 'Benachrichtigungen', 'Benachrichtigungen', 'eigen', '', 0, 88), o(3, '[Gmail]/Spam', 'Spam', 'spam', '', 0, 14)];
     },
     kontakte: async (a) => {
-      const L = [{ adresse: 'berger@hv-nord.example', name: 'Frau Berger', firma: 'Hausverwaltung Nord', telefon: '', notiz: '', quelle: 'thunderbird' },
+      const L = [{ adresse: 'berger@hv-nord.example', name: 'Frau Berger', firma: 'Hausverwaltung Nord', telefon: '0341 000000', notiz: 'Häuser: Musterstraße 1, Musterstraße 3', quelle: 'kontor' },
         { adresse: 'kontakt@dachdecker-sued.example', name: 'Dachdeckerei Süd', firma: '', telefon: '', notiz: '', quelle: 'thunderbird' },
         { adresse: 'max@muster.example', name: 'Max Muster', firma: 'Musterbetrieb', telefon: '', notiz: '', quelle: 'hand' },
         { adresse: 'service@stadtwerke.example', name: 'Stadtwerke Kundenservice', firma: '', telefon: '', notiz: '', quelle: 'thunderbird' }];
       if (a.art === 'liste') return L.filter(k => !a.suche || JSON.stringify(k).toLowerCase().includes(a.suche.toLowerCase()));
       if (a.art === 'vorschlaege') return L.filter(k => (k.name + k.adresse).toLowerCase().includes(String(a.text).toLowerCase())).map(k => ({ adresse: k.adresse, name: k.name, art: 'adressbuch' }))
         .concat(String(a.text).toLowerCase().startsWith('be') ? [{ adresse: 'bernd@bau.example', name: 'Bernd Bauer', art: 'post' }] : []);
+      if (a.art === 'kontor') return { verbunden: true, neu: 0, geaendert: 0, weg: 0, gesamt: 1 };
       if (a.art === 'thunderbird') return { gefunden: true, gelesen: 212, neu: 0 };
       return true;
     },

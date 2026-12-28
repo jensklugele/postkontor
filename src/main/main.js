@@ -128,6 +128,21 @@ function protokoll(ergebnisse) {
 async function regelnLaden() {
   try { const datei = path.join(datenOrdner(), 'einordnung.txt'); if (fs.existsSync(datei)) await db.regelnUebernehmen(fs.readFileSync(datei, 'utf8')); } catch {}
 }
+/* Eine Wahrheit: Kunden und Verwaltungen werden in Kontor gepflegt, das Adressbuch richtet sich danach.
+   Ohne Verbindung bleibt einfach der letzte Stand stehen. */
+let kontorAbgleichLaeuft = null, kontorStand = null;
+function kontorAdressen() {
+  if (!db || umzug) return Promise.resolve(null);
+  return kontorAbgleichLaeuft ||= (async () => {
+    const e = EINST().lesen().kontor || null;
+    const liste = await BRUECKE.adressbuch(e && e.adresse && e.schluessel ? { adresse: e.adresse, schluessel: entschluesseln(e.schluessel) } : null);
+    if (!liste) return { verbunden: false };
+    const r = await db.kontakteAusKontor(liste);
+    kontorStand = Date.now();
+    if (r.neu || r.geaendert || r.weg) protokollZeile(`Adressbuch aus Kontor: ${r.neu} neu, ${r.geaendert} geändert, ${r.weg} entfernt`);
+    return { verbunden: true, ...r };
+  })().finally(() => { kontorAbgleichLaeuft = null; });
+}
 /* Aufträge, die warten müssen, weil gerade schon abgeholt wird: „voll“ oder je Konto die Ordner */
 let wartend = { voll: false, teile: new Map() };
 /* Solange Mails eintreffen, die Liste alle anderthalb Sekunden auffrischen, statt erst ganz am Schluss */
@@ -149,7 +164,7 @@ async function allesAbholen(teil = null) {
   const ergebnisse = [];
   try {
     await regelnLaden();
-    if (!teil) { planen(); melden('post:abholen-start', {}); }
+    if (!teil) { planen(); melden('post:abholen-start', {}); kontorAdressen().catch((e) => protokollZeile('Adressbuch aus Kontor ging nicht: ' + e.message)); }
     /* Alle Konten gleichzeitig: Ein langsames Postfach hält die anderen nicht mehr auf */
     ergebnisse.push(...await Promise.all((await db.konten()).filter(k => !teil || k.id === teil.kontoId).map(async (k) => {
       try {
@@ -374,6 +389,12 @@ function ipc() {
   /* Adressbuch: liste | speichern | loeschen | vorschlaege | thunderbird (Übernahme, bleibt auf dem Rechner) */
   ipcMain.handle('post:kontakte', async (_e, a = {}) => {
     if (a.art === 'liste') return db.kontakte(a.suche || '');
+    /* Kontakte aus Kontor werden nur dort geändert, sonst gäbe es wieder zwei Wahrheiten */
+    if (a.art === 'speichern' || a.art === 'loeschen') {
+      const alt = await db.kontakt(a.art === 'speichern' ? (a.kontakt || {}).adresse : a.adresse);
+      if (alt && alt.quelle === 'kontor') throw new Error('Dieser Kontakt kommt aus Kontor. Bitte dort beim Kunden ändern, dann stimmt er überall.');
+    }
+    if (a.art === 'kontor') return kontorAdressen();
     if (a.art === 'speichern') return db.kontaktSpeichern(a.kontakt || {});
     if (a.art === 'loeschen') { await db.kontaktLoeschen(a.adresse); return true; }
     if (a.art === 'vorschlaege') return db.vorschlaege(a.text || '');

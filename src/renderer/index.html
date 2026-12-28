@@ -71,7 +71,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 1.1.2 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 1.2.0 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -132,6 +132,7 @@
     <h2 id="adb-titel">Adressbuch</h2>
     <div class="adb-leiste">
       <input id="adb-suche" type="search" placeholder="Name, Firma oder Adresse …" aria-label="Kontakte suchen" autocomplete="off">
+      <button type="button" class="knopf leise" id="adb-kontor" title="Kunden und Verwaltungen kommen von selbst aus Kontor. Hier geht es sofort.">Aus Kontor auffrischen</button>
       <button type="button" class="knopf leise" id="adb-tb" title="Liest das Adressbuch von Thunderbird auf diesem Rechner. Es geht nichts ins Internet.">Aus Thunderbird übernehmen</button>
       <button type="button" class="knopf" id="adb-neu">+ Neuer Kontakt</button>
     </div>
@@ -139,6 +140,7 @@
     <ul class="adb-liste" id="adb-liste"></ul>
     <fieldset class="adb-karte" id="adb-karte" hidden>
       <legend id="adb-karte-titel">Kontakt</legend>
+      <p class="klein breit" id="adb-kontor-hinweis" hidden>Dieser Kontakt kommt aus Kontor. Ändere ihn dort beim Kunden, dann stimmt er überall.</p>
       <label>Name<input name="name" autocomplete="off"></label>
       <label>E-Mail<input name="adresse" type="email" autocomplete="off" required></label>
       <label>Firma<input name="firma" autocomplete="off"></label>

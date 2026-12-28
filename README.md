@@ -37,7 +37,7 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 **Ordner und Labels sind sofort da.** Alle Ordner und Gmail-Labels erscheinen in Postkontor, gefüllt und sortiert. Ein Knopf öffnet den Labels-Raum, in dem alle Ordner als farbige Kacheln über den ganzen Bildschirm gehen.
 
-**Schreiben wie gewohnt, nur schneller.** Schrift, Farben, Bilder und Anhänge, auch ganze Ordner. Beim Tippen schlägt das Adressbuch die richtigen Leute vor. Wer keine Lust auf lange Sätze hat, schreibt ein paar Stichworte, und Mistral macht daraus eine fertige Mail.
+**Schreiben wie gewohnt, nur schneller.** Schrift, Farben, Bilder und Anhänge, auch ganze Ordner. Beim Tippen schlägt das Adressbuch die richtigen Leute vor. Kunden und Verwaltungen kommen dabei von selbst aus Kontor: einmal dort geändert, stimmt es auch hier. Wer keine Lust auf lange Sätze hat, schreibt ein paar Stichworte, und Mistral macht daraus eine fertige Mail.
 
 **Neue Ansprechpartner mit einem Klick.** Unter jeder Mail steht „Zu Kontakten hinzufügen“. Mistral liest Name, Firma und Telefon aus der Signatur und legt den Absender im Adressbuch an. Übernommen wird nur, was wirklich in der Mail steht. Beim Schreiben geht das genauso, direkt neben dem Empfänger.
 

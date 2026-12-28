@@ -658,12 +658,14 @@ body.labels-auf .rahmen { filter: blur(6px) brightness(.5); pointer-events: none
 .adb-eintrag:focus-visible { outline: 2px solid var(--lila-hell); }
 .adb-kreis { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--lila), var(--lila-tief)); }
 .adb-text { min-width: 0; display: grid; } .adb-text b, .adb-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .adb-text small { color: var(--leise); }
+
+.adb-quelle.kontor { color: #c4b5fd; border-color: rgba(139,92,246,.55); }
 .adb-quelle { font-size: 10.5px; color: var(--leise); border: 1px solid var(--linie); border-radius: 6px; padding: 1px 5px; }
 .adb-karte { margin: 12px 0 0; border: 1px solid #4c3a7a; border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; background: rgba(139,92,246,.05); }
 .adb-karte[hidden] { display: none !important; }
 .adb-karte legend { padding: 0 6px; color: var(--lila-hell); font-weight: 600; }
 .adb-karte label { display: grid; gap: 4px; font-size: 12.5px; color: var(--leise); }
-.adb-karte label.breit { grid-column: 1 / -1; }
+.adb-karte label.breit, .adb-karte p.breit { grid-column: 1 / -1; }
 .adb-karte input { background: var(--flaeche2); color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; }
 .adb-knoepfe { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; } .adb-knoepfe span { flex: 1; }
 

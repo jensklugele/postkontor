@@ -31,3 +31,14 @@ async def kontor_notiz_http(req: Request):
 
 Der Zugangsschlüssel liegt nur auf dem Server (Umgebungsvariable) und verschlüsselt in Postkontor.
 In Postkontor: unten links „Lokal gespeichert“ → „Verbindung zu Kontor …“.
+
+## Eine Wahrheit: das Adressbuch kommt aus Kontor
+
+Kunden und Verwaltungen werden nur in Kontor gepflegt. Postkontor holt sie beim Start und bei jedem vollen Abholen
+mit `POST https://<server>/kontor/kunden` und `{ "alle": true }` (gleiche Kopfzeile wie oben). Der Server antwortet mit
+`{ ok: true, alle: true, kunden: [{ kdnr, name, verwaltung, email, telefon, objekte, akten: [{ ansprechpartner, telefon, email }] }] }`.
+
+- Je E-Mail-Adresse entsteht ein Kontakt, mit allen betreuten Häusern in der Notiz.
+- Kontakte aus Kontor tragen das Kennzeichen „Kontor“ und lassen sich nur dort ändern.
+- Selbst angelegte Kontakte bleiben. Firma und Telefon übernimmt Postkontor aber aus Kontor.
+- Fehlt `alle: true` oder ist die Liste leer, ändert Postkontor nichts. Ein Ausfall löscht also nie Kontakte.

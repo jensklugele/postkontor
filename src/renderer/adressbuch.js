@@ -20,17 +20,19 @@
       el('button', { type: 'button', class: 'adb-eintrag' + (bearbeitet === k.adresse ? ' aktiv' : ''), onclick: () => karteZeigen(k) },
         el('span', { class: 'adb-kreis', 'aria-hidden': 'true', text: initialen(k) }),
         el('span', { class: 'adb-text' }, el('b', { text: k.name || k.adresse }), el('small', { text: [k.name ? k.adresse : '', k.firma].filter(Boolean).join(' · ') })),
-        k.quelle === 'thunderbird' ? el('span', { class: 'adb-quelle', title: 'Aus Thunderbird übernommen', text: 'TB' }) : null)))
+        k.quelle === 'thunderbird' ? el('span', { class: 'adb-quelle', title: 'Aus Thunderbird übernommen', text: 'TB' }) : k.quelle === 'kontor' ? el('span', { class: 'adb-quelle kontor', title: 'Kommt aus Kontor und wird dort gepflegt', text: 'Kontor' }) : null)))
       : [el('li', { class: 'leer', text: $('#adb-suche').value ? 'Niemand passt zur Suche.' : 'Noch keine Kontakte. Übernimm sie aus Thunderbird oder lege einen neuen an.' })]));
     $('#adb-stand').textContent = kontakte.length ? `${kontakte.length} Kontakt${kontakte.length === 1 ? '' : 'e'}` : '';
   }
 
   function karteZeigen(k) {
     bearbeitet = k ? k.adresse : null;
-    $('#adb-karte-titel').textContent = k ? 'Kontakt bearbeiten' : 'Neuer Kontakt';
-    for (const n of ['name', 'adresse', 'firma', 'telefon', 'notiz']) f[n].value = (k && k[n]) || '';
-    $('#adb-weg').hidden = !k; $('#adb-schreiben').hidden = !k;
-    karte.hidden = false; liste(); (k ? f.name : f.name).focus();
+    const ausKontor = !!k && k.quelle === 'kontor';
+    $('#adb-karte-titel').textContent = ausKontor ? 'Kontakt aus Kontor' : k ? 'Kontakt bearbeiten' : 'Neuer Kontakt';
+    for (const n of ['name', 'adresse', 'firma', 'telefon', 'notiz']) { f[n].value = (k && k[n]) || ''; f[n].readOnly = ausKontor; }
+    $('#adb-kontor-hinweis').hidden = !ausKontor; $('#adb-speichern').hidden = ausKontor;
+    $('#adb-weg').hidden = !k || ausKontor; $('#adb-schreiben').hidden = !k;
+    karte.hidden = false; liste(); (ausKontor ? $('#adb-schreiben') : f.name).focus();
   }
   function karteZu() { karte.hidden = true; bearbeitet = null; liste(); }
 
@@ -68,6 +70,16 @@
       $('#adb-stand').textContent = !r.gefunden ? 'Auf diesem Rechner wurde kein Thunderbird-Adressbuch gefunden.'
         : `${r.gelesen} Adressen gelesen, ${r.neu} neu übernommen. Vorhandene Kontakte bleiben, wie sie sind.`;
     } catch (x) { $('#adb-stand').textContent = 'Übernahme nicht möglich: ' + fehlerText(x); }
+    finally { knopf.disabled = false; }
+  });
+
+  $('#adb-kontor').addEventListener('click', async (e) => {
+    const knopf = e.currentTarget; knopf.disabled = true; $('#adb-stand').textContent = 'Hole die Kunden aus Kontor …';
+    try {
+      const r = await pk().api.kontakte({ art: 'kontor' }); await liste();
+      $('#adb-stand').textContent = !r || !r.verbunden ? 'Kontor ist noch nicht verbunden. Unten links unter „Lokal gespeichert“ einrichten.'
+        : `Auf dem Stand von Kontor: ${r.gesamt} Adressen, ${r.neu} neu, ${r.geaendert} geändert, ${r.weg} entfernt.`;
+    } catch (x) { $('#adb-stand').textContent = 'Abgleich nicht möglich: ' + fehlerText(x); }
     finally { knopf.disabled = false; }
   });
 

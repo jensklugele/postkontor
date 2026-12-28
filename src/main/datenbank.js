@@ -532,6 +532,33 @@ async function oeffnen({ ordner } = {}) {
       }
       return neu;
     },
+    /* Abgleich mit Kontor. Was aus Kontor stammt, richtet sich ganz nach Kontor (auch beim Löschen).
+       Selbst angelegte Kontakte bleiben; Firma und Telefon kommen aber aus Kontor, wenn dort etwas steht. */
+    async kontakteAusKontor(liste) {
+      const L = (liste || []).filter(k => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(k.adresse || '')));
+      if (!L.length) return { neu: 0, geaendert: 0, weg: 0, gesamt: 0 };
+      return db.transaction(async (t) => {
+        let neu = 0, geaendert = 0;
+        for (const k of L) {
+          const w = [k.adresse.trim().toLowerCase(), k.name || '', k.firma || '', k.telefon || '', k.notiz || ''];
+          const r = (await t.query(`insert into kontakte (adresse, name, firma, telefon, notiz, quelle) values ($1,$2,$3,$4,$5,'kontor')
+            on conflict (adresse) do update set
+              name = case when kontakte.quelle = 'kontor' or kontakte.name = '' then excluded.name else kontakte.name end,
+              firma = coalesce(nullif(excluded.firma, ''), kontakte.firma),
+              telefon = case when kontakte.quelle = 'kontor' then excluded.telefon else coalesce(nullif(excluded.telefon, ''), kontakte.telefon) end,
+              notiz = case when kontakte.quelle = 'kontor' or kontakte.notiz = '' then excluded.notiz else kontakte.notiz end, geaendert = now()
+            where (case when kontakte.quelle = 'kontor' or kontakte.name = '' then excluded.name else kontakte.name end,
+                   coalesce(nullif(excluded.firma, ''), kontakte.firma),
+                   case when kontakte.quelle = 'kontor' then excluded.telefon else coalesce(nullif(excluded.telefon, ''), kontakte.telefon) end,
+                   case when kontakte.quelle = 'kontor' or kontakte.notiz = '' then excluded.notiz else kontakte.notiz end)
+                  is distinct from (kontakte.name, kontakte.firma, kontakte.telefon, kontakte.notiz)
+            returning (xmax = 0) as neu`, w)).rows[0];
+          if (r) { if (r.neu) neu++; else geaendert++; }
+        }
+        const weg = (await t.query(`delete from kontakte where quelle = 'kontor' and not (adresse = any($1::text[])) returning adresse`, [L.map(k => k.adresse.trim().toLowerCase())])).rows.length;
+        return { neu, geaendert, weg, gesamt: L.length };
+      });
+    },
     /* Vorschläge beim Tippen: Adressbuch zuerst, dann Leute, die einem geschrieben haben */
     async vorschlaege(text, max = 8) {
       const s = String(text || '').trim(); if (s.length < 1) return [];

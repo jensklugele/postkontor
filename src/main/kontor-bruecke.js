@@ -81,4 +81,42 @@ function ordnen(kunden, a) {
   return kunden.map(k => ({ ...k, passt: wert(k) })).sort((x, y) => y.passt - x.passt).slice(0, 12);
 }
 
-module.exports = { senden, notizText, nachreichen, kundenSuchen, ordnen };
+/* ---------- Eine Wahrheit: das Adressbuch kommt aus Kontor ----------
+   Aus den Kunden werden Kontakte, je E-Mail-Adresse einer. Verwaltet jemand viele Häuser, steht er nur einmal da, mit allen Häusern in der Notiz. */
+const MAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const mails = (t) => [...new Set(String(t || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(x => MAIL.test(x)))];
+function kontakteAusKunden(kunden) {
+  const K = new Map(), t = (x) => String(x || '').trim();
+  const dazu = (adresse, { name, firma, telefon, objekte }) => {
+    const k = K.get(adresse) || { adresse, name: '', firma: '', telefon: '', haeuser: new Set() };
+    if (name) k.name = k.name || name; if (firma) k.firma = k.firma || firma; k.telefon = k.telefon || t(telefon);
+    for (const o of objekte) k.haeuser.add(t(o)); K.set(adresse, k);
+  };
+  for (const c of kunden || []) {
+    const verw = /direkt/i.test(t(c.verwaltung)) ? '' : t(c.verwaltung), kunde = t(c.name), objekte = Array.isArray(c.objekte) ? c.objekte : [];
+    const akten = Array.isArray(c.akten) ? c.akten : [];
+    /* Genau eine Adresse und genau ein Ansprechpartner: dann ist er es, dem man schreibt */
+    const personen = [...new Set(akten.map(x => t(x.ansprechpartner)).filter(Boolean))], M = mails(c.email);
+    for (const a of M) dazu(a, { name: M.length === 1 && personen.length === 1 && !akten.some(x => mails(x.email).length) ? personen[0] : '', firma: verw || kunde, telefon: c.telefon, objekte });
+    for (const x of akten) for (const a of mails(x.email)) dazu(a, { name: t(x.ansprechpartner), firma: verw || kunde, telefon: x.telefon || c.telefon, objekte });
+  }
+  return [...K.values()].map(k => {
+    const h = [...k.haeuser].filter(Boolean);
+    return { adresse: k.adresse, name: k.name || k.firma, firma: k.firma, telefon: k.telefon, notiz: (h.length ? 'Häuser: ' + h.join(', ') : 'Kunde in Kontor').slice(0, 300) };
+  });
+}
+async function adressbuch(einst) {
+  if (!einst || !einst.adresse || !einst.schluessel) return null;
+  const testHttp = process.env.POSTKONTOR_TEST_OHNE_TLS === '1' && /^http:\/\/127\.0\.0\.1[:/]/.test(einst.adresse);
+  if (!/^https:\/\//i.test(einst.adresse) && !testHttp) throw new Error('Der Kontor-Server muss mit https:// beginnen.');
+  const r = await fetch(einst.adresse.replace(/\/+$/, '') + '/kontor/kunden', { method: 'POST', signal: AbortSignal.timeout(20000),
+    headers: { 'content-type': 'application/json', 'x-kontor-token': einst.schluessel }, body: JSON.stringify({ alle: true }) });
+  if (r.status === 401 || r.status === 403) throw new Error('Der Kontor-Server hat den Zugangsschlüssel abgelehnt.');
+  if (!r.ok) throw new Error('Kontor ist gerade nicht erreichbar.');
+  const d = await r.json();
+  /* Ein alter Server kennt „alle“ nicht und liefert eine leere Suche. Das darf nie als „alle Kunden gelöscht“ gelten. */
+  if (d.alle !== true || !Array.isArray(d.kunden) || !d.kunden.length) throw new Error('Der Kontor-Server liefert noch kein Adressbuch.');
+  return kontakteAusKunden(d.kunden);
+}
+
+module.exports = { senden, notizText, nachreichen, kundenSuchen, ordnen, kontakteAusKunden, adressbuch };
