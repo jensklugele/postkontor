@@ -2,6 +2,11 @@
 chcp 65001 >nul
 title Postkontor
 cd /d "%~dp0"
+rem Ist Postkontor richtig installiert, wird genau diese Fassung gestartet. Nie beide nebeneinander.
+if exist "%LOCALAPPDATA%\Programs\Postkontor\Postkontor.exe" (
+  start "" "%LOCALAPPDATA%\Programs\Postkontor\Postkontor.exe"
+  exit /b 0
+)
 echo.
 echo   Postkontor wird gestartet ...
 echo.

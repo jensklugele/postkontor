@@ -649,7 +649,14 @@ function anzeigeProtokoll() {
   });
 }
 
+/* Postkontor läuft auf jedem Rechner nur einmal: zwei Programme in derselben Datenbank würden sie beschädigen.
+   Ein zweiter Start holt nur das offene Fenster nach vorn. */
+const ERSTER = app.requestSingleInstanceLock();
+if (!ERSTER) app.quit();
+app.on('second-instance', () => { if (fenster && !fenster.isDestroyed()) { if (fenster.isMinimized()) fenster.restore(); fenster.show(); fenster.focus(); } });
+
 app.whenReady().then(async () => {
+  if (!ERSTER) return;
   const leiste = SYSTEM.vorlage(process.platform, { tu: (was) => {
     if (was === 'hilfe') return shell.openExternal('https://github.com/jensklugele/postkontor');
     if (fenster && !fenster.isDestroyed()) { fenster.show(); melden('post:menue', was); }

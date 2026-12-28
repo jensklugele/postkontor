@@ -6,7 +6,7 @@
 
 **Das Mailprogramm aus dem Hausmeisterbüro.**
 
-Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu Hause.<br><sub>Version 1 · täglich im Einsatz · Open Source (Apache-2.0) · Setup folgt</sub>
+Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu Hause.<br><sub>Version 1 · täglich im Einsatz · Open Source (Apache-2.0) · mit Windows-Setup</sub>
 
 </div>
 
@@ -147,7 +147,6 @@ Die wichtigste Regel: **Die Mails bleiben auf dem eigenen Rechner.** Sie werden 
 
 ## Was noch kommt
 
-- ein Setup zum Installieren mit ein paar Klicks
 - der Scanner-Knopf im Schreibfenster
 - Textbausteine
 - Unterhaltungen als zusammenhängender Faden

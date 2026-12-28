@@ -6,7 +6,7 @@
 
 **The mail app from the caretaker's office.**
 
-Three mailboxes, one view, one AI on your own computer. The mail stays at home.<br><sub>Version 1 · in daily use · open source (Apache-2.0) · installer to follow · user interface in German</sub>
+Three mailboxes, one view, one AI on your own computer. The mail stays at home.<br><sub>Version 1 · in daily use · open source (Apache-2.0) · with Windows installer · user interface in German</sub>
 
 </div>
 
@@ -147,7 +147,6 @@ The most important rule: **the mails stay on your own computer.** They are store
 
 ## Coming up
 
-- an installer that takes just a few clicks
 - the scanner button in the compose window
 - text snippets
 - conversations as threads
