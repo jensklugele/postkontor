@@ -1,12 +1,12 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.3.0.
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.3.1.
 
 ## Muss sein
 
 1. **Anhänge öffnen und speichern.** Bisher zeigt Postkontor nur die Namen.
 2. **Anhänge mitschicken beim Weiterleiten.** Bisher muss man sie neu anhängen.
-3. **Entwurf speichern.** Wer das Schreibfenster schließt, verliert den Text.
+3. **Entwurf speichern.** Wer das Schreibfenster schließt, verliert den Text. Und ein weitergeschriebener Entwurf bleibt nach dem Senden noch in „Entwürfe“ liegen.
 4. **Suche im ganzen Text.** Bisher sucht Postkontor nur in Absender und Betreff.
 5. **Hinweis bei neuer Post**, auch wenn das Fenster klein ist.
 6. **Blindkopie (BCC).**

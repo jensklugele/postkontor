@@ -44,6 +44,7 @@ create table if not exists fundorte (
   primary key (konto_id, ordner, uidvalidity, uid)
 );
 create index if not exists fundorte_nachricht on fundorte (nachricht_id);
+create index if not exists fundorte_mail_konto on fundorte (nachricht_id, konto_id);
 alter table konten add column if not exists signatur text;
 alter table konten add column if not exists absendername text;
 alter table nachrichten add column if not exists dringend boolean not null default false;
@@ -69,6 +70,10 @@ alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table nachrichten add column if not exists offen boolean not null default false;
 alter table nachrichten add column if not exists zurueck_bis timestamptz;
+create index if not exists nachrichten_neu on nachrichten (id) where not gelesen;
+create index if not exists nachrichten_markiert on nachrichten (id) where markiert;
+create index if not exists nachrichten_offen on nachrichten (id) where offen;
+create index if not exists nachrichten_zurueck on nachrichten (zurueck_bis) where zurueck_bis is not null;
 alter table absender drop constraint if exists absender_regel_check;
 alter table absender add constraint absender_regel_check check (regel in ('spam', 'geschaeftlich', 'privat', 'rechnung'));
 create table if not exists merker (schluessel text primary key, wert text not null);
@@ -105,7 +110,8 @@ const EINORDNUNG = `
          where k.bereich = 'geschaeftlich' and coalesce(o.art, 'eingang') not in ('spam', 'papierkorb', 'gesendet', 'entwuerfe')
            and n.von_adresse is not null and lower(n.von_adresse) not in (select a from eigene)
            and split_part(lower(n.von_adresse), '@', 2) not in (select d from eigene)),
-  g0 as (select n.id, n.ki_bereich, n.bereich_hand,
+  /* materialized: jede Mail wird genau einmal durchgerechnet, nicht für jede Verwendung neu */
+  g0 as materialized (select n.id, n.ki_bereich, n.bereich_hand,
            (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'geschaeftlich') as gesch_fund,
            (select min(f.konto_id) from fundorte f join konten kb on kb.id = f.konto_id where f.nachricht_id = n.id and kb.bereich = 'privat') as priv_fund,
            (select kb.id from konten kb where kb.bereich = 'geschaeftlich'
@@ -513,10 +519,11 @@ async function oeffnen({ ordner, paket } = {}) {
     async sichten({ bereich = 'alle' } = {}) {
       await einordnen();
       const b = bereich === 'geschaeftlich' ? 'and g.gesch' : bereich === 'privat' ? 'and not g.gesch' : '';
+      /* Jede Zahl für sich über ihren kleinen Index: Diese Abfrage läuft bei jedem Klick mit */
+      const z = (wo, von = 'nachrichten n') => `(select count(distinct n.id)::int from ${von} join pk_einordnung g on g.id = n.id where ${wo} ${b})`;
       return (await q(`select
-          count(*) filter (where not n.gelesen and (n.zurueck_bis is null or n.zurueck_bis <= now()) and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX'))::int as eingang,
-          count(*) filter (where n.markiert)::int as markiert, count(*) filter (where n.offen and ${NICHT_WEG})::int as offen, count(*) filter (where n.zurueck_bis > now() and ${NICHT_WEG})::int as zurueck
-        from nachrichten n join pk_einordnung g on g.id = n.id where true ${b}`))[0];
+          ${z(`not n.gelesen and (n.zurueck_bis is null or n.zurueck_bis <= now())`, `nachrichten n join fundorte f on f.nachricht_id = n.id and f.ordner = 'INBOX'`)} as eingang,
+          ${z('n.markiert')} as markiert, ${z(`n.offen and ${NICHT_WEG}`)} as offen, ${z(`n.zurueck_bis > now() and ${NICHT_WEG}`)} as zurueck`))[0];
     },
     /* Die ganze Datenbank als ein Paket, für die Sicherung außer Haus */
     async paket() { const b = await db.dumpDataDir('gzip'); return Buffer.from(await b.arrayBuffer()); },

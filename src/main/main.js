@@ -160,6 +160,11 @@ function sicherungStand() {
 function jetztSichern(vonHand = false) {
   if (sichertGerade) return sichertGerade;
   const s = EINST().lesen().sicherung || {};
+  /* Von selbst nur, wenn der Server verbunden ist und gerade niemand am Rechner sitzt: Beim Packen steht die Datenbank ein paar Sekunden still.
+     Ist seit 30 Stunden nichts gesichert, wird nicht länger gewartet. */
+  const verbunden = !!((EINST().lesen().kontor || {}).adresse && (EINST().lesen().kontor || {}).schluessel);
+  const ruhe = powerMonitor.getSystemIdleTime() >= 120 || Date.now() - (s.zuletzt || 0) > 30 * 3600e3;
+  if (!vonHand && (!verbunden || !ruhe)) return Promise.resolve(null);
   if (!db || umzug || (!vonHand && (Date.now() - (s.zuletzt || 0) < 20 * 3600e3 || Date.now() - (s.versuch || 0) < 3600e3))) return Promise.resolve(null);
   return sichertGerade = (async () => {
     const z = sicherungZugang(); if (!z) throw new Error('Dafür braucht Postkontor die Verbindung zum eigenen Server („Verbindung zu Kontor …“).');
