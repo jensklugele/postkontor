@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('post', {
   lesebestaetigung: (id, senden) => ipcRenderer.invoke('post:lesebestaetigung', id, !!senden),
   wetter: () => ipcRenderer.invoke('post:wetter'),
   takt: () => ipcRenderer.invoke('post:takt'),
+  fensterbild: () => ipcRenderer.invoke('post:fensterbild'),
   tresor: (a) => ipcRenderer.invoke('post:tresor', a),
   beimTakt: auf('post:takt'),
   fremdbilder: (id) => ipcRenderer.invoke('post:fremdbilder', id),

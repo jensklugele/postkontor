@@ -79,7 +79,7 @@
     if (bild) return;
     const ruhe = Date.now() - letzte;
     if (ruhe >= SPERRE_MS) sperren();
-    else if (ruhe >= SCHLEIER_MS) { document.body.classList.add('schleier'); if (ruhe >= SCHLEIER_MS + 4000 && window.schoner && !window.schoner.laeuft()) window.schoner.beginnen(); }
+    else if (ruhe >= SCHLEIER_MS && !document.body.classList.contains('schleier') && !(window.schoner && (window.schoner.laeuft() || window.schoner.beginnen()))) document.body.classList.add('schleier');
   }, 1000);
   /* Solange gesperrt ist, darf sich kein Fenster darüberlegen (etwa nach einem fehlgeschlagenen Versand). Es kommt, sobald aufgesperrt ist */
   const zeigeFenster = HTMLDialogElement.prototype.showModal, wartet = new Set();

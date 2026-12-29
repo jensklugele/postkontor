@@ -1,0 +1,31 @@
+/* Postkontor – Form und Metall, bei jedem Thema frei wählbar.
+   Form: rund (wie bisher), sanft (nur leicht gerundet), kantig (nichts gerundet, gefräste Ecken).
+   Metall: „thema“ lässt alles, wie es war. Sonst bekommen Kanten, Schneiden und die Hauptknöpfe Gold, Bronze, Kupfer, Silber oder alle zusammen. */
+:root { --mt: var(--ak2); --mt3: var(--ak3); --platte: linear-gradient(168deg, rgba(var(--ak2), .34), rgba(var(--glas-b), .9) 40%, rgba(var(--glas-b), .96) 70%, rgba(var(--ak), .26)); --platte-hell: linear-gradient(100deg, rgba(var(--ak2), .52), rgba(var(--ak4), .55) 34%, rgba(var(--glas-b), .92) 74%, rgba(var(--ak), .4)); }
+html[data-metall="gold"] { --mt: 230,184,86; --mt3: 255,236,180; --m1: #fff8e0; --m2: #e3b14a; --m3: #66480f; --m4: #fbdc8c; --m5: #2a1d05; }
+html[data-metall="bronze"], html[data-metall="alle"] { --mt: 205,138,88; --mt3: 244,205,170; --m1: #ffe9d6; --m2: #d08d5a; --m3: #5a3018; --m4: #f0bd92; --m5: #2a1509; }
+html[data-metall="kupfer"] { --mt: 222,112,66; --mt3: 255,200,172; --m1: #ffe0d0; --m2: #d96f41; --m3: #5c2412; --m4: #f7a27c; --m5: #2a0f06; }
+html[data-metall="silber"] { --mt: 190,197,210; --mt3: 240,244,250; --m1: #fff; --m2: #b9c0cd; --m3: #4d525c; --m4: #eef1f7; --m5: #1c1e22; }
+html:is([data-metall="gold"], [data-metall="bronze"], [data-metall="kupfer"], [data-metall="silber"]) { --kante: linear-gradient(112deg, var(--m1), var(--m2) 9%, var(--m3) 21%, var(--m5) 38%, var(--m4) 50%, var(--m3) 61%, var(--m5) 78%, var(--m2) 91%, var(--m1)); }
+html[data-metall="alle"] { --kante: linear-gradient(112deg, #fff8e0, #e3b14a 8%, #66480f 17%, #fff 27%, #b9c0cd 33%, #4d525c 42%, #ffe0d0 51%, #d96f41 57%, #5c2412 66%, #f0bd92 76%, #d08d5a 82%, #5a3018 90%, #fbdc8c); }
+html:not([data-metall="thema"]) :is(.knopf.haupt, .wz-antworten, .banner #neu) { border: 0 !important; color: #0a0706 !important; text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.55) !important; background: linear-gradient(104deg, var(--m2), var(--m4) 22%, var(--m1) 31%, var(--m2) 46%, var(--m4) 72%, var(--m2)) !important; }
+html:not([data-metall="thema"]) :is(.knopf.haupt, .wz-antworten, .banner #neu) :is(svg, b, span) { color: inherit; } html:not([data-metall="thema"]) :is(.knopf.haupt, .wz-antworten, .banner #neu) svg { stroke: #0a0706; }
+html:not([data-metall="thema"]) .banner #neu:is(*, ::before, ::after) { animation: none; } html:not([data-metall="thema"]) .banner #neu::before, html:not([data-metall="thema"]) .banner #neu::after { display: none; }
+html[data-metall="alle"] .banner #neu { --m1: #fff8e0; --m2: #e3b14a; --m4: #fbdc8c; } html[data-metall="alle"] dialog .knopf.haupt { --m1: #ffe0d0; --m2: #d96f41; --m4: #f7a27c; }
+html:not([data-metall="thema"]) .tafel-kante::after { opacity: .95; }
+/* Sanft: eine kleine, überall gleiche Rundung */
+html[data-form="sanft"] { --radius: 8px; } html[data-form="sanft"] :is(.wz, .wz-kachel, .knopf, .banner-haus, .hm-knopf, .dlg-haus, .pk-uhr, .pk-status, .pk-wetter, .mistral-knopf, .lokal-lampe, .banner #neu, .banner #abholen, .ordner-zeile, .sicht, .konto, .mail, .filter button, .filter, .wahl, .wahl button, .thema, .thema i, .anhang, input:not([type="checkbox"], [type="radio"]), select, textarea, dialog, .ll-ring, .leiste button, .ma-bild) { border-radius: 6px !important; } html[data-form="sanft"] :is(.banner #neu, .banner #abholen):is(::before, ::after) { border-radius: 6px !important; }
+/* Kantig */
+html[data-form="kantig"] { --radius: 0px; }
+html[data-form="kantig"] body :not(#splash *, #schoner, .tresor-ebene *, .hexen-fenster *, iframe), html[data-form="kantig"] body :not(#splash *, .tresor-ebene *, .hexen-fenster *)::before, html[data-form="kantig"] body :not(#splash *, .tresor-ebene *, .hexen-fenster *)::after { border-radius: 0 !important; }
+/* Tafeln: schräger Lichtschnitt statt rundem Reflex, Ecke oben rechts in Metall */
+html[data-form="kantig"] .tafel-kante::before { height: 100%; background: linear-gradient(122deg, rgba(255,255,255,.075) 0, rgba(255,255,255,.02) 17%, transparent 17.1%, transparent 23%, rgba(255,255,255,.028) 23.1%, transparent 34%), linear-gradient(225deg, rgb(var(--mt)) 9px, transparent 9.8px) top right / 40px 40px no-repeat; }
+html[data-form="kantig"] .tafel-kante::after { opacity: .95; padding: 1px; }
+/* Knöpfe: abgeschrägte Ecken wie gefräst, die Schräge bekommt eine Schneide */
+html[data-form="kantig"] :is(.wz, .wz-kachel, .knopf:not(.haupt), .banner-haus, .hm-knopf, .dlg-haus, .pk-uhr, .pk-status, .pk-wetter, .mistral-knopf, .lokal-lampe):not(.wz-antworten) { border: 1px solid rgba(var(--mt), .42); box-shadow: none; animation: none;
+  background: linear-gradient(135deg, rgb(var(--mt)) 7px, transparent 7.8px), linear-gradient(315deg, rgba(var(--mt), .75) 7px, transparent 7.8px), var(--platte); }
+html[data-form="kantig"] :is(.wz, .wz-kachel, .knopf:not(.haupt), .banner-haus, .hm-knopf, .dlg-haus, .mistral-knopf, .lokal-lampe):not(.wz-antworten):hover { border-color: rgb(var(--mt3)); background: linear-gradient(135deg, rgb(var(--mt3)) 7px, transparent 7.8px), linear-gradient(315deg, rgb(var(--mt3)) 7px, transparent 7.8px), var(--platte-hell); }
+html[data-form="kantig"][data-kanten="kraeftig"] .tafel-kante::after { padding: 2px; } @media (forced-colors: active) { html[data-form="kantig"] body * { clip-path: none !important; } }
+
+html[data-form="kantig"] :is(.wz, .wz-kachel, .knopf, .banner-haus, .hm-knopf, .dlg-haus, .pk-uhr, .pk-status, .pk-wetter, .mistral-knopf, .lokal-lampe, .banner #neu, .banner #abholen, .ordner-zeile.aktiv, .sicht.an, .mail[aria-selected="true"], .konto[aria-current="true"]) { --c: 9px; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+html[data-form="kantig"] :is(.banner #neu, .banner #abholen) { box-shadow: none; } html[data-form="kantig"] .ma-bild { clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }

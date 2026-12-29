@@ -601,6 +601,8 @@ function ipc() {
     if (a.art === 'setzen') return TRESOR.setzen(a.pw, a.alt);
     throw new Error('Unbekannt.');
   });
+  /* Bild des eigenen Fensters für den Bildschirmschoner. Bleibt im Arbeitsspeicher, wird nirgends abgelegt */
+  ipcMain.handle('post:fensterbild', async () => { if (!fenster || fenster.isMinimized() || !fenster.isVisible()) return null; const b = await fenster.capturePage(); return b.isEmpty() ? null : b.toDataURL(); });
   ipcMain.handle('post:takt', () => ({ naechstes, takt: TAKT }));
   ipcMain.handle('post:ordner', () => ({ ordner: datenOrdner(), gewaehlt: !!EINST().lesen().datenOrdner }));
   ipcMain.handle('post:ordner-oeffnen', () => shell.openPath(datenOrdner()));

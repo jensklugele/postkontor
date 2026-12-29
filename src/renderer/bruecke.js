@@ -3,6 +3,7 @@
 (() => {
   const lies = (k) => { try { return sessionStorage.getItem(k) === '1'; } catch { return false; } }, KEY = 'pk-verhext', NACH = 'pk-nach-hexe';
   window.pkVerhext = lies(KEY); window.pkPost = window.pkVerhext ? undefined : window.post;
+  window.pkFensterbild = async () => (window.post && window.post.fensterbild ? window.post.fensterbild() : null);
   if (window.pkVerhext) document.documentElement.classList.add('verhext');
   window.pkUmschalten = (an) => { if (an) sessionStorage.setItem(KEY, '1'); else { sessionStorage.removeItem(KEY); sessionStorage.setItem(NACH, '1'); } location.reload(); };
   /* Zurück zu echt: erst die PIN, dann die Post. Bis dahin ist nichts zu sehen */
