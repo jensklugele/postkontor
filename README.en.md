@@ -16,8 +16,16 @@ Three mailboxes, one view, one AI on your own computer. The mail stays at home.<
 
 ---
 
-<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Short demo: switching between business and private, opening a mail, passing a job to Kontor, opening labels and address book, getting suggestions while writing" width="100%"></p>
-<p align="center"><sub>A little demo (<a href="bilder/postkontor-vorfuehrung.mp4">also as a video</a>). All names and contents in the pictures are made up.</sub></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/film-start-en.jpg"><img src="bilder/postkontor-film-en.webp" alt="A tour of Postkontor: the whole screen, then close-ups of mailboxes, mail list and attachment, four colour worlds, writing a mail, and on sending a paper crane flies into a black hole as a rocket" width="100%"></picture></p>
+<p align="center"><sub>A tour in forty seconds (<a href="bilder/postkontor-film-en.mp4">as a video in full sharpness</a>). All names and contents are made up.</sub></p>
+
+## The moment after you press send
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.webp" alt="A paper crane flies out of the server, becomes a rocket made of fine lines and vanishes into a black hole" width="100%"></picture></p>
+
+Who enjoys writing mails? In Postkontor you sometimes write the next one just to watch again. A paper crane rises from the little server at the bottom left. In flight it dissolves into fine lines, becomes a rocket, ignites and sets off to explore the depths of space. A black hole tears open in front of it, swallows it and shrinks to a single point. Mail gone.
+
+This is more than decoration. The crane may only transform once the mail has really gone out. If sending fails, it returns to the server and the draft opens again to be corrected. So you always see what happened to your mail. In a hurry? One click skips it.
 
 ## What it is about
 
@@ -120,13 +128,13 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **While tidying up,** one button slides out a bar for deleting, archiving, moving, flagging, printing or reporting a mail as spam. Anyone reported as spam once goes straight to the spam folder next time. If you like, search covers all folders at once: subject, sender, text and the names of attachments.
 
+**What belongs together stays together.** Below a mail you find the whole conversation: who wrote what and when, your own replies included. One click takes you there.
+
+**Pressed send too early?** For five seconds the crane keeps circling above the screen. Click "Zurückholen" (call back) or press Escape, and it turns around. The mail has then never left the house.
+
 **While writing,** every mailbox has its own signature. Unfinished mails are kept as drafts in the mailbox, attachments travel along when you forward a mail, and a blind copy is visible to nobody but the sender. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
 
 **For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
-
-**A mail is not simply sent.** A paper crane flies out of the little server at the bottom left. In flight it turns into a rocket made of fine lines, ignites and shoots off. A black hole tears open in front of it, swallows it and shrinks to a single point. Mail gone. It may only transform once the mail has really gone out. If sending fails, the crane returns to the server and the draft opens again to be corrected. In a hurry? One click skips it.
-
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="A paper crane flies out of the server, becomes a rocket and vanishes into a black hole" width="640"></picture></p>
 
 **For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture.
 

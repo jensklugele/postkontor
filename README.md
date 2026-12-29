@@ -16,8 +16,16 @@ Drei Postfächer, eine Ansicht, eine KI im eigenen Rechner. Die Post bleibt zu H
 
 ---
 
-<p align="center"><img src="bilder/postkontor-vorfuehrung.gif" alt="Kurze Vorführung: zwischen Geschäftlich und Privat umschalten, eine Mail öffnen, Auftrag an Kontor geben, Labels und Adressbuch öffnen, beim Schreiben Vorschläge bekommen" width="100%"></p>
-<p align="center"><sub>Eine kleine Vorführung (<a href="bilder/postkontor-vorfuehrung.mp4">auch als Video</a>). Alle Namen und Inhalte auf den Bildern sind erfunden.</sub></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/film-start-de.jpg"><img src="bilder/postkontor-film-de.webp" alt="Rundgang durch Postkontor: der ganze Bildschirm, dann nah heran an Postfächer, Mailliste und Anhang, vier Farbwelten, eine Mail schreiben, und beim Senden fliegt ein Papierkranich als Rakete in ein schwarzes Loch" width="100%"></picture></p>
+<p align="center"><sub>Ein Rundgang in vierzig Sekunden (<a href="bilder/postkontor-film-de.mp4">als Video in voller Schärfe</a>). Alle Namen und Inhalte sind erfunden.</sub></p>
+
+## Der Moment nach dem Senden
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.webp" alt="Ein Papierkranich fliegt aus dem Server, wird zur Rakete aus feinen Linien und verschwindet in einem schwarzen Loch" width="100%"></picture></p>
+
+Wer schreibt schon gern Mails? In Postkontor schreibt man die nächste manchmal nur, um noch einmal zuzusehen. Aus dem kleinen Server unten links steigt ein Papierkranich auf. Im Flug löst er sich in feine Linien auf, wird zur Rakete, zündet und bricht auf, die Weiten des Weltraums zu erforschen. Vor ihm reißt ein schwarzes Loch auf, schluckt ihn und zieht sich zu einem Punkt zusammen. Weg ist die Post.
+
+Das ist nicht nur Zierde. Verwandeln darf sich der Kranich erst, wenn die Mail wirklich raus ist. Klappt es nicht, fliegt er zurück in den Server, und das Schreibfenster geht zum Nachbessern wieder auf. Man sieht also immer, was mit der Mail passiert ist. Und wer es eilig hat, klickt einmal.
 
 ## Worum es geht
 
@@ -120,6 +128,10 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Beim Aufräumen** fährt mit einem Knopf eine Leiste heraus, mit der man eine Mail löscht, archiviert, verschiebt, markiert, ausdruckt oder als Spam meldet. Wer einmal als Spam gemeldet wurde, landet beim nächsten Mal von selbst im Spam-Ordner. Gesucht wird auf Wunsch über alle Ordner gleichzeitig, und zwar in Betreff, Absender, Text und den Namen der Anhänge.
 
+**Zusammengehörendes bleibt zusammen.** Unter einer Mail steht die ganze Unterhaltung: wer wann was geschrieben hat, die eigenen Antworten eingeschlossen. Ein Klick springt hin.
+
+**Zu früh auf Senden gedrückt?** Fünf Sekunden lang kreist der Kranich noch über dem Bildschirm. Ein Klick auf „Zurückholen“ oder die Escape-Taste, und er kehrt um. Die Mail ist dann nie draußen gewesen.
+
 **Beim Schreiben** bekommt jedes Postfach seine eigene Signatur. Angefangene Mails liegen als Entwurf im Postfach, Anhänge gehen beim Weiterleiten mit, und eine Blindkopie sieht außer dem Absender niemand. Eine Mail lässt sich als dringend markieren oder mit Bitte um Lesebestätigung verschicken, und das Adressbuch aus Thunderbird holt man mit einem Klick herüber.
 
 **Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor-Code geschützt. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
@@ -127,10 +139,6 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 **Links stehen oben die Postfächer und darunter die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest. Sie gelten für alle Postfächer zusammen oder nur für das ausgewählte. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
 
 **Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Woran ich ein Mailprogramm messe, steht im [Prüfauftrag](docs/PRUEFAUFTRAG-MAILPROGRAMM.md), und was noch fehlt, ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
-
-**Eine Mail wird nicht einfach verschickt.** Aus dem kleinen Server unten links fliegt ein Papierkranich. Im Flug verwandelt er sich in eine Rakete aus feinen Linien, zündet und schießt los. Vor ihm reißt ein schwarzes Loch auf, schluckt ihn und zieht sich zu einem Punkt zusammen. Weg ist die Post. Verwandeln darf er sich erst, wenn die Mail wirklich raus ist. Klappt es nicht, fliegt er zurück in den Server, und das Schreibfenster geht zum Nachbessern wieder auf. Wer es eilig hat, klickt einmal.
-
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="Ein Papierkranich fliegt aus dem Server, wird zur Rakete und verschwindet in einem schwarzen Loch" width="640"></picture></p>
 
 **Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt.
 
