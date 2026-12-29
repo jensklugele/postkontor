@@ -5,6 +5,7 @@
 const crypto = require('node:crypto');
 const UNZ = require('./unzustellbar');
 const KW = require('./kontowaechter');
+const VERSCHLUSS = require('./verschluss');
 
 const SCHEMA = `
 create table if not exists konten (
@@ -76,6 +77,12 @@ alter table nachrichten add column if not exists bearbeitet timestamptz;
 alter table nachrichten add column if not exists zurueck_bis timestamptz;
 alter table nachrichten add column if not exists kennung_echt text;
 alter table nachrichten add column if not exists aus_spam boolean not null default false;
+alter table nachrichten add column if not exists ki_satz text;            -- Mistrals Durchsicht: ein Satz, Art, Wichtigkeit, wann gelesen
+alter table nachrichten add column if not exists ki_art text;
+alter table nachrichten add column if not exists ki_wichtig text;
+alter table nachrichten add column if not exists ki_grund text;
+alter table nachrichten add column if not exists ki_am timestamptz;
+create index if not exists nachrichten_ungesehen on nachrichten (datum) where ki_am is null;
 create index if not exists nachrichten_neu on nachrichten (id) where not gelesen;
 create index if not exists nachrichten_markiert on nachrichten (id) where markiert;
 create index if not exists nachrichten_offen on nachrichten (id) where offen;
@@ -187,10 +194,12 @@ const zweitkennung = (mid, m) => mid + '#pk-' + crypto.createHash('sha256').upda
 async function unzEintragen(t, mid, u, zeit, erledigt = false) {
   for (const e of (u.empfaenger.length ? u.empfaenger : ['']).slice(0, 50)) await t(`insert into unzustellbar (meldung_id, empfaenger, grund, original_id, zeit, erledigt) values ($1,$2,$3,$4,coalesce($5, now()),$6) on conflict do nothing`, [mid, e, u.grund, u.originalId || null, zeit || null, erledigt]);
 }
-async function oeffnen({ ordner, paket } = {}) {
+async function oeffnen({ ordner, paket, schluessel } = {}) {
   const { PGlite } = await import('@electric-sql/pglite');
   if (ordner) require('node:fs').mkdirSync(ordner, { recursive: true });
-  const db = await PGlite.create({ dataDir: ordner || undefined, ...(paket ? { loadDataDir: new Blob([paket], { type: 'application/x-gzip' }) } : {}) });
+  if (ordner && !schluessel && VERSCHLUSS.zustand(ordner) === 'zu') throw Object.assign(new Error('Diese Datenbank ist verschlüsselt, der Schlüssel fehlt.'), { code: 'SCHLUESSEL' });
+  if (ordner && schluessel && VERSCHLUSS.zustand(ordner) === 'offen') throw new Error('Diese Datenbank ist noch nicht verschlüsselt.');
+  const db = await PGlite.create({ ...(ordner && schluessel ? { fs: await VERSCHLUSS.dateisystem(ordner, schluessel) } : { dataDir: ordner || undefined }), ...(paket ? { loadDataDir: new Blob([paket], { type: 'application/x-gzip' }) } : {}) });
   await db.exec(SCHEMA);
   /* Nach einem Absturz kann eine Mail in zwei Fassungen in der Datei stehen (im Dez. 2026 vorgekommen). Darum hier bewusst
      kein eindeutiger Index und „distinct on“: Eine beschädigte Zeile darf nie die ganze Ansicht leeren.
@@ -199,7 +208,7 @@ async function oeffnen({ ordner, paket } = {}) {
   await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
   let veraltet = true, rechnet = null;
   const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
-  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|bearbeitet|lesebestaetigung|ablage|dringend|zurueck_bis)\b|update\s+ordner\s+set\s+stand\b)/i;
+  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|bearbeitet|ki_satz|ki_wichtig|lesebestaetigung|ablage|dringend|zurueck_bis)\b|update\s+ordner\s+set\s+stand\b)/i;
   const q = async (sql, werte = []) => { const r = (await db.query(sql, werte)).rows; if (BERUEHRT.test(sql) && !EGAL.test(sql)) veraltet = true; return r; };
   const einordnen = async () => {
     while (rechnet) await rechnet;
@@ -363,10 +372,10 @@ async function oeffnen({ ordner, paket } = {}) {
         p.push('%' + wort.replace(/[\\%_]/g, '\\$&') + '%'); const x = '$' + p.length;
         w.push(`(n.betreff ilike ${x} or n.von_name ilike ${x} or n.von_adresse ilike ${x} or n.an ilike ${x} or n.cc ilike ${x} or n.text ilike ${x} or n.anhaenge::text ilike ${x})`);
       }
-      if (filter === 'ungelesen') w.push('not n.gelesen'); else if (filter === 'anhang') w.push('jsonb_array_length(n.anhaenge) > 0');
+      if (filter === 'ungelesen') w.push('not n.gelesen'); else if (filter === 'anhang') w.push('jsonb_array_length(n.anhaenge) > 0'); else if (filter === 'wichtig') w.push('(n.ki_wichtig is not null or n.dringend) and n.bearbeitet is null');
       await einordnen();
       const rows = await q(`
-        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.bearbeitet, n.dringend, n.zurueck_bis,
+        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.bearbeitet, n.dringend, n.zurueck_bis, n.ki_satz, n.ki_art, n.ki_wichtig, n.ki_grund, n.ki_am is not null as ki_gesehen,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
@@ -569,6 +578,20 @@ async function oeffnen({ ordner, paket } = {}) {
                   and not exists (select 1 from absender a where a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2))
                 order by (n.ki_bereich is null) desc, n.datum desc nulls last limit $1`, [max]);
     },
+    /* Durchsicht: Post aus den Posteingängen aller Konten, die Mistral noch nicht gelesen hat. Neueste zuerst, höchstens drei Wochen zurück. */
+    async ungesehen(max = 40) {
+      return q(`select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, left(coalesce(nullif(n.text, ''), regexp_replace(regexp_replace(coalesce(n.html, ''), '<(style|script)[^>]*>.*?</\\1>', ' ', 'gis'), '<[^>]+>', ' ', 'g')), 9000) as text
+                from nachrichten n
+                where n.ki_am is null and n.datum > now() - interval '21 days' and n.bearbeitet is null
+                  and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')
+                  and lower(coalesce(n.von_adresse, '')) not in (select lower(adresse) from konten)
+                order by n.datum desc limit $1`, [max]);
+    },
+    async durchsichtSetzen(id, d) { await q('update nachrichten set ki_satz = $2, ki_art = $3, ki_wichtig = $4, ki_grund = $5, ki_am = now() where id = $1', [id, d.satz || null, d.art || null, d.wichtig || null, d.grund || null]); },
+    /* Jens sieht es anders: Markierung weg, der Satz bleibt */
+    async nichtWichtig(id) { await q('update nachrichten set ki_wichtig = null, ki_grund = null where id = $1', [id]); },
+    /* Wie viele Mails warten auf Mistral (Einordnen und Durchsicht zusammen, jede nur einmal) */
+    async wartetAufMistral() { const a = await this.unsortiert(500), b = await this.ungesehen(500); return new Set([...a, ...b].map(x => x.id)).size; },
     /* ki_stand 2: mit den neuen Regeln (Dez. 2026) gelesen; ältere „privat“-Urteile schaut Mistral beim Kehraus noch einmal an */
     async kiBereichSetzen(id, bereich) { await q('update nachrichten set ki_bereich = $2, ki_stand = 2 where id = $1', [id, ['geschaeftlich', 'rechnung'].includes(bereich) ? bereich : 'privat']); },
     async absenderVergessen(adresse) { await q('delete from absender where adresse = $1', [String(adresse || '').trim().toLowerCase()]); },

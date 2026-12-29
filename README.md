@@ -197,7 +197,7 @@ Postkontor und Kontor sind erst der Anfang. Das Ziel ist ein eigenes Betriebssys
 - **Entwicklung:** Claude von Anthropic schreibt den Code, die Ideen und Tests kommen aus dem Alltag
 - **Gerüst:** Electron, ein Quellcode für Windows, macOS und Linux
 - **Mail:** imapflow zum Abholen, nodemailer zum Senden, mailparser zum Lesen
-- **Datenbank:** PGlite, eine Postgres-Datenbank direkt im Programm, gespeichert im eigenen Datenordner; Passwörter verschlüsselt über den Schlüsselbund des Betriebssystems
+- **Datenbank:** PGlite, eine Postgres-Datenbank direkt im Programm, gespeichert im eigenen Datenordner und seit 1.13.0 verschlüsselt (AES-256-XTS); Passwörter verschlüsselt über den Schlüsselbund des Betriebssystems
 - **KI:** Mistral NeMo von Mistral AI über Ollama, nur auf dem eigenen Rechner
 - **Adressbuch-Übernahme:** sql.js liest das Thunderbird-Adressbuch auf dem Rechner
 - **Server und Postfächer:** IONOS in Deutschland; Kontor nutzt Supabase

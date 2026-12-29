@@ -43,6 +43,8 @@ contextBridge.exposeInMainWorld('post', {
   beimFortschritt: auf('post:fortschritt'),
   beimEnde: auf('post:abholen-ende'),
   beimNeuenMails: auf('post:neue-mails'),
+  beimDurchsicht: auf('post:ki-durchsicht'),
+  nichtWichtig: (id) => ipcRenderer.invoke('post:nicht-wichtig', id),
   mistralAufraeumen: (an) => ipcRenderer.invoke('post:mistral-aufraeumen', an),
   beimAufraeumen: auf('post:mistral-aufraeumen'),
   doppelte: (art) => ipcRenderer.invoke('post:doppelte', art),

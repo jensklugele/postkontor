@@ -19,6 +19,9 @@ window.vorfuehrung = function vorfuehrung() {
     m(7, 1, 'Zimmervermietung Mitte', 'service@zimmer-mitte.example', 'Übergabe Zimmer 14 am Freitag', 2 * t, true, 'Hallo,\n\ndie Übergabe für Zimmer 14 ist am Freitag um 10 Uhr. Schlüssel liegen im Büro.\n\nViele Grüße'),
     m(8, 3, 'Fotoverein', 'info@fotoverein.example', 'Einladung Jahrestreffen', 3 * t, true, 'Liebe Mitglieder,\n\nunser Jahrestreffen findet am 10. Januar statt.')
   ];
+  /* Mistrals Durchsicht, wie sie im Programm aussieht */
+  for (const [id, art, satz, wichtig, grund] of [[1, 'auftrag', 'Frau Berger meldet flackerndes Licht im Treppenhaus Ahornweg 7.', 'wichtig', 'Auftrag, Reparatur'], [2, 'rechnung', 'Musterbau hat die Rechnung 2026-1042 zur Zahlung angewiesen.'], [3, 'auftrag', 'Thomas Lindner bittet, am Samstag früh den Gehweg zu räumen.', 'dringend', 'Schnee angesagt'], [9, 'rechnung', 'Die Dachdeckerei Süd schickt eine Rechnung mit neuer Bankverbindung.', 'wichtig', 'Neue Bankverbindung'], [5, 'info', 'Das Laub im Gartenhof kann abgeholt werden.'], [6, 'anfrage', 'Die Verwaltung Am See möchte die Jahresrechnung als XRechnung.', 'wichtig', 'Kunde wartet auf Antwort'], [8, 'info', 'Der Fotoverein lädt zum Jahrestreffen am 10. Januar ein.']])
+    { const x = mails.find(y => y.id === id); if (x) Object.assign(x, { ki_art: art, ki_satz: satz, ki_wichtig: wichtig || null, ki_grund: grund || null, ki_gesehen: true, ki_am: new Date(jetzt).toISOString() }); }
   const kontoVon = (id) => konten.find(k => k.id === id);
   const ung = (k) => mails.filter(x => x.konto_id === k && !x.gelesen).length;
   return {
@@ -27,7 +30,7 @@ window.vorfuehrung = function vorfuehrung() {
     kontoTesten: async () => ({ ok: true, mails: 128, ungelesen: 3 }),
     kontoSpeichern: async () => 0, kontoLoeschen: async () => {},
     liste: async ({ bereich, kontoId, suche, filter }) => mails
-      .filter(x => filter === 'ungelesen' ? !x.gelesen : filter === 'anhang' ? x.anhaenge.length : true)
+      .filter(x => filter === 'ungelesen' ? !x.gelesen : filter === 'anhang' ? x.anhaenge.length : filter === 'wichtig' ? x.ki_wichtig : true)
       .filter(x => kontoId ? x.konto_id === kontoId : (bereich === 'alle' || kontoVon(x.konto_id).bereich === bereich))
       .filter(x => !suche || (x.betreff + x.von_name).toLowerCase().includes(suche.toLowerCase()))
       .map(x => { const k = kontoVon(x.konto_id); return { ...x, konto: k.name, farbe: k.farbe, hat_anhang: x.anhaenge.length > 0 }; }),
@@ -39,7 +42,7 @@ window.vorfuehrung = function vorfuehrung() {
     abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},
     beimStart: () => {}, beimFortschritt: () => {}, beimEnde: () => {},
     doppelte: async (a) => a === 'loeschen' ? { weg: 7, fehler: [] } : { anzahl: 7 }, beimDoppelteStand: () => {},
-    mistralAufraeumen: async (an) => ({ an: !!an, offen: an === undefined ? 12 : 12 }), beimAufraeumen: () => {},
+    mistralAufraeumen: async (an) => ({ an: !!an, offen: an === undefined ? 12 : 12 }), beimAufraeumen: () => {}, beimDurchsicht: () => {}, nichtWichtig: async (id) => { const x = mails.find(y => y.id === id); if (x) x.ki_wichtig = null; return true; },
     kiStatus: async () => ({ laeuft: true, modelle: { mistral: true }, profil: true,
       info: { mistral: { name: 'Mistral', farbe: '#ff8205', modell: 'mistral-nemo', herkunft: 'Mistral AI, Frankreich' } },
       claude: { name: 'Claude', farbe: '#d97757', herkunft: 'Anthropic, USA (geschwärzt)', eingerichtet: true } }),

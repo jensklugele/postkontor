@@ -28,7 +28,7 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     if (wecktGerade) return;
     if (an) { wecktGerade = true; aktualisieren(); hinweis('Mistral wird geweckt. Beim ersten Mal nach dem Einschalten dauert das einen Moment …', 0); }
     try { const r = await api.mistralAufraeumen(an); aufr = { ...aufr, ...r };
-      hinweis(r.nichtsZuTun ? 'Mistral ist wach und bereit. Aufzuräumen gibt es nichts, alles ist einsortiert. Nach fünf Minuten ohne Arbeit schläft sie wieder ein.' : an ? 'Mistral ist wach und räumt auf.' : 'Mistral schläft. Grafikkarte und Speicher sind frei.', 7000); }
+      hinweis(r.nichtsZuTun ? 'Mistral ist wach und passt auf. Alles ist schon gelesen, neue Post schaut sie von selbst durch.' : an ? 'Mistral ist wach und liest die neue Post. Danach passt sie weiter auf.' : 'Mistral schläft. Grafikkarte und Speicher sind frei.', 7000); }
     catch (e) { hinweis('Mistral ließ sich nicht wecken: ' + sauber(e), 20000); }
     finally { wecktGerade = false; }
     aktualisieren(); }
@@ -44,12 +44,13 @@ window.KiOberflaeche = function KiOberflaeche(api, el, $) {
     else if (!stand.laeuft && stand.installiert) { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Postkontor startet Ollama und weckt Mistral.'; klick = () => schalten(true); }
     else if (!stand.laeuft || !bereit('mistral')) { text = stand.laeuft ? 'Mistral laden' : 'Mistral aus'; zust = 'aus'; titel = `${i.name} · ${i.herkunft}\nKlicken zum Einrichten.`; klick = () => chipKlick('mistral'); }
     else if (laeuft === 'mistral') { text = 'Mistral liest …'; zust = 'arbeitet'; titel = 'Mistral arbeitet gerade für dich.'; klick = () => {}; }
-    else if (aufr.an) { text = sortiert ? `Mistral räumt auf ${sortiert.fertig}/${sortiert.gesamt}` : 'Mistral räumt auf'; zust = 'arbeitet'; titel = 'Klicken: Mistral schlafen legen. Grafikkarte und Speicher werden sofort frei.'; klick = () => schalten(false); }
+    else if (aufr.an) { text = sortiert ? `Mistral liest ${sortiert.fertig}/${sortiert.gesamt}` : 'Mistral liest'; zust = 'arbeitet'; titel = 'Klicken: Mistral schlafen legen. Grafikkarte und Speicher werden sofort frei.'; klick = () => schalten(false); }
     else if (stand.wach && !aufr.offen) { text = 'Mistral ist wach'; zust = 'wach'; titel = 'Bereit zum Lesen und Schreiben. Klicken: schlafen legen, dann sind Grafikkarte und Speicher sofort frei.'; klick = () => schalten(false); }
-    else { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Mistral macht Kehraus. Sie liest die noch nicht einsortierten Mails, legt Geschäftliches ins Geschäftliche und geht danach von selbst wieder schlafen.'; klick = () => schalten(true); }
+    else if (aufr.dienst) { text = 'Mistral passt auf'; zust = 'wach'; titel = 'Sie schläft, bis neue Post kommt, und liest sie dann durch. Klicken: Dienst beenden.'; klick = () => schalten(false); }
+    else { text = 'Mistral wecken'; zust = 'schlaeft'; titel = 'Klicken: Mistral liest die neue Post, schreibt einen Satz dazu, ordnet sie ein und markiert, was wichtig ist. Alles bleibt auf diesem Rechner.'; klick = () => schalten(true); }
     box.append(el('button', { type: 'button', class: 'mistral-knopf ' + zust, title: titel, onclick: klick },
       el('img', { src: 'assets/ki-mistral.svg', alt: '' }), el('span', { text }),
-      zust === 'schlaeft' && aufr.offen ? el('b', { class: 'mk-zahl', text: String(aufr.offen), title: `${aufr.offen} Mails warten aufs Einsortieren` }) : null,
+      zust === 'schlaeft' && aufr.offen ? el('b', { class: 'mk-zahl', text: String(aufr.offen), title: `${aufr.offen} Mails hat Mistral noch nicht gelesen` }) : null,
       zust === 'arbeitet' && aufr.an ? el('em', { text: 'Stopp' }) : null));
     document.querySelectorAll('[data-ki]').forEach(b => b.classList.toggle('bereit', bereit(b.dataset.ki)));
     return stand;

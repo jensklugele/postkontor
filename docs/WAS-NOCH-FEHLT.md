@@ -1,6 +1,6 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.12.0. Wie geprüft wird, steht im [Prüfauftrag](PRUEFAUFTRAG-MAILPROGRAMM.md).
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.13.0. Wie geprüft wird, steht im [Prüfauftrag](PRUEFAUFTRAG-MAILPROGRAMM.md).
 
 Seit 1.7.0 erledigt: Anhänge öffnen, speichern und beim Weiterleiten mitnehmen, Entwürfe, Suche im ganzen Text, Hinweis bei neuer Post, Blindkopie, Senden zurückholen, Unterhaltungen.
 

@@ -4,6 +4,7 @@
    Der alte Ordner bleibt als Sicherheitskopie liegen, bis der Nutzer ihn selbst löscht. */
 const fs = require('node:fs');
 const path = require('node:path');
+const { SCHLUESSELDATEI } = require('./verschluss');
 
 function einstellungen(datei) {
   return {
@@ -41,11 +42,14 @@ function kopieren(vonOrdner, nachOrdner) {
   if (!fs.existsSync(von)) { fs.mkdirSync(nach, { recursive: true }); return; }
   fs.mkdirSync(nachOrdner, { recursive: true });
   fs.cpSync(von, nach, { recursive: true, errorOnExist: true, force: false });
+  const s = path.join(vonOrdner, SCHLUESSELDATEI); if (fs.existsSync(s)) fs.copyFileSync(s, path.join(nachOrdner, SCHLUESSELDATEI));   // ohne den Schlüssel ist die Kopie wertlos
 }
 
 const LIES_MICH = 'Postkontor – deine Mails, Konten und Einstellungen auf diesem Rechner.\r\n' +
   'Bitte nichts darin ändern, verschieben oder löschen, solange Postkontor geöffnet ist.\r\n' +
-  'Die Passwörter darin sind verschlüsselt und nur mit deinem Windows-Benutzer lesbar.\r\n' +
+  'Mails und Passwörter darin sind verschlüsselt. Lesen kann sie nur dein Benutzer auf diesem Rechner.\r\n' +
+  'Die Datei „datenbank-schluessel.json“ gehört dazu. Ohne sie lassen sich die Mails nicht öffnen.\r\n' +
+  'Auf einem neuen Rechner fragt Postkontor nach dem Notfallcode von deinem Notfallblatt.\r\n' +
   'Für die Datensicherung diesen Ordner einfach mit sichern.\r\n';
 
 /* Eigenes Ordnerbild im Windows-Explorer (wie Kontor). Schmuck ist kein Muss: Fehler werden ignoriert. */

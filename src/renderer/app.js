@@ -142,6 +142,11 @@ async function sammelAktion(art) {
   meldung(`${ok} von ${ids.length} Mails erledigt.` + (fehler.length ? ' Nicht geklappt: ' + [...new Set(fehler)].slice(0, 2).join(', ') : ''), fehler.length ? 'schlecht' : undefined);
 }
 let listeNr = 0;
+/* Mistrals Zeichen: an jeder Mail, die sie gelesen hat, ein kleines M. Daneben ihr Satz, und was sie für wichtig hält. */
+const KI_ART = { auftrag: 'Auftrag', rechnung: 'Rechnung', anfrage: 'Anfrage', termin: 'Termin', info: 'Info', werbung: 'Werbung', privat: 'Privat' };
+function mistralM() { return el('span', { class: 'mi-m', role: 'img', 'aria-label': 'Von Mistral gelesen', title: 'Mistral hat diese Mail gelesen' }, el('img', { src: 'assets/ki-mistral.svg', alt: '' })); }
+function mistralMarke(m) { return m.ki_wichtig ? el('span', { class: 'mi-stufe ' + m.ki_wichtig, title: m.ki_grund || '', text: m.ki_wichtig === 'dringend' ? 'Dringend' : 'Wichtig' }) : null; }
+function mistralZeile(m) { return el('span', { class: 'mi-zeile', title: [m.ki_satz, m.ki_grund].filter(Boolean).join('\n') }, mistralM(), mistralMarke(m), el('span', { class: 'mi-satz', text: m.ki_satz || KI_ART[m.ki_art] || 'Gelesen' })); }
 async function listeLaden() {
   const nr = ++listeNr;
   const liste = await api.liste({ bereich: zustand.bereich, kontoId: zustand.kontoId, suche: zustand.suche, sicht: zustand.sicht, filter: zustand.filter, ordner: zustand.ordner ? { kontoId: zustand.ordner.kontoId, pfad: zustand.ordner.pfad } : null });
@@ -152,12 +157,13 @@ async function listeLaden() {
   const sicht = !zustand.ordner && !zustand.suche ? zustand.sicht : 'eingang';
   const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe')) || sicht === 'gesendet' || sicht === 'entwuerfe';
   const zeile = (m) => {
-    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (m.bearbeitet ? ' bearbeitet' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: (m.bearbeitet ? (m.betreff || '(ohne Betreff)') + '\nBearbeitet am ' + new Date(m.bearbeitet).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : '') + m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') + (mistralGefunden.has(m.id) ? ' · M = von Mistral gerade ins Geschäftliche einsortiert' : '') },
+    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (m.bearbeitet ? ' bearbeitet' : '') + (m.ki_wichtig ? ' ki-' + m.ki_wichtig : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: (m.bearbeitet ? (m.betreff || '(ohne Betreff)') + '\nBearbeitet am ' + new Date(m.bearbeitet).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : '') + m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         el('span', { class: 'von-name', text: gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt') }), m.bearbeitet ? el('span', { class: 'ba-wort', text: 'wurde bearbeitet' }) : null),
       el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', bekannt: 'Absender hat schon an deine Geschäftsadresse geschrieben', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, m.hat_anhang ? el('span', { class: 'clip', role: 'img', 'aria-label': 'mit Anhang', title: 'Mit Anhang' }, S(KLAMMER)) : null, document.createTextNode(m.betreff || '(ohne Betreff)'), m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
+      m.ki_gesehen && !gesendetAnsicht ? mistralZeile(m) : null,
       zeilenKnoepfe(m));
     const haken = el('input', { type: 'checkbox', class: 'auswahl-haken', 'aria-label': 'Mail auswählen', title: 'Auswählen' });
     haken.checked = auswahl.has(m.id); li.classList.toggle('ausgewaehlt', haken.checked);
@@ -174,7 +180,7 @@ async function listeLaden() {
   ol.scrollTop = oben;
   if (fokus) { const f = ol.querySelector(`.mail[data-id="${fokus.dataset.id}"]`); if (f) f.focus({ preventScroll: true }); }
   auswahlLeiste();
-  if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : zustand.filter === 'ungelesen' ? 'Alles gelesen.' : zustand.filter ? 'Keine Mail mit Anhang.' : SICHT_LEER[sicht] || 'Keine Mails. Auf „Abholen“ klicken.' }));
+  if (!liste.length) ol.append(el('li', { class: 'nix', text: zustand.suche ? 'Nichts gefunden.' : zustand.filter === 'ungelesen' ? 'Alles gelesen.' : zustand.filter === 'wichtig' ? 'Nichts Wichtiges offen.' : zustand.filter ? 'Keine Mail mit Anhang.' : SICHT_LEER[sicht] || 'Keine Mails. Auf „Abholen“ klicken.' }));
   const z = await api.zahlen();
   $('#stand').textContent = zustand.ordner ? `${zustand.ordner.name} · ${liste.length} Mails`
     : zustand.suche ? `${liste.length} Treffer in allen Ordnern`
@@ -223,6 +229,8 @@ async function oeffnen(id) {
         konto ? el('span', { class: 'ma-konto', text: konto }) : null)),
     el('div', { class: 'ma-hinweise' },
       n.aus_spam ? el('div', { class: 'ma-hinweis' }, el('b', { text: 'Kam aus dem Spam' }), el('span', { text: 'Postkontor hat sie geholt, weil sie nach Arbeit aussieht. Bei Links, Anhängen und Geld bitte zweimal hinsehen.' })) : null,
+      n.ki_am ? el('div', { class: 'ma-hinweis mistral' + (n.ki_wichtig === 'dringend' ? ' rot' : '') }, mistralM(), mistralMarke(n), n.ki_art ? el('b', { text: KI_ART[n.ki_art] || 'Info' }) : null, el('span', { text: [n.ki_satz || 'Gelesen, aber nicht sicher zusammengefasst.', n.ki_wichtig && n.ki_grund ? 'Grund: ' + n.ki_grund + '.' : ''].filter(Boolean).join(' ') }),
+        n.ki_wichtig ? el('button', { type: 'button', class: 'knopf leise klein', text: 'Nicht wichtig', title: 'Markierung entfernen', onclick: async (e) => { const box = e.currentTarget.closest('.ma-hinweis'); await api.nichtWichtig(n.id); box.classList.remove('rot'); box.querySelectorAll('.mi-stufe, button').forEach(x => x.remove()); listeLaden(); } }) : null) : null,
       n.dringend ? el('div', { class: 'ma-hinweis rot' }, el('b', { text: 'Dringend' }), el('span', { text: 'Der Absender hat diese Mail als dringend markiert.' })) : null,
       leseAnfrageLeiste(n)),
     (n.anhaenge && n.anhaenge.length) ? anhangLeiste(n) : null,
@@ -711,13 +719,13 @@ async function absenderZeigen() {
 }
 $('#lk-absender').addEventListener('click', async () => { $('#lk-menue').hidden = true; await absenderZeigen(); $('#absender-dialog').showModal(); });
 /* Mistral sichtbar machen: orange Lesekante an der Mail, die sie gerade liest, und ein Zeichen an allem, was sie umgelegt hat */
-const mistralGefunden = new Set();
 if (api.beimSortierStand) api.beimSortierStand((s) => {
   document.querySelectorAll('.mail.mistral-liest').forEach(x => x.classList.remove('mistral-liest'));
   if (s && s.laeuft && s.aktuell) document.querySelector(`.mail[data-id="${s.aktuell}"]`)?.classList.add('mistral-liest');
 });
-if (api.beimSortieren) api.beimSortieren((d) => { (d.gefunden || []).forEach(id => mistralGefunden.add(id)); });
-if (api.beimSortieren) api.beimSortieren((d) => { meldung(d.geschaeftlich ? `Mistral hat ${d.gelesen} Mails angeschaut und ${d.geschaeftlich} davon ins Geschäftliche gelegt.` : `Mistral hat ${d.gelesen} Mails angeschaut, alle bleiben privat.`); listeLaden(); kontenLaden(); });
+/* Jede fertig gelesene Mail bekommt ihr M sofort, ohne die Liste neu zu bauen */
+if (api.beimDurchsicht) api.beimDurchsicht((d) => { const li = document.querySelector(`#mails .mail[data-id="${d.id}"]`); if (!li) return; li.querySelector('.mi-zeile')?.remove(); li.classList.remove('ki-wichtig', 'ki-dringend'); if (d.wichtig) li.classList.add('ki-' + d.wichtig); li.querySelector('.betreff')?.after(mistralZeile({ ki_satz: d.satz, ki_art: d.art, ki_wichtig: d.wichtig, ki_grund: d.grund })); });
+if (api.beimSortieren) api.beimSortieren((d) => { meldung(`Mistral hat ${d.gelesen} Mail${d.gelesen === 1 ? '' : 's'} gelesen` + (d.wichtig ? `, ${d.wichtig} davon ${d.wichtig === 1 ? 'ist' : 'sind'} wichtig` : '') + (d.geschaeftlich ? `, ${d.geschaeftlich} ins Geschäftliche gelegt` : '') + '.'); listeLaden(); kontenLaden(); });
 if (api.beimGerettet) api.beimGerettet((d) => { meldung(`${d.anzahl} wichtige Mail${d.anzahl === 1 ? '' : 's'} lag${d.anzahl === 1 ? '' : 'en'} im Spam und ${d.anzahl === 1 ? 'ist' : 'sind'} jetzt rot im Posteingang.`); kontenLaden(); listeLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
 $('#lokal-lampe').addEventListener('click', () => $('#lokal').click());

@@ -18,6 +18,8 @@ const BRUECKE = require('./kontor-bruecke');
 const AKTIONEN = require('./aktionen');
 const ANHANG = require('./anhang');
 const SICHERUNG = require('./sicherung');
+const { schloss: SCHLOSS_BAU } = require('./schloss');
+const { SCHLUESSELDATEI, zustand: VERSCHLUSS_ZUSTAND } = require('./verschluss');
 const { waechter: WAECHTER } = require('./waechter');
 const { tresor: TRESOR_BAU } = require('./tresor');
 
@@ -29,6 +31,42 @@ const ICO = path.join(__dirname, 'assets', 'Postkontor.ico');
 /* Der gewählte Datenordner – oder der Standard im Benutzerprofil, solange keiner gewählt ist */
 function datenOrdner() { return EINST().lesen().datenOrdner || STANDARD_ORDNER(); }
 
+/* ---------- Schloss: die Mail-Datenbank liegt verschlüsselt auf der Festplatte ---------- */
+let schlossHinweis = null;
+function notfallcode(neuer) {
+  const s = EINST().lesen().sicherung || {};
+  if (neuer) { const c = SICHERUNG.rein(neuer).match(/.{6}/g).join('-'); if (!s.code || SICHERUNG.rein(entschluesseln(s.code)) !== SICHERUNG.rein(c)) EINST().schreiben({ sicherung: { ...s, code: verschluesseln(c), blatt: true } }); return SICHERUNG.rein(c); }
+  if (s.code) return SICHERUNG.rein(entschluesseln(s.code));
+  const c = SICHERUNG.neuerCode(); EINST().schreiben({ sicherung: { ...s, code: verschluesseln(c), blatt: false } }); return SICHERUNG.rein(c);
+}
+/* Kleines Fenster zum Eintippen des Notfallcodes. Es hat keinerlei Zugriff auf das Programm, die Eingabe kommt über den Fenstertitel zurück. */
+function notfallcodeFragen({ falsch }) {
+  return new Promise((ja) => {
+    const f = new BrowserWindow({ width: 560, height: 400, resizable: false, minimizable: false, maximizable: false, title: 'Postkontor', backgroundColor: '#120b1c', autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    let wert = null; f.on('page-title-updated', (e, t) => { if (!t.startsWith('CODE:')) return; e.preventDefault(); if (t.length > 5) { try { wert = SICHERUNG.rein(t.slice(5)); } catch { f.webContents.executeJavaScript('nochmal()').catch(() => {}); return; } } f.close(); }); f.on('closed', () => ja(wert));
+    f.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html><html lang="de"><meta charset="utf-8"><title>Postkontor</title><style>body{font:16px/1.5 "Segoe UI",-apple-system,sans-serif;background:#120b1c;color:#efe8f7;margin:28px}h1{font-size:22px;margin:0 0 10px}label{display:block;margin:18px 0 6px}input{width:100%;box-sizing:border-box;font:18px Consolas,monospace;padding:10px;border-radius:8px;border:1px solid #7c4dbd;background:#1d1230;color:#fff;text-transform:uppercase}button{font:inherit;padding:9px 18px;border-radius:8px;border:1px solid #7c4dbd;background:transparent;color:#fff;margin:18px 8px 0 0}button[type=submit]{background:#7c3aed}#f{color:#ffb4b4;min-height:1.5em;margin:6px 0 0}</style><h1>Deine Mails sind verschlüsselt</h1>Sie gehören zu einem anderen Rechner oder zu einem neu eingerichteten Windows. Mit dem Notfallcode von deinem Notfallblatt lassen sie sich hier öffnen.<form><label for="c">Notfallcode</label><input id="c" autofocus autocomplete="off" spellcheck="false" placeholder="ABCDEF-GHJKMN-…"><p id="f" role="alert">${falsch ? 'Dieser Code passt nicht zu diesen Mails.' : ''}</p><button type="submit">Öffnen</button><button type="button" id="x">Abbrechen</button></form><script>let n=0;const s=t=>{document.title='CODE:'+t};function nochmal(){document.title='Postkontor';document.getElementById('f').textContent='Der Code hat fünf Gruppen mit je sechs Zeichen.'}document.forms[0].onsubmit=e=>{e.preventDefault();s(document.getElementById('c').value||'-')};document.getElementById('x').onclick=()=>s('')</script>`));
+  });
+}
+const SCHLOSS = SCHLOSS_BAU({ packen: (t) => verschluesseln(t), auspacken: (t) => entschluesseln(t), verfuegbar: () => safeStorage.isEncryptionAvailable(), code: notfallcode, fragen: notfallcodeFragen });
+/* Datenordner öffnen: Schlüssel holen, eine noch offene Datenbank einmalig verschlüsseln */
+async function dbAuf(o) {
+  const k = await SCHLOSS.fuer(o), db0 = path.join(o, 'datenbank'); if (!k) return DB.oeffnen({ ordner: db0 });
+  try {
+    const t = Date.now(), r = await SCHLOSS.umziehen(o, k, async (ort, key) => { const d = await DB.oeffnen({ ordner: ort, schluessel: key }); try { await d.zahlen(); } finally { await d.schliessen(); } });
+    if (r) { schlossHinweis = 'Deine Mails liegen jetzt verschlüsselt auf der Festplatte.'; protokollZeile(`Mails verschlüsselt: ${r.dateien} Dateien, ${Math.round(r.bytes / 1048576)} MB in ${((Date.now() - t) / 1000).toFixed(0)} s`); }
+  } catch (e) {
+    /* Verschlüsseln ging nicht: Die Post muss trotzdem lesbar bleiben. Beim nächsten Start wird es wieder versucht. */
+    if (VERSCHLUSS_ZUSTAND(db0) !== 'offen') throw e;
+    protokollZeile('Mails verschlüsseln ging nicht: ' + e.message); schlossHinweis = 'Deine Mails konnten noch nicht verschlüsselt werden: ' + e.message;
+    return DB.oeffnen({ ordner: db0 });
+  }
+  return DB.oeffnen({ ordner: db0, schluessel: k });
+}
+async function alteStaendeVerschliessen() {
+  for (const o of new Set([datenOrdner(), STANDARD_ORDNER()])) { try { const k = await SCHLOSS.fuer(datenOrdner()); if (!k || !fs.existsSync(o)) continue; if (o !== datenOrdner() && !fs.existsSync(path.join(o, SCHLUESSELDATEI)) && VERSCHLUSS_ZUSTAND(path.join(o, 'datenbank')) !== 'leer') { await SCHLOSS.umziehen(o, await SCHLOSS.fuer(o), async (ort, key) => { const d = await DB.oeffnen({ ordner: ort, schluessel: key }); await d.schliessen(); }); protokollZeile('Früherer Datenordner verschlüsselt'); }
+    const n = await SCHLOSS.nebenan(o, o === datenOrdner() ? k : await SCHLOSS.fuer(o)); if (n) protokollZeile(`${n} ältere${n === 1 ? 'r Stand' : ' Stände'} verschlüsselt`); } catch (e) { protokollZeile('Älteren Stand verschlüsseln ging nicht: ' + e.message); } }
+}
+
 async function datenbankOeffnen() {
   const o = datenOrdner();
   if (EINST().lesen().datenOrdner && !fs.existsSync(o)) {
@@ -38,7 +76,11 @@ async function datenbankOeffnen() {
     if (w === 0) { app.quit(); return false; }
   }
   fs.mkdirSync(o, { recursive: true });
-  db = await DB.oeffnen({ ordner: path.join(o, 'datenbank') });
+  try { db = await dbAuf(o); }
+  catch (e) {
+    dialog.showMessageBoxSync({ type: 'warning', title: 'Postkontor', buttons: ['Beenden'], message: 'Die Mails in diesem Ordner lassen sich nicht öffnen.', detail: e.message + '\n\n' + o + '\n\nEs wurde nichts gelöscht oder verändert.' });
+    app.quit(); return false;
+  }
   return true;
 }
 
@@ -60,7 +102,7 @@ async function ordnerWechseln(gewaehlt, { vorhandeneNutzen = null } = {}) {
   await db.schliessen(); db = null;
   try {
     if (!zielHatDaten) ABLAGE.kopieren(alt, ziel);
-    const neu = await DB.oeffnen({ ordner: path.join(ziel, 'datenbank') });
+    const neu = await dbAuf(ziel);
     const zahlenNachher = await neu.zahlen();
     if (!zielHatDaten && zahlenNachher.mails !== zahlenVorher.mails) { await neu.schliessen(); throw new Error('Die Kopie ist unvollständig. Es bleibt beim alten Ordner.'); }
     db = neu;
@@ -68,7 +110,7 @@ async function ordnerWechseln(gewaehlt, { vorhandeneNutzen = null } = {}) {
     ABLAGE.schmuecken(ziel, ICO);
     return { ordner: ziel, alt, kopiert: !zielHatDaten, mails: zahlenNachher.mails };
   } catch (e) {
-    if (!db) db = await DB.oeffnen({ ordner: path.join(alt, 'datenbank') });   // zurück zum alten Stand
+    if (!db) db = await dbAuf(alt);   // zurück zum alten Stand
     throw e;
   } finally { umzug = false; }
 }
@@ -183,17 +225,18 @@ async function sicherungZurueck({ adresse, code, name }) {
   if (laeuft) throw new Error('Gerade werden Mails abgeholt. Bitte kurz warten und dann noch einmal.');
   const daten = await SICHERUNG.holen({ adresse, code, name });
   const o = datenOrdner(), ziel = path.join(o, 'datenbank'), neu = path.join(o, 'datenbank-aus-sicherung-' + Date.now());
-  const probe = await DB.oeffnen({ ordner: neu, paket: daten }); const mails = (await probe.zahlen()).mails; await probe.schliessen();
+  const schluessel = await SCHLOSS.fuer(o), probe = await DB.oeffnen({ ordner: neu, paket: daten, schluessel }); const mails = (await probe.zahlen()).mails; await probe.schliessen();
   umzug = true; WACHE.anhalten();
   const alt = path.join(o, 'datenbank-vor-zurueckholen-' + Date.now());
   try {
     await db.schliessen(); db = null;
     fs.renameSync(ziel, alt);
     try { fs.renameSync(neu, ziel); } catch (e) { fs.renameSync(alt, ziel); throw e; }
-    db = await DB.oeffnen({ ordner: ziel });
-  } catch (e) { if (!db) db = await DB.oeffnen({ ordner: ziel }); throw e; }
+    db = await dbAuf(o);
+  } catch (e) { if (!db) db = await dbAuf(o); throw e; }
   finally { umzug = false; wacheStellen().catch(() => {}); }
   EINST().schreiben({ sicherung: { ...(EINST().lesen().sicherung || {}), code: verschluesseln(SICHERUNG.rein(code)), blatt: true } });
+  await SCHLOSS.codeGeaendert(o).catch((e) => protokollZeile('Notfallcode für die Datenbank: ' + e.message));
   protokollZeile(`Sicherung zurückgeholt: ${mails} Mails, bisheriger Stand liegt in ${path.basename(alt)}`);
   return { mails };
 }
@@ -302,7 +345,7 @@ async function nachDemSenden(k, passwort, roh) {
 let sortiertGerade = false, sortierPech = 0;
 /* Aufräumen nur von Hand: Jens schaltet Mistral über den Knopf unten ein. Ist alles einsortiert, geht Mistral von selbst schlafen. */
 let aufraeumenAn = false;
-async function aufraeumenStand() { melden('post:mistral-aufraeumen', { an: aufraeumenAn, offen: db ? (await db.unsortiert(500)).length : 0 }); }
+async function aufraeumenStand() { melden('post:mistral-aufraeumen', { an: aufraeumenAn, offen: db ? await db.wartetAufMistral() : 0, dienst: !!EINST().lesen().mistralDienst }); }
 async function mistralSortiert() {
   if (!aufraeumenAn || sortiertGerade || !db || umzug) return;
   const st = await KI.status();
@@ -310,31 +353,48 @@ async function mistralSortiert() {
     protokollZeile(`Mistral sortiert nicht: ${!st.laeuft ? 'Ollama antwortet nicht' : 'Modell mistral-nemo fehlt'}`);
     /* Nicht auf „räumt auf“ hängen bleiben: noch ein paar Versuche, dann ehrlich abschalten */
     if (++sortierPech < 4) setTimeout(() => mistralSortiert().catch(() => {}), 15000);
-    else { sortierPech = 0; aufraeumenAn = false; aufraeumenStand().catch(() => {}); melden('post:hinweis', { text: 'Mistral antwortet nicht mehr. Bitte noch einmal wecken.' }); }
+    else { sortierPech = 0; aufraeumenAn = false; dienstPauseBis = Date.now() + 30 * 60000; aufraeumenStand().catch(() => {}); melden('post:hinweis', { text: 'Mistral antwortet nicht mehr. Bitte noch einmal wecken.' }); }
     return;
   }
   sortierPech = 0;
-  sortiertGerade = true; let gesch = 0, fertig = 0; const gefunden = [];
+  sortiertGerade = true; let gesch = 0, fertig = 0, gesehen = 0, wichtig = 0; const gefunden = [];
   try {
-    const liste = await db.unsortiert(15);
-    if (!liste.length) { aufraeumenAn = false; await KI.schlafen('mistral'); return; }   // alles erledigt: Mistral geht schlafen
-    protokollZeile(`Mistral sortiert: ${liste.length} Mails warten`);
-    if (liste.length) melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: liste.length });
+    /* Erst einordnen (geschäftlich oder privat), dann die Durchsicht: ein Satz, die Art und was wichtig ist */
+    const liste = await db.unsortiert(15), durch = await db.ungesehen(15), alle = liste.length + durch.length;
+    if (!alle) { aufraeumenAn = false; await KI.schlafen('mistral'); return; }   // alles erledigt: Mistral geht schlafen
+    protokollZeile(`Mistral liest: ${liste.length} zum Einordnen, ${durch.length} zur Durchsicht`);
+    melden('post:ki-sortier-stand', { laeuft: true, fertig: 0, gesamt: alle });
     for (const m of liste) {
       if (kiLauf || !aufraeumenAn) break;                // der Mensch hat Vorrang, oder Jens hat angehalten
-      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length, aktuell: m.id });
+      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: alle, aktuell: m.id });
       try { const r = await KI.bereich('mistral', m, AbortSignal.timeout(90000)); await db.kiBereichSetzen(m.id, r.bereich); fertig++; if (r.bereich !== 'privat') { gesch++; gefunden.push(m.id); } }
       catch (e) { protokollZeile('Mistral-Fehler: ' + (e && e.message || e)); break; }
-      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: liste.length });
+      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: alle });
+    }
+    let pech = 0;
+    for (const m of durch) {
+      if (kiLauf || !aufraeumenAn || umzug) break;
+      melden('post:ki-sortier-stand', { laeuft: true, fertig, gesamt: alle, aktuell: m.id });
+      try { const d = await KI.durchsicht('mistral', m, kiProfil(), AbortSignal.timeout(90000)); await db.durchsichtSetzen(m.id, d); fertig++; gesehen++; if (d.wichtig) wichtig++; pech = 0; melden('post:ki-durchsicht', { id: m.id, ...d }); }
+      catch (e) { protokollZeile('Mistral-Fehler: ' + (e && e.message || e)); if (++pech >= 2) break; await db.durchsichtSetzen(m.id, { art: 'info' }); }   // eine einzelne schwierige Mail hält den Rest nicht auf
     }
   } finally {
     sortiertGerade = false; melden('post:ki-sortier-stand', { laeuft: false });
-    if (fertig) protokollZeile(`Mistral fertig: ${fertig} gelesen, ${gesch} ins Geschäftliche, legt sich schlafen`);
+    if (fertig) protokollZeile(`Mistral: ${fertig} gelesen, ${gesch} ins Geschäftliche, ${gesehen} durchgesehen, ${wichtig} wichtig`);
     if (!kiLauf && !aufraeumenAn) await KI.schlafen('mistral');   // Grafikkarte frei
     aufraeumenStand().catch(() => {});
   }
-  if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch, gefunden });
-  if (aufraeumenAn) setTimeout(() => mistralSortiert().catch(() => {}), 8000);   // kurz durchatmen, dann die nächsten
+  if (fertig) melden('post:ki-sortiert', { gelesen: fertig, geschaeftlich: gesch, gefunden, gesehen, wichtig });
+  if (aufraeumenAn) setTimeout(() => mistralSortiert().catch(() => {}), 4000);   // kurz durchatmen, dann die nächsten
+}
+/* Mistral im Dienst: Einmal geweckt, passt sie weiter auf. Kommt neue Post, wacht sie kurz auf, liest und legt sich wieder hin,
+   die Grafikkarte ist dazwischen frei. „Schlafen legen“ beendet den Dienst. */
+let dienstPauseBis = 0;
+async function mistralDienst() {
+  if (!EINST().lesen().mistralDienst || aufraeumenAn || sortiertGerade || kiLauf || !db || umzug || laeuft || Date.now() < dienstPauseBis) return;
+  if (!(await db.wartetAufMistral())) return;
+  try { await mistralWecken(); } catch (e) { dienstPauseBis = Date.now() + 30 * 60000; protokollZeile('Mistral im Dienst: wecken ging nicht: ' + e.message); return; }
+  aufraeumenAn = true; aufraeumenStand().catch(() => {}); mistralSortiert().catch(() => {});
 }
 
 async function aktionAusfuehren(id, art, wert) {
@@ -362,18 +422,20 @@ async function aktionAusfuehren(id, art, wert) {
 
 function ipc() {
   ipcMain.handle('post:mistral-aufraeumen', async (_e, an) => {
-    if (an === undefined) return { an: aufraeumenAn, offen: (await db.unsortiert(500)).length };
+    if (an === undefined) return { an: aufraeumenAn, offen: await db.wartetAufMistral(), dienst: !!EINST().lesen().mistralDienst };
     protokollZeile(an ? 'Mistral: von Hand geweckt' : 'Mistral: von Hand schlafen gelegt');
-    if (!an) { aufraeumenAn = false; if (!sortiertGerade) await KI.schlafen('mistral'); }
+    if (!an) { EINST().schreiben({ mistralDienst: false }); aufraeumenAn = false; if (!sortiertGerade) await KI.schlafen('mistral'); }
     else {
       sortierPech = 0;
       try { await mistralWecken(); } catch (e) { protokollZeile('Mistral wecken ging nicht: ' + e.message); throw e; }
+      EINST().schreiben({ mistralDienst: true }); dienstPauseBis = 0;
     }
-    const offen = (await db.unsortiert(500)).length;
+    const offen = await db.wartetAufMistral();
     /* Wartet Post, macht Mistral Kehraus und geht danach schlafen. Sonst bleibt sie fünf Minuten wach und hilft beim Lesen und Schreiben. */
     if (an && offen) { aufraeumenAn = true; mistralSortiert().catch(() => {}); }
-    await aufraeumenStand(); return { an: aufraeumenAn, offen, nichtsZuTun: !!an && !offen };
+    await aufraeumenStand(); return { an: aufraeumenAn, offen, dienst: !!an, nichtsZuTun: !!an && !offen };
   });
+  ipcMain.handle('post:nicht-wichtig', async (_e, id) => { await db.nichtWichtig(Number(id)); return true; });
   /* Doppelte Mails: zählen, und nur auf Jens' Klick in den Papierkorb legen (30 Tage zurückholbar) */
   ipcMain.handle('post:doppelte', async (_e, art) => {
     let ids;
@@ -846,6 +908,9 @@ app.whenReady().then(async () => {
   if (process.env.POSTKONTOR_PRUEF_UMZUG) setTimeout(async () => {
     try { const r = await ordnerWechseln(process.env.POSTKONTOR_PRUEF_UMZUG); console.log('UMZUG', JSON.stringify(r)); } catch (e) { console.log('UMZUG-FEHLER', e.message); }
   }, 800);
+  fenster.webContents.once('did-finish-load', () => setTimeout(() => { if (schlossHinweis) melden('post:hinweis', { text: schlossHinweis }); }, 1500));
+  setTimeout(() => alteStaendeVerschliessen(), 20000);
+  setInterval(() => mistralDienst().catch(() => {}), 45000);
   planen();
   /* Zurückgestellte Mails kommen zur gewählten Zeit wieder herein */
   let zuletztDa = Date.now();
@@ -857,4 +922,4 @@ app.whenReady().then(async () => {
     powerMonitor.on('resume', () => setTimeout(() => { allesAbholen().catch(() => {}); wacheStellen().catch(() => {}); }, 4000));
   }
 });
-app.on('window-all-closed', async () => { aufraeumenAn = false; WACHE.anhalten(); try { await Promise.race([Promise.allSettled([...ABLAGEN]), new Promise(r => setTimeout(r, 10000))]); } catch {} try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });
+app.on('window-all-closed', async () => { if (!fenster) return; /* nur das Fenster für den Notfallcode */ aufraeumenAn = false; WACHE.anhalten(); try { await Promise.race([Promise.allSettled([...ABLAGEN]), new Promise(r => setTimeout(r, 10000))]); } catch {} try { await KI.schlafen('mistral'); } catch {} try { if (db) await db.schliessen(); } catch {} app.quit(); });
