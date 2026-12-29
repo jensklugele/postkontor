@@ -74,7 +74,7 @@ html[data-dichte="eng"] .mail:not(.bearbeitet) { padding-top: 6px; padding-botto
 
 /* Aussehen */
 .aussehen { width: min(720px, 94vw); } .aussehen h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 600; color: var(--leise); }
-.as-themen { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; } .as-reihen { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 24px; margin-bottom: 18px; }
+.as-themen { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; } .as-reihen { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 24px; margin-bottom: 18px; }
 .thema { position: relative; display: grid; gap: 8px; padding: 8px 8px 10px; border-radius: 14px; border: 1px solid rgba(var(--ak3), .26); background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: center; }
 .thema i { display: block; height: 74px; border-radius: 9px; position: relative; overflow: hidden; } .thema i::before { content: ""; position: absolute; inset: 12px 14px; border-radius: 7px; background: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,.05) 45%, rgba(255,255,255,.12)); border: 1.5px solid; border-color: #fff3c4 #b98a25 #8a6420 #f2c94c; }
 .thema[data-w="kontor"] i { background: radial-gradient(circle at 70% 10%, #6d3fd0, #1a1030 60%, #07050d); } .thema[data-w="gold"] i { background: radial-gradient(circle at 70% 10%, #a87a1c, #2a200d 60%, #090806); } .thema[data-w="stahl"] i { background: linear-gradient(160deg, #8b93a3, #33373f 55%, #15171b); } .thema[data-w="mitternacht"] i { background: radial-gradient(circle at 70% 10%, #2c66cf, #0d1b38 60%, #04070e); }
