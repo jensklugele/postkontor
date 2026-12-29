@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('post', {
   zurueckstellen: (id, bis) => ipcRenderer.invoke('post:zurueckstellen', id, bis),
   sicherung: (a) => ipcRenderer.invoke('post:sicherung', a),
   beimSicherung: auf('post:sicherung'),
+  unterhaltung: (id) => ipcRenderer.invoke('post:unterhaltung', id),
   nachricht: (id) => ipcRenderer.invoke('post:nachricht', id),
   kontowaechter: (a) => ipcRenderer.invoke('post:kontowaechter', a),
   lesebestaetigung: (id, senden) => ipcRenderer.invoke('post:lesebestaetigung', id, !!senden),

@@ -84,3 +84,14 @@ html[data-dichte="eng"] .mail:not(.bearbeitet) { padding-top: 6px; padding-botto
 
 /* Kopfleiste bei weniger Breite: erst fällt das Datum weg, dann das Wetter in Worten, dann die Uhr */
 .banner-apps { min-width: 0; } @media (max-width: 1580px) { .banner .pk-uhr .uhrt span { display: none; } } @media (max-width: 1400px) { .banner .pk-wetter { display: none; } } @media (max-width: 1240px) { .banner .pk-uhr { display: none; } } @media (max-width: 960px) { .banner .pk-status { display: none; } }
+
+/* Senden zurückholen: Leiste unten in der Mitte, liegt über dem Flug */
+.rueckholen { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 72; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; border-radius: 18px; background: rgba(20,13,34,.9); border: 1px solid rgba(233,201,120,.55); box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14); max-width: calc(100vw - 32px); }
+.rueckholen[hidden] { display: none; } .rueckholen svg { width: 30px; height: 30px; flex: none; transform: rotate(-90deg); } .rueckholen circle { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 3.5; } .rueckholen .rh-rest { stroke: #e9c978; stroke-dasharray: 100; stroke-linecap: round; } .rueckholen span { white-space: nowrap; }
+
+/* Unterhaltung unter der Mail */
+.ma-verlauf { margin: 26px 0 8px; } .ma-verlauf h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; line-height: 1.3; font-family: inherit; letter-spacing: .09em; text-transform: uppercase; color: var(--leise); outline: none; }
+.ma-verlauf ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } .mv-zeile { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; text-align: left; padding: 11px 15px; border-radius: 13px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.035); color: inherit; font: inherit; cursor: pointer; }
+.mv-zeile b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mv-zeile.neu b { font-weight: 700; } .mv-zeile time { color: var(--leise); font-size: 13px; } .mv-zeile span { grid-column: 1 / -1; color: var(--leise); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-zeile:hover { background: rgba(255,255,255,.07); } .mv-zeile[aria-current] { border-color: rgba(233,201,120,.6); background: rgba(233,201,120,.07); cursor: default; }
+.ma-verlauf-sprung { margin: 14px 0 0; padding: 6px 13px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; cursor: pointer; } .ma-verlauf-sprung:hover { background: rgba(255,255,255,.1); }

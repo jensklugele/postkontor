@@ -12,7 +12,7 @@ Idee: Jens Kutzscher. Maßstab sind Outlook, Apple Mail und Thunderbird. Der Auf
 >
 > Beschönige nichts. Nenne zuerst, was im Alltag weh tut, dann den Rest. Erfinde keine Befunde: Was du nicht prüfen konntest, nennst du „nicht geprüft“.
 
-## Die Liste und der Stand in 1.8.0
+## Die Liste und der Stand in 1.9.0
 
 | Bereich | Unverzichtbar | Stand |
 |---|---|---|
@@ -24,14 +24,15 @@ Idee: Jens Kutzscher. Maßstab sind Outlook, Apple Mail und Thunderbird. Der Auf
 | | Anhänge erkennen, öffnen, speichern | vorhanden seit 1.7.0 |
 | | Bilder aus dem Netz erst nach Klick | vorhanden |
 | | Drucken | vorhanden |
-| | Unterhaltungen als Faden | **fehlt** |
+| | Unterhaltungen als Faden | vorhanden seit 1.9.0 |
 | **Schreiben** | Antworten, allen antworten, weiterleiten mit Anhängen | vorhanden, Anhänge seit 1.8.0 |
 | | Kopie und Blindkopie | vorhanden, Blindkopie seit 1.8.0 |
 | | Schrift, Farben, Bilder, Signatur, Rechtschreibprüfung | vorhanden |
 | | Dateien, Fotos und Ordner anhängen, auch durch Hineinziehen | vorhanden, Hineinziehen seit 1.8.0 |
 | | Entwürfe speichern und weiterschreiben, nichts geht nach einem Absturz verloren | vorhanden seit 1.8.0 |
 | | Dringend, Lesebestätigung | vorhanden |
-| | Senden zurücknehmen, später senden | **fehlt** |
+| | Senden zurückholen | vorhanden seit 1.9.0 |
+| | Später senden | **fehlt** |
 | **Finden** | Suche in Betreff, Personen, Text und Namen der Anhänge | vorhanden, Text und Anhänge seit 1.8.0 |
 | | Nur ungelesene, nur mit Anhang | vorhanden seit 1.8.0 |
 | | Suche im Inhalt der Anhänge | **fehlt** |

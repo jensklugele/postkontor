@@ -1,7 +1,7 @@
 /* Postkontor – Aussehen: Themen, Laserkanten, Glas und Zeilenhöhe. Gilt nur für diesen Rechner und wird sofort sichtbar. */
 (() => {
-  const KEY = 'pk-aussehen', NORMAL = { thema: 'kontor', kanten: 'ruhig', glas: 'klar', dichte: 'normal' }, W = document.documentElement;
-  const WAHL = { thema: [['kontor', 'Kontor'], ['gold', 'Gold und Silber'], ['stahl', 'Stahl'], ['mitternacht', 'Mitternacht']], kanten: [['aus', 'Aus'], ['ruhig', 'Ruhig'], ['kraeftig', 'Kräftig']], glas: [['klar', 'Klar'], ['matt', 'Matt']], dichte: [['normal', 'Normal'], ['eng', 'Eng']] };
+  const KEY = 'pk-aussehen', NORMAL = { thema: 'kontor', kanten: 'ruhig', glas: 'klar', dichte: 'normal', rueck: '5' }, W = document.documentElement;
+  const WAHL = { thema: [['kontor', 'Kontor'], ['gold', 'Gold und Silber'], ['stahl', 'Stahl'], ['mitternacht', 'Mitternacht']], kanten: [['aus', 'Aus'], ['ruhig', 'Ruhig'], ['kraeftig', 'Kräftig']], glas: [['klar', 'Klar'], ['matt', 'Matt']], dichte: [['normal', 'Normal'], ['eng', 'Eng']], rueck: [['0', 'Aus'], ['5', '5 Sek.'], ['10', '10 Sek.']] };
   let a = { ...NORMAL }; try { const g = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in WAHL) if (WAHL[k].some(([w]) => w === g[k])) a[k] = g[k]; } catch { /* Vorgabe */ }
   const setzen = () => { for (const k in WAHL) W.dataset[k] = a[k]; };
   setzen();
@@ -30,9 +30,10 @@
   }
   function zeigen() {
     gruppe($('#as-themen'), WAHL.thema, a.thema, (w) => { a.thema = w; merken(); }, 'thema');
-    for (const k of ['kanten', 'glas', 'dichte']) gruppe($('#as-' + k), WAHL[k], a[k], (w) => { a[k] = w; merken(); });
+    for (const k of ['kanten', 'glas', 'dichte', 'rueck']) gruppe($('#as-' + k), WAHL[k], a[k], (w) => { a[k] = w; merken(); });
     gruppe($('#as-hinweis'), [['an', 'Ein'], ['aus', 'Aus']], hinweis ? 'an' : 'aus', async (w) => { hinweis = w === 'an'; zeigen(); if (api().postHinweis) await api().postHinweis(hinweis); });
   }
   $('#as-normal').addEventListener('click', () => { a = { ...NORMAL }; merken(); });
+  window.rueckholzeit = () => Number(a.rueck) || 0;
   window.aussehenOeffnen = async () => { try { if (api().postHinweis) hinweis = await api().postHinweis(); } catch { /* Vorgabe */ } zeigen(); $('#aussehen').showModal(); };
 })();

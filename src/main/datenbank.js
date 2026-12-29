@@ -405,6 +405,33 @@ async function oeffnen({ ordner, paket } = {}) {
                          from nachrichten n where n.id = $1`, [id]);
       return r[0] || null;
     },
+    /* Unterhaltung: alles, was zusammengehört, älteste zuerst. Sicher ist der Verweis in der Mail selbst („Antwort auf …“).
+       Ältere Mails haben den Verweis hier nicht gespeichert, dann zählen gleicher Betreff ohne AW/Re/WG und derselbe Gesprächspartner.
+       Geschäftliches und Privates werden nie vermischt. */
+    async unterhaltung(id) {
+      const n = (await q(`select id, message_id, antwort_auf, betreff, von_adresse, an, cc, datum from nachrichten where id = $1`, [id]))[0]; if (!n) return [];
+      const eigene = new Set((await q(`select lower(adresse) as a from konten`)).map(x => x.a));
+      const gefunden = new Map([[n.id, n]]); let kennungen = [n.message_id, n.antwort_auf].filter(Boolean);
+      for (let runde = 0; runde < 30 && kennungen.length && gefunden.size < 200; runde++) {
+        const neu = (await q(`select id, message_id, antwort_auf, betreff, von_adresse, an, cc, datum from nachrichten where message_id = any($1) or antwort_auf = any($1) limit 200`, [kennungen])).filter(x => !gefunden.has(x.id));
+        neu.forEach(x => gefunden.set(x.id, x)); kennungen = [...new Set(neu.flatMap(x => [x.message_id, x.antwort_auf]).filter(Boolean))];
+      }
+      const VOR = /^\s*((re|aw|wg|fwd?|antwort)(\[\d+\])?\s*:\s*)+/i, kern = (s) => String(s || '').replace(VOR, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const leute = (x) => (`${x.von_adresse || ''} ${x.an || ''} ${x.cc || ''}`.toLowerCase().match(/[^\s<>,;"']+@[^\s<>,;"']+/g) || []).filter(a => !eigene.has(a));
+      const k = kern(n.betreff), partner = new Set(leute(n));
+      if (k.length >= 8 && partner.size && n.datum) {
+        const nah = await q(`select id, betreff, von_adresse, an, cc, datum from nachrichten where datum between $1::timestamptz - interval '90 days' and $1::timestamptz + interval '90 days' and lower(betreff) like '%' || $2 limit 400`, [n.datum, k.replace(/[\\%_]/g, '\\$&')]);
+        const passt = nah.filter(x => kern(x.betreff) === k && leute(x).some(a => partner.has(a)));
+        /* Monatlich gleiche Betreffs („Ihre Rechnung“) sind kein Gespräch: Mindestens eine Mail muss sichtbar eine Antwort sein */
+        if ([n, ...passt].some(x => VOR.test(x.betreff || ''))) passt.forEach(x => gefunden.set(x.id, x));
+      }
+      if (gefunden.size < 2) return [];
+      return q(`select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, left(regexp_replace(coalesce(n.text, ''), '\s+', ' ', 'g'), 140) as anfang, lower(n.von_adresse) = any($3) as eigene
+                from nachrichten n where n.id = any($1) and exists (select 1 from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = n.id
+                  and k.bereich in (select k2.bereich from fundorte f2 join konten k2 on k2.id = f2.konto_id where f2.nachricht_id = $2))
+                  and not exists (select 1 from fundorte f join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = n.id and o.art in ('spam', 'papierkorb', 'entwuerfe'))
+                order by n.datum nulls first limit 60`, [[...gefunden.keys()], id, [...eigene]]);
+    },
     /* Fundorte einer Mail mit Konto (für Aktionen auf dem Server) */
     async fundorte(id) {
       return q(`select f.ordner, f.uidvalidity, f.uid, k.id as konto_id from fundorte f join konten k on k.id = f.konto_id where f.nachricht_id = $1`, [id]);

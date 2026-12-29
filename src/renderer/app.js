@@ -223,11 +223,22 @@ async function oeffnen(id) {
       leseAnfrageLeiste(n)),
     (n.anhaenge && n.anhaenge.length) ? anhangLeiste(n) : null,
     el('div', { class: 'ma-ki-platz' }),
-    inhaltAnzeigen(n),
+    inhaltAnzeigen(n), el('div', { class: 'ma-verlauf-platz' }),
     n.von_adresse && !zustand.konten.some(k => k.adresse.toLowerCase() === n.von_adresse.toLowerCase()) ? el('div', { class: 'ma-fuss' }, ki.kontaktKnopf(n.id, ziel)) : null);
-  ziel.append(ma); fertigKnopfStand(n.bearbeitet);
+  ziel.append(ma); fertigKnopfStand(n.bearbeitet); verlaufZeigen(n, ma);
   if (window.kontowaechter) window.kontowaechter.zeigen(n, ma.querySelector('.ma-hinweise'));
   await kontenLaden(); await listeLaden();
+}
+/* Unterhaltung: alle Mails, die zu dieser gehören, als kurze Liste unter der Mail. Ein Klick springt hin. */
+async function verlaufZeigen(n, ma) {
+  let alle = []; try { if (api.unterhaltung) alle = await api.unterhaltung(n.id); } catch { /* dann eben ohne */ }
+  if (alle.length < 2 || zustand.gewaehlt !== n.id || !ma.isConnected) return;
+  const stelle = alle.findIndex(x => x.id === n.id) + 1;
+  const sprung = el('button', { type: 'button', class: 'ma-verlauf-sprung', title: 'Zur Unterhaltung springen', text: `Unterhaltung · ${stelle} von ${alle.length}`, onclick: () => { const h = ma.querySelector('.ma-verlauf h2'); h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); h.focus({ preventScroll: true }); } });
+  ma.querySelector('.ma-hinweise').before(sprung);
+  ma.querySelector('.ma-verlauf-platz').replaceChildren(el('section', { class: 'ma-verlauf', 'aria-label': 'Unterhaltung' }, el('h2', { tabindex: '-1', text: 'Unterhaltung' }),
+    el('ol', {}, ...alle.map(x => el('li', {}, el('button', { type: 'button', class: 'mv-zeile' + (x.eigene ? ' eigene' : '') + (x.gelesen ? '' : ' neu'), ...(x.id === n.id ? { 'aria-current': 'true' } : {}), onclick: () => { if (x.id !== n.id) oeffnen(x.id); } },
+      el('b', { text: x.eigene ? 'Ich' : (x.von_name || x.von_adresse || 'Unbekannt') }), el('time', { text: zeit(x.datum) }), el('span', { text: x.anfang || x.betreff || '' })))))));
 }
 /* Anhänge: großer Knopf zum Öffnen, daneben Speichern. Programme und unbekannte Arten kann man nur speichern. */
 const KLAMMER = 'M20 11.5l-8.2 8.2a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.8-7.8';
@@ -563,7 +574,26 @@ function sigZeigen() {
   const k = zustand.konten.find(x => x.id === Number($('#sw-von').value));
   $('#sw-sig').textContent = k && k.signatur ? '-- \n' + k.signatur : '';
 }
+/* Senden zurückholen: Ein paar Sekunden lang ist die Mail noch hier. Erst danach geht sie wirklich an den Server. */
+let swWartet = null;
+function versandMitFrist(entwurf) {
+  const sek = window.rueckholzeit ? window.rueckholzeit() : 0; if (!sek) return api.senden(entwurf);
+  const { anhangIds, ...d } = entwurf; if (api.schreibsicherung) api.schreibsicherung({ ...d, anhaenge: (anhangIds || []).length, zeit: Date.now() }).catch(() => {});     /* falls das Programm in dieser Zeit zugeht */
+  const box = $('#rueckholen'), rest = box.querySelector('.rh-rest'); let los, halt;
+  const frist = new Promise((ja, nein) => { los = ja; halt = () => nein(Object.assign(new Error('Zurückgeholt. Die Mail ist nicht rausgegangen.'), { zurueckgeholt: true })); });
+  const uhr = setTimeout(() => los(), sek * 1000);
+  box.hidden = false; rest.getAnimations().forEach(a => a.cancel()); rest.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: sek * 1000, fill: 'forwards' });
+  $('#sg-ansage').textContent = `Die Mail geht in ${sek} Sekunden raus. Mit Escape holst du sie zurück.`;
+  const fertig = () => { clearTimeout(uhr); box.hidden = true; swWartet = null; };
+  const versand = frist.then(() => { fertig(); return api.senden(entwurf); }, (e) => { fertig(); throw e; });
+  swWartet = versand; versand.jetzt = () => los(); versand.zurueck = () => halt(); return versand;
+}
+$('#rh-zurueck').addEventListener('click', () => { if (swWartet) swWartet.zurueck(); });
+$('#rh-jetzt').addEventListener('click', () => { if (swWartet) swWartet.jetzt(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && swWartet && !document.querySelector('dialog[open]')) { e.preventDefault(); e.stopPropagation(); swWartet.zurueck(); } }, true);
+
 function schreibenOeffnen(e = {}) {
+  if (swWartet) swWartet.jetzt();     /* wer schon die nächste schreibt, will die letzte nicht mehr zurück */
   if (!zustand.konten.length) { alert('Bitte zuerst ein Konto anlegen.'); return; }
   swEntwurf = { ...e }; const f = $('#sw-form'); f.reset(); bccZeigen(!!e.bcc);
   const sel = $('#sw-von'); sel.replaceChildren(...zustand.konten.map(k => el('option', { value: k.id, text: `${k.name} · ${k.adresse}` })));
@@ -648,7 +678,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   $('#sw-senden').disabled = true;
   $('#schreiben').close(); $('#stand').textContent = 'Wird gesendet …';
   if (window.postweg) window.postweg.melde('senden', true);
-  const versand = api.senden(entwurf);
+  const versand = versandMitFrist(entwurf);
   const [erg] = await Promise.allSettled([versand, window.postflug({ senden: versand })]);
   if (window.postweg) window.postweg.melde('senden', false);
   $('#sw-senden').disabled = false;
@@ -658,9 +688,10 @@ $('#sw-form').addEventListener('submit', async (ev) => {
     $('#sg-ansage').textContent = 'Mail gesendet.';
     if (erg.value.abgelehnt && erg.value.abgelehnt.length) { meldung('Nicht angenommen: ' + erg.value.abgelehnt.join(', ') + '. Steht links unter „Nicht angekommen“.', 'schlecht'); if (window.unzAktualisieren) window.unzAktualisieren(); }
   } else {
+    const geholt = !!(erg.reason && erg.reason.zurueckgeholt); if (geholt) $('#stand').textContent = 'Zurückgeholt, nichts gesendet.';
     if ($('#schreiben').open) return meldung('Eine Mail ging nicht raus: ' + sauberFehler(erg.reason), 'schlecht');
     $('#schreiben').showModal();
-    const m = $('#sw-meldung'); m.textContent = String(erg.reason && erg.reason.message || erg.reason).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); m.className = 'meldung schlecht';
+    const m = $('#sw-meldung'); m.textContent = String(erg.reason && erg.reason.message || erg.reason).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); m.className = 'meldung ' + (geholt ? 'gut' : 'schlecht'); if (geholt) $('#sg-ansage').textContent = m.textContent;
   }
 });
 $('#neu').addEventListener('click', () => schreibenOeffnen({}));

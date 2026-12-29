@@ -165,8 +165,9 @@
     let ergebnis = null; Promise.resolve(senden).then(() => { ergebnis = 'gut'; }, () => { ergebnis = 'schlecht'; });
     return new Promise((fertig) => {
       const start = performance.now(); let ab = null, zurueck = null, vorbei = false;
-      const ende = () => { if (vorbei) return; vorbei = true; removeEventListener('keydown', taste, true); B.ende(); still().then(fertig); };
-      const taste = (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); ende(); } }; B.c.addEventListener('click', ende); addEventListener('keydown', taste, true);
+      const ende = () => { if (vorbei) return; vorbei = true; if (senden && senden.jetzt) senden.jetzt();     /* wer klickt, hat es eilig: gleich raus damit */
+        removeEventListener('keydown', taste, true); B.ende(); still().then(fertig); };
+      const taste = (e) => { if (e.target && e.target.closest && e.target.closest('#rueckholen')) return; if (e.key === 'Escape' && ergebnis == null && senden && senden.zurueck) return; if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); ende(); } }; B.c.addEventListener('click', ende); addEventListener('keydown', taste, true);
       const lauf = (jetzt) => {
         if (vorbei) return; const t = Math.max(0, (jetzt - start) / 1000);
         if (ergebnis === 'schlecht' && ab == null && zurueck == null && t > .5) zurueck = t;

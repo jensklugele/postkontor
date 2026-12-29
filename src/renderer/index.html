@@ -85,7 +85,7 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 1.8.0 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 1.9.0 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
@@ -349,10 +349,16 @@
       <div><h3 id="as-t3">Glas</h3><div class="wahl" id="as-glas" role="radiogroup" aria-labelledby="as-t3"></div></div>
       <div><h3 id="as-t4">Zeilen in der Liste</h3><div class="wahl" id="as-dichte" role="radiogroup" aria-labelledby="as-t4"></div></div>
       <div><h3 id="as-t5">Hinweis bei neuer Post</h3><div class="wahl" id="as-hinweis" role="radiogroup" aria-labelledby="as-t5"></div></div>
+      <div><h3 id="as-t6">Senden zurückholen</h3><div class="wahl" id="as-rueck" role="radiogroup" aria-labelledby="as-t6"></div></div>
     </div>
     <div class="knoepfe"><button type="button" class="knopf leise" id="as-normal">Wie am Anfang</button><span></span><button type="submit" class="knopf haupt">Fertig</button></div>
   </form>
 </dialog>
+<div id="rueckholen" class="rueckholen" hidden>
+  <svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="15"/><circle class="rh-rest" cx="18" cy="18" r="15" pathLength="100"/></svg>
+  <span id="rh-text">Geht gleich raus</span>
+  <button type="button" class="knopf" id="rh-zurueck" title="Zurückholen (Esc)">Zurückholen</button><button type="button" class="knopf leise" id="rh-jetzt">Jetzt senden</button>
+</div>
 <div id="sg-ansage" class="sr-nur" aria-live="assertive"></div>
 <script src="vorfuehrung.js"></script>
 <script src="aussehen.js"></script>
