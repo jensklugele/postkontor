@@ -781,7 +781,7 @@ function fensterOeffnen() {
     catch (err) { protokollZeile('Bildschirmfoto ging nicht: ' + err.message); }
   });
   /* Nur für automatische Prüfungen: Bild der Oberfläche speichern und beenden */
-  if (process.env.POSTKONTOR_PRUEF_KLICK) fenster.webContents.once('did-finish-load', () => setTimeout(() => fenster.webContents.executeJavaScript(process.env.POSTKONTOR_PRUEF_KLICK).catch(() => {}), 1200));
+  if (process.env.POSTKONTOR_PRUEF_KLICK) fenster.webContents.once('did-finish-load', () => setTimeout(() => fenster.webContents.executeJavaScript(process.env.POSTKONTOR_PRUEF_KLICK).catch((e) => console.log("PRUEF-FEHLER", e.message)), 1200));
   if (process.env.POSTKONTOR_PRUEFBILD) fenster.webContents.once('did-finish-load', () => setTimeout(async () => {
     fs.writeFileSync(process.env.POSTKONTOR_PRUEFBILD, (await fenster.capturePage()).toPNG()); app.quit();
   }, Number(process.env.POSTKONTOR_PRUEF_WARTEN || 2500)));

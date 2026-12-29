@@ -66,7 +66,7 @@ html.verhext .hexen-knopf { background: radial-gradient(circle at 50% 40%, rgba(
 .jw-ruhig { margin: 34vh 0 0; text-align: center; font: 500 9rem/1 var(--titel); color: #e4d9ff; }
 
 /* In Postkontor steht die Jahresuhr in der Kopfleiste vor der Uhr */
-.banner .jahresuhr { position: static; flex: none; justify-items: stretch; width: 132px; } .banner .jahresuhr[hidden] { display: none; } .banner .jahresuhr svg { width: 100% !important; height: 17px; } @media (max-width: 1500px) { .banner .jahresuhr { display: none; } }
+.banner .jahresuhr { position: static; flex: none; justify-items: stretch; width: 132px; } .banner .jahresuhr[hidden] { display: none; } .banner .jahresuhr svg { width: 100% !important; height: 17px; } @media (max-width: 1420px) { .banner .jahresuhr { display: none; } }
 /* „Lokal“ leuchtet: Rechner mit grüner Lampe, der Ring dreht sich beim Abholen */
 .lokal-lampe { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px 0 11px; border-radius: 11px; border: 1px solid rgba(88,214,141,.34); background: linear-gradient(180deg, rgba(88,214,141,.13), rgba(88,214,141,.04)); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; -webkit-app-region: no-drag; app-region: no-drag; animation: llAtem 4.5s ease-in-out infinite; } .lokal-lampe b { font-weight: 600; } .lokal-lampe:hover { background: rgba(88,214,141,.18); }
 .lokal-lampe svg { width: 19px; height: 19px; fill: none; stroke: #d8f5e4; stroke-width: 1.6; stroke-linecap: round; } .lokal-lampe svg circle { fill: #58d68d; stroke: none; filter: drop-shadow(0 0 3px #58d68d); }
@@ -144,3 +144,7 @@ html.verhext .hexen-knopf { background: radial-gradient(circle at 50% 40%, rgba(
 
 /* Das Passwortfeld kommt erst nach „PIN vergessen?“ – sonst steht unter den Zahlen ein überflüssiger Knopf */
 .tresor-ebene [hidden] { display: none !important; }
+
+.dlg-text { margin: 4px 0 12px; color: var(--leise); line-height: 1.5; }
+/* Verhext braucht das Schild Platz: Wetter und Jahresuhr machen ihn */
+html.verhext .banner .hexen-schild { height: 36px; justify-content: center; } html.verhext .banner .hexen-schild small, html.verhext .banner .pk-wetter { display: none; } @media (max-width: 1640px) { html.verhext .banner .jahresuhr { display: none; } } @media (max-width: 1400px) { html.verhext .banner .marke > div { display: none; } }

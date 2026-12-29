@@ -6,5 +6,5 @@
   if (window.pkVerhext) document.documentElement.classList.add('verhext');
   window.pkUmschalten = (an) => { if (an) sessionStorage.setItem(KEY, '1'); else { sessionStorage.removeItem(KEY); sessionStorage.setItem(NACH, '1'); } location.reload(); };
   /* Zurück zu echt: erst die PIN, dann die Post. Bis dahin ist nichts zu sehen */
-  if (!window.pkVerhext && lies(NACH) && window.post) { document.documentElement.classList.add('nach-hexe'); addEventListener('DOMContentLoaded', async () => { const st = await window.post.tresor({ art: 'stand' }).catch(() => ({})); sessionStorage.removeItem(NACH); if (st.gesetzt && window.postkontorSperren) window.postkontorSperren(true); document.documentElement.classList.remove('nach-hexe'); }); }
+  if (!window.pkVerhext && lies(NACH) && window.post) { document.documentElement.classList.add('nach-hexe'); addEventListener('DOMContentLoaded', async () => { const st = await window.post.tresor({ art: 'stand' }).catch(() => ({})); if (st.gesetzt === false || !window.postkontorSperren) sessionStorage.removeItem(NACH); else window.postkontorSperren(true); document.documentElement.classList.remove('nach-hexe'); }); }
 })();

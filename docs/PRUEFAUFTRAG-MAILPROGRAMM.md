@@ -12,7 +12,7 @@ Idee: Jens Kutzscher. Maßstab sind Outlook, Apple Mail und Thunderbird. Der Auf
 >
 > Beschönige nichts. Nenne zuerst, was im Alltag weh tut, dann den Rest. Erfinde keine Befunde: Was du nicht prüfen konntest, nennst du „nicht geprüft“.
 
-## Die Liste und der Stand in 1.9.0
+## Die Liste und der Stand in 1.10.0
 
 | Bereich | Unverzichtbar | Stand |
 |---|---|---|

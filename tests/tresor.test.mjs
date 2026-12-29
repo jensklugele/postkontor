@@ -23,3 +23,14 @@ test('Tresor: Passwort festlegen, prüfen, ändern, Sperre nach 5 Fehlversuchen;
   zeit += 31000;
   assert.deepEqual(t.pruefen('Neu-1234'), { ok: true });
 });
+
+test('Tresor: vier Ziffern gelten als PIN, ein altes Passwort noch nicht', () => {
+  let ablage = null, zeit = 0; const t = tresor(() => ablage, (v) => { ablage = v; }, () => zeit);
+  t.setzen('altescode9'); assert.equal(t.istPin(), false); assert.equal(t.pruefen('altescode9').ok, true);
+  t.setzen('2468', 'altescode9'); assert.equal(t.istPin(), true); assert.equal(t.pruefen('2468').ok, true);
+});
+test('Tresor: jede weitere Sperrrunde dauert länger, höchstens eine Stunde', () => {
+  let ablage = null, zeit = 1000; const t = tresor(() => ablage, (v) => { ablage = v; }, () => zeit); t.setzen('2468'); const s = [];
+  for (let r = 0; r < 6; r++) { let e; for (let i = 0; i < 5; i++) e = t.pruefen('0000'); assert.equal(e.grund, 'gesperrt'); s.push(e.sekunden); zeit += e.sekunden * 1000 + 1; }
+  assert.deepEqual(s, [30, 120, 480, 1920, 3600, 3600]);
+});

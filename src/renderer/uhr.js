@@ -1,3 +1,5 @@
+/* „Lokal“ oben: der Ring dreht sich, solange Post geholt wird */
+const lampe = (an) => { const l = document.getElementById('lokal-lampe'); if (l) l.classList.toggle('sync', an); };
 /* Postkontor – kleine Uhr wie in Kontor (analog + digital, Datum, Kalenderwoche) */
 (function () {
   const box = document.getElementById('pk-uhr'); if (!box) return;
@@ -81,7 +83,7 @@
   window.postkontorJet = jet;
   window.pkPost.takt().then((t) => { naechstes = t.naechstes; takt = t.takt; zeichnen(); }).catch(() => {});
   window.pkPost.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
-  window.pkPost.beimStart(() => jet());
+  window.pkPost.beimStart(() => { jet(); lampe(true); });
   setInterval(zeichnen, 250);
 })();
 
@@ -95,6 +97,6 @@
     box.querySelector('b').textContent = !navigator.onLine ? 'Offline' : fehler ? 'Störung' : 'Online';
     box.title = !navigator.onLine ? 'Keine Internetverbindung' : fehler ? 'Beim letzten Abholen: ' + fehler : 'Postfächer erreichbar';
   }
-  window.pkPost.beimEnde((erg) => { const f = (erg || []).filter(e => e && e.fehler); fehler = f.map(e => `${e.konto}: ${e.fehler}`).join(' · '); zeigen(); });
+  window.pkPost.beimEnde((erg) => { lampe(false); const f = (erg || []).filter(e => e && e.fehler); fehler = f.map(e => `${e.konto}: ${e.fehler}`).join(' · '); zeigen(); });
   addEventListener('online', zeigen); addEventListener('offline', zeigen); zeigen();
 })();

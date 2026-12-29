@@ -105,7 +105,7 @@ In a caretaker's life almost every job is a mail. That used to mean: read the ma
 1. The mail arrives, Mistral reads along on the local computer.
 2. One click on "for Kontor", and customer, contact person, address, building, job and deadline are ready.
 3. Postkontor checks Kontor's customer database. A known customer appears with their customer number. A new one is suggested as a new customer.
-4. A quick check, enter the vault code, and the work note travels encrypted through my own server in Germany to Kontor.
+4. A quick check, enter the vault PIN, and the work note travels encrypted through my own server in Germany to Kontor.
 5. Kontor turns it into an invoice draft. New customers are only created once I confirm.
 
 If the internet is down, the note waits and is delivered later by itself.
@@ -119,6 +119,16 @@ If the internet is down, the note waits and is delivered later by itself.
 The panels in Postkontor look like dark glass. Behind them a sheet of fine threads moves very calmly, and whatever is selected gets an edge of gold and silver. The menu entry "Aussehen" (appearance) offers four colour worlds: Kontor in purple, gold and silver, steel, and midnight. Edges, glass and spacing can be adjusted there too.
 
 Until version 1.7.0 a little gear machine was running at the top. It was pretty, but it sat exactly where people look for the button that fetches mail. That button is now where it belongs, right next to "write e-mail".
+
+## When nobody is looking
+
+<p align="center"><img src="bilder/schoner.webp" alt="Screen saver: creatures made of fine threads of light play with the Postkontor interface" width="100%"></p>
+
+After a good minute of rest the mail blurs, and the fine lines of the program turn into creatures of light. **Emmi**, the M from the interface, likes to break things. **Fussel**, a ball of threads, puts everything back in order. They play football with the buttons, try to catch the crane, quarrel and make up. Now and then there are visitors: a whale, a snake, a spaceship, a message in a bottle, sometimes northern lights. Not a single mail is readable. Move the mouse, and everything is back in its place.
+
+**For demonstrations there is the witch.** One click on the sign at the top left, and Postkontor is bewitched: instead of the real post there are mails from Count Nebelburg and the Dragon Hoard Bank. Nothing is sent or deleted, and the way back needs the PIN.
+
+<p align="center"><img src="bilder/hexe-tresor.png" alt="The witch enchants Postkontor with invented mails, next to it the vault door with its keypad" width="100%"></p>
 
 ## What else is inside
 
@@ -134,9 +144,9 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **While writing,** every mailbox has its own signature. Unfinished mails are kept as drafts in the mailbox, attachments travel along when you forward a mail, and a blind copy is visible to nobody but the sender. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
 
-**For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
+**For security,** the route to Kontor is protected by a vault, the same steel door with four digits as in Kontor. After five wrong attempts it pauses, longer each time. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
 
-**For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture.
+**For the eye** there is a clock like the one in Kontor, next to it “In Time”, the time left in the year, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture.
 
 ## How it came about
 

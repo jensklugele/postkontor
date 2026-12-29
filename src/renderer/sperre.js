@@ -41,6 +41,8 @@
     if (bild) return; if (window.schoner) window.schoner.enden();
     document.body.classList.remove('schleier');
     document.querySelectorAll('dialog[open]').forEach(d => { if (d.id !== 'schreiben') d.close(); });
+    /* Ein offenes Schreibfenster läge über der Sperre: so lange zu, beim Aufsperren steht es unverändert wieder da */
+    const schreiben = document.querySelector('#schreiben'), schrieb = !!(schreiben && schreiben.open); if (schrieb) { schreiben.dataset.gesperrt = '1'; schreiben.close(); }
     bild = document.createElement('div'); bild.className = 'sperrbild';
     bild.setAttribute('role', 'dialog'); bild.setAttribute('aria-modal', 'true'); bild.setAttribute('aria-label', 'Postkontor ist gesperrt');
     const c = document.createElement('canvas'); c.className = 'sb-regen'; c.setAttribute('aria-hidden', 'true');
@@ -56,7 +58,7 @@
     document.body.append(bild); document.body.classList.add('gesperrt');
     const stopp = regen(c);
     requestAnimationFrame(() => bild && bild.classList.add('da'));
-    bild._ende = () => { clearInterval(uhrLauf); stopp(); };
+    bild._ende = () => { clearInterval(uhrLauf); stopp(); if (schrieb) { delete schreiben.dataset.gesperrt; schreiben.showModal(); } };
     if (gleich === true) setTimeout(aufmachen, 60); else setTimeout(() => wecker(true), 1200);
   }
 
@@ -65,7 +67,7 @@
     const ok = window.tresorOeffnen ? await window.tresorOeffnen({ sperre: true }) : true;
     fragt = false;
     if (!ok || !bild) { if (bild) setTimeout(() => wecker(true), 400); return; }
-    const alt = bild; bild = null; alt._ende(); alt.classList.add('weg'); letzte = Date.now();
+    try { sessionStorage.removeItem('pk-nach-hexe'); } catch { /* egal */ } const alt = bild; bild = null; alt._ende(); nachholen(); alt.classList.add('weg'); letzte = Date.now();
     setTimeout(() => { alt.remove(); document.body.classList.remove('gesperrt'); }, 420);
   }
   const geweckt = () => aufmachen();
@@ -79,5 +81,9 @@
     if (ruhe >= SPERRE_MS) sperren();
     else if (ruhe >= SCHLEIER_MS) { document.body.classList.add('schleier'); if (ruhe >= SCHLEIER_MS + 4000 && window.schoner && !window.schoner.laeuft()) window.schoner.beginnen(); }
   }, 1000);
+  /* Solange gesperrt ist, darf sich kein Fenster darüberlegen (etwa nach einem fehlgeschlagenen Versand). Es kommt, sobald aufgesperrt ist */
+  const zeigeFenster = HTMLDialogElement.prototype.showModal, wartet = new Set();
+  HTMLDialogElement.prototype.showModal = function () { if (bild) { wartet.add(this); return; } if (!this.open) zeigeFenster.call(this); };
+  const nachholen = () => { for (const d of wartet) if (!d.open) zeigeFenster.call(d); wartet.clear(); };
   window.postkontorSperren = sperren;
 })();

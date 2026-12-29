@@ -105,7 +105,7 @@ Im Hausmeisteralltag ist fast jeder Auftrag eine Mail. Früher hieß das: Mail l
 1. Die Mail kommt an, Mistral liest auf dem eigenen Rechner mit.
 2. Ein Klick auf „Für Kontor“, und Kunde, Ansprechpartner, Anschrift, Objekt, Auftrag und Frist stehen bereit.
 3. Postkontor schaut in der Kundendatenbank von Kontor nach. Ist der Kunde bekannt, steht er mit seiner Kundennummer da. Ist er neu, wird er als neuer Kunde vorgeschlagen.
-4. Kurz prüfen, Tresor-Code eingeben, und die Arbeitsnotiz geht verschlüsselt über den eigenen Server in Deutschland an Kontor.
+4. Kurz prüfen, Tresor-PIN eingeben, und die Arbeitsnotiz geht verschlüsselt über den eigenen Server in Deutschland an Kontor.
 5. In Kontor wird daraus der Rechnungsentwurf. Neue Kunden legt Kontor erst an, wenn ich das bestätige.
 
 Ist das Internet einmal weg, wartet die Notiz und wird von selbst nachgereicht.
@@ -119,6 +119,16 @@ Ist das Internet einmal weg, wartet die Notiz und wird von selbst nachgereicht.
 Die Flächen in Postkontor sehen aus wie dunkles Glas. Dahinter bewegt sich ganz ruhig eine Bahn aus feinen Fäden, und was gerade ausgewählt ist, bekommt eine Kante aus Gold und Silber. Unter „Aussehen“ im Menü stehen vier Farbwelten zur Wahl: Kontor in Lila, Gold und Silber, Stahl und Mitternacht. Kanten, Glas und Abstände lassen sich dort ebenfalls einstellen.
 
 Oben lief bis Version 1.7.0 eine kleine Zahnradmaschine. Sie war hübsch, stand aber genau dort, wo man den Knopf zum Abholen sucht. Jetzt sitzt er da, wo er hingehört: gleich neben „E-Mail schreiben“.
+
+## Wenn niemand hinschaut
+
+<p align="center"><img src="bilder/schoner.webp" alt="Bildschirmschoner: Lichtwesen aus feinen Fäden spielen mit der Oberfläche von Postkontor" width="100%"></p>
+
+Nach gut einer Minute Ruhe verschwimmt die Post, und aus den feinen Linien des Programms werden Wesen aus Licht. **Emmi**, das M aus der Oberfläche, macht gern etwas kaputt. **Fussel**, ein Ball aus Fäden, bringt alles wieder in Ordnung. Sie spielen Fußball mit den Knöpfen, wollen den Kranich fangen, streiten und vertragen sich. Dazwischen kommt Besuch: Wal, Schlange, Raumschiff, eine Flaschenpost, manchmal ein Polarlicht. Lesbar ist dabei keine einzige Mail. Eine Bewegung mit der Maus, und alles steht wieder an seinem Platz.
+
+**Zum Vorführen gibt es die Hexe.** Ein Klick auf das Zeichen oben links, und Postkontor ist verhext: Statt der echten Post stehen da Mails vom Grafen Nebelburg und der Drachenhort-Bank. Verschickt oder gelöscht wird dabei nichts, und zurück geht es nur mit der PIN.
+
+<p align="center"><img src="bilder/hexe-tresor.png" alt="Die Hexe verzaubert Postkontor mit erfundenen Mails, daneben die Tresortür mit Tastenfeld" width="100%"></p>
 
 ## Was sonst noch alles drinsteckt
 
@@ -134,13 +144,13 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Beim Schreiben** bekommt jedes Postfach seine eigene Signatur. Angefangene Mails liegen als Entwurf im Postfach, Anhänge gehen beim Weiterleiten mit, und eine Blindkopie sieht außer dem Absender niemand. Eine Mail lässt sich als dringend markieren oder mit Bitte um Lesebestätigung verschicken, und das Adressbuch aus Thunderbird holt man mit einem Klick herüber.
 
-**Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor-Code geschützt. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
+**Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor geschützt, derselben Stahltür mit vier Ziffern wie in Kontor. Nach fünf falschen Versuchen macht sie Pause, jedes Mal länger. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
 
 **Links stehen oben die Postfächer und darunter die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest. Sie gelten für alle Postfächer zusammen oder nur für das ausgewählte. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
 
 **Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Woran ich ein Mailprogramm messe, steht im [Prüfauftrag](docs/PRUEFAUFTRAG-MAILPROGRAMM.md), und was noch fehlt, ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
 
-**Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt.
+**Fürs Auge** gibt es oben eine Uhr wie in Kontor, daneben „In Time“, die Zeit, die vom Jahr noch übrig ist, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt.
 
 ## Wie es entstanden ist
 
