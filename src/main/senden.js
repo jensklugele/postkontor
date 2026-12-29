@@ -139,6 +139,8 @@ async function verschicken(konto, passwort, entwurf) {
   catch (e) {
     const s = String(e.response || e.message || e);
     if (/auth|535|534/i.test(s)) throw new Error('Der Mailserver hat die Anmeldung zum Senden abgelehnt. Passwort prüfen.');
+    /* Riss die Leitung, als die Mail schon unterwegs war, kann sie angekommen sein. Dann nicht zum zweiten Mal senden auffordern. */
+    if (e.command === 'DATA' && !e.responseCode) throw new Error('Die Verbindung ist mitten im Senden abgerissen. Die Mail kann trotzdem angekommen sein. Bitte erst in „Gesendet“ oder beim Empfänger nachsehen, bevor du sie noch einmal schickst.');
     if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT/i.test(s)) throw new Error('Der Mailserver ist nicht erreichbar. Internet prüfen und noch einmal senden.');
     throw new Error('Senden fehlgeschlagen: ' + s.slice(0, 160));
   } finally { transport.close(); }
@@ -153,6 +155,8 @@ async function senden(konto, passwort, entwurf) {
 }
 
 /* Lesebestätigung (RFC 8098) – nur auf ausdrücklichen Klick, nie von selbst */
+/* Kennung genau so, wie sie in der Mail stand: Groß- und Kleinschreibung zählt */
+const echt = (n) => String(n.kennung_echt || n.message_id).replace(/#pk-[0-9a-f]+$/, '').replace(/[\r\n]/g, '');
 function lesebestaetigungRoh(konto, n, jetzt = new Date()) {
   const an = String(n.lesebestaetigung_an || '').trim();
   const reine = (an.match(/<([^>]+)>/) || [null, an])[1].trim();
@@ -166,14 +170,14 @@ function lesebestaetigungRoh(konto, n, jetzt = new Date()) {
   const zeilen = [
     `From: ${name ? kodiert(name) + ' ' : ''}<${konto.adresse}>`, `To: <${reine}>`, `Subject: ${kodiert(betreff)}`,
     `Date: ${jetzt.toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${grenze}@postkontor>`,
-    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`In-Reply-To: ${n.message_id}`, `References: ${n.message_id}`] : []),
+    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`In-Reply-To: ${echt(n)}`, `References: ${echt(n)}`] : []),
     'MIME-Version: 1.0', 'Auto-Submitted: auto-replied', 'X-Mailer: Postkontor (JK Soft)',
     `Content-Type: multipart/report; report-type=disposition-notification; boundary="${grenze}"`, '',
     `--${grenze}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '',
     Buffer.from(text, 'utf8').toString('base64').replace(/.{76}/g, '$&\r\n'), '',
     `--${grenze}`, 'Content-Type: message/disposition-notification', '',
     'Reporting-UA: Postkontor; JK Soft', `Final-Recipient: rfc822;${konto.adresse}`,
-    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`Original-Message-ID: ${n.message_id}`] : []),
+    ...(n.message_id && !String(n.message_id).startsWith('ohne-id:') ? [`Original-Message-ID: ${echt(n)}`] : []),
     'Disposition: manual-action/MDN-sent-manually; displayed', '', `--${grenze}--`, ''];
   return { roh: zeilen.join('\r\n'), an: reine };
 }

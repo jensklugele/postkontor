@@ -1,4 +1,6 @@
 'use strict';
+/* Die Hilfen für automatische Prüfungen gibt es nur beim Entwickeln. Im fertigen Programm sind sie tot, sonst ließe sich darüber fremder Code einschleusen. */
+if (require('electron').app.isPackaged) for (const n of Object.keys(process.env)) if (/^POSTKONTOR_/i.test(n)) delete process.env[n];
 /* Postkontor – Hauptprozess. Fenster, Datenbank, Konten, Abholen.
    Passwörter werden mit dem Schlüsselbund des Betriebssystems verschlüsselt (Windows DPAPI, macOS Schlüsselbund)
    und nie im Klartext gespeichert. Postkontor ändert im Postfach nichts: es liest nur. */
@@ -235,7 +237,7 @@ async function allesAbholen(teil = null) {
     let gerettet = 0;
     try {
       for (const r of await db.spamRetten()) {
-        try { await aktionAusfuehren(r.id, 'verschieben', { kontoId: r.konto_id, pfad: 'INBOX' }); if (!r.privat) { await db.dringendSetzen(r.id); await db.absenderMerken(r.von, 'geschaeftlich'); } await db.spamRegelWeg(r.von); gerettet++; }
+        try { await aktionAusfuehren(r.id, 'verschieben', { kontoId: r.konto_id, pfad: 'INBOX' }); await db.ausSpamMerken(r.id); if (!r.privat && !r.fremd) await db.dringendSetzen(r.id); await db.spamRegelWeg(r.von); gerettet++; }   // der Absender wird nicht von selbst vertraut
         catch (e) { protokollZeile(`Aus dem Spam holen ging nicht (Mail ${r.id}): ${e.message}`); }
       }
     } catch (e) { protokollZeile('Spam-Prüfung ging nicht: ' + e.message); }
@@ -442,8 +444,8 @@ function ipc() {
       w.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(data|about):/.test(d.url) }));
       await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(doc));
       const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.6, bottom: 0.6, left: 0.7, right: 0.7 } });
-      const datei = path.join(app.getPath('temp'), `Postkontor-Druck-${n.id}.pdf`);
-      fs.writeFileSync(datei, pdf);
+      const dir = path.join(ANHANG_ORDNER, require('node:crypto').randomUUID()); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const datei = path.join(dir, `Postkontor-Druck-${n.id}.pdf`); fs.writeFileSync(datei, pdf);
       const fehler = await shell.openPath(datei); if (fehler) throw new Error(fehler);
       return true;
     } finally { w.destroy(); }
@@ -451,7 +453,10 @@ function ipc() {
   const orteMitPasswort = async (id) => { const orte = []; for (const f of await db.fundorte(id)) { const k = await db.kontoMitPasswort(f.konto_id); if (k && k.passwort) orte.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) }); } return orte; };
   /* Anhang ansehen oder speichern: Die Datei wird erst jetzt aus dem Postfach geholt */
   const ANHANG_ORDNER = path.join(app.getPath('temp'), 'Postkontor-Anhaenge');
-  try { fs.rmSync(ANHANG_ORDNER, { recursive: true, force: true }); } catch { /* noch in Benutzung */ }
+  /* Beim Start und beim Beenden leeren, damit keine Mailinhalte im Zwischenordner liegen bleiben */
+  const leeren = () => { try { fs.rmSync(ANHANG_ORDNER, { recursive: true, force: true }); } catch { /* noch in Benutzung */ }
+    try { for (const f of fs.readdirSync(app.getPath('temp'))) if (/^Postkontor-Druck-\d+\.pdf$/.test(f)) fs.rmSync(path.join(app.getPath('temp'), f), { force: true }); } catch {} };
+  leeren(); app.on('will-quit', leeren);
   ipcMain.handle('post:anhang', async (_e, { id, nummer, art } = {}) => {
     const n = await db.nachricht(Number(id)), a = n && (n.anhaenge || [])[Number(nummer)]; if (!a) throw new Error('Anhang nicht gefunden.');
     if (art !== 'speichern' && !ANHANG.darfOeffnen(a.name)) throw new Error('Diese Art Datei öffnet Postkontor nicht direkt, weil sie ein Programm enthalten kann. Du kannst sie speichern.');
@@ -462,7 +467,7 @@ function ipc() {
     }
     const d = await ANHANG.holen(POST.verbindung, await orteMitPasswort(n.id), Number(nummer), a);
     if (!ziel) { const dir = path.join(ANHANG_ORDNER, require('node:crypto').randomUUID()); fs.mkdirSync(dir, { recursive: true }); ziel = path.join(dir, d.name); }
-    fs.writeFileSync(ziel, d.inhalt);
+    fs.writeFileSync(ziel, d.inhalt); ANHANG.herkunftMerken(ziel);
     if (art !== 'speichern') { const fehler = await shell.openPath(ziel); if (fehler) throw new Error('Auf diesem Rechner ist kein Programm für diese Datei eingerichtet. Du kannst sie speichern.'); }
     return { name: path.basename(ziel), gespeichert: art === 'speichern' };
   });
@@ -758,7 +763,16 @@ function fensterOeffnen() {
   });
   fenster.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   /* Links aus Mails nie im Programm öffnen, sondern im Browser – und nur http(s) */
-  fenster.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  fenster.webContents.setWindowOpenHandler(({ url }) => {
+    if (!/^https?:/i.test(url)) return { action: 'deny' };
+    /* Gibt sich ein Link als etwas anderes aus, wird vorher gefragt. Alle ehrlichen Links gehen wie gewohnt sofort auf. */
+    const grund = ANZEIGE.linkVerdacht(url);
+    if (!grund) shell.openExternal(url);
+    else setImmediate(() => { if (dialog.showMessageBoxSync(fenster, { type: 'warning', title: 'Postkontor', buttons: ['Nicht öffnen', 'Trotzdem öffnen'], defaultId: 0, cancelId: 0, message: 'Dieser Link führt woanders hin.', detail: grund }) === 1) shell.openExternal(url); });
+    return { action: 'deny' };
+  });
+  /* Kamera, Mikrofon, Standort und Ähnliches braucht Postkontor nicht */
+  fenster.webContents.session.setPermissionRequestHandler((_w, was, ja) => ja(was === 'clipboard-sanitized-write'));
   fenster.webContents.on('will-navigate', (e) => e.preventDefault());
   /* Rechtsklick: Ausschneiden, Kopieren, Einfügen, Alles markieren und Rechtschreibvorschläge */
   fenster.webContents.on('context-menu', (_e, p) => {

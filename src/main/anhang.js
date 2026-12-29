@@ -43,4 +43,11 @@ async function holen(verbindung, fundorte, nummer, erwartet = {}) {
   }
   throw new Error(fehler.join(' · ') || 'Für dieses Konto ist kein Passwort hinterlegt.');
 }
-module.exports = { holen, sichererName, darfOeffnen, endung };
+/* Wie ein Browser vermerken, dass die Datei aus dem Internet kommt: Word und Excel öffnen sie dann in der geschützten Ansicht, und Windows prüft Programme vor dem Start */
+function herkunftMerken(datei) {
+  try {
+    if (process.platform === 'win32') require('node:fs').writeFileSync(datei + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n');
+    else if (process.platform === 'darwin') require('node:child_process').execFileSync('/usr/bin/xattr', ['-w', 'com.apple.quarantine', `0081;${Math.floor(Date.now() / 1000).toString(16)};Postkontor;`, datei]);
+  } catch { /* Datenträger ohne diesen Vermerk, etwa ein USB-Stick */ }
+}
+module.exports = { herkunftMerken, holen, sichererName, darfOeffnen, endung };

@@ -74,6 +74,8 @@ alter table nachrichten add column if not exists bereich_hand text;
 alter table nachrichten add column if not exists offen boolean not null default false;
 alter table nachrichten add column if not exists bearbeitet timestamptz;
 alter table nachrichten add column if not exists zurueck_bis timestamptz;
+alter table nachrichten add column if not exists kennung_echt text;
+alter table nachrichten add column if not exists aus_spam boolean not null default false;
 create index if not exists nachrichten_neu on nachrichten (id) where not gelesen;
 create index if not exists nachrichten_markiert on nachrichten (id) where markiert;
 create index if not exists nachrichten_offen on nachrichten (id) where offen;
@@ -174,6 +176,13 @@ function kennung(m) {
   return 'ohne-id:' + crypto.createHash('sha256').update(roh).digest('hex').slice(0, 32);
 }
 
+/* Dieselbe Kennung heißt nicht immer dieselbe Mail: Schlampige Programme benutzen sie mehrfach, und ein Betrüger kann sie abschreiben.
+   Weichen Absender, Betreff oder Inhalt ab, ist es eine andere Mail und wird eigens gezeigt. Lieber einmal zu viel als eine verschluckt. */
+const glatt = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const inhalt = (m) => glatt(m.text || String(m.html || '').replace(/<[^>]+>/g, ' ')).replace(/ /g, '').slice(0, 20000);
+const gleicheMail = (da, m) => glatt(da.von_adresse) === glatt(m.vonAdresse) && glatt(da.betreff) === glatt(m.betreff) && inhalt(da) === inhalt(m);
+const zweitkennung = (mid, m) => mid + '#pk-' + crypto.createHash('sha256').update([glatt(m.vonAdresse), glatt(m.betreff), inhalt(m)].join('|')).digest('hex').slice(0, 24);
+
 /* Eine Meldung „nicht angekommen“ merken; schon erledigte bleiben erledigt */
 async function unzEintragen(t, mid, u, zeit, erledigt = false) {
   for (const e of (u.empfaenger.length ? u.empfaenger : ['']).slice(0, 50)) await t(`insert into unzustellbar (meldung_id, empfaenger, grund, original_id, zeit, erledigt) values ($1,$2,$3,$4,coalesce($5, now()),$6) on conflict do nothing`, [mid, e, u.grund, u.originalId || null, zeit || null, erledigt]);
@@ -257,9 +266,11 @@ async function oeffnen({ ordner, paket } = {}) {
     },
     /* Speichert eine Mail. Ergebnis: 'neu' | 'doppelt' (gleiche Mail schon aus anderem Weg da) | 'bekannt' (genau dieser Fundort schon da) */
     /* Kennt Postkontor die Mail schon (gleiche Message-ID)? Dann nur den neuen Fundort eintragen und true melden. */
-    async fundortWennBekannt(kontoId, ordner, uidvalidity, uid, messageId, ungelesen = false) {
+    async fundortWennBekannt(kontoId, ordner, uidvalidity, uid, messageId, ungelesen = false, kopf = null) {
       const mid = String(messageId || '').trim().toLowerCase(); if (!mid) return false;
-      const n = await q('select id from nachrichten where message_id = $1', [mid]); if (!n.length) return false;
+      const n = await q('select id, von_adresse, betreff from nachrichten where message_id = $1', [mid]); if (!n.length) return false;
+      /* Gleiche Kennung, aber anderer Absender oder Betreff: nicht verknüpfen, sondern ganz holen und genau vergleichen */
+      if (kopf && (glatt(kopf.von) !== glatt(n[0].von_adresse) || glatt(kopf.betreff) !== glatt(n[0].betreff))) return false;
       /* An sich selbst geschickt: In „Gesendet“ gilt sie als gelesen, im Posteingang ist sie trotzdem neu */
       if (ungelesen && ordner === 'INBOX') await q(`update nachrichten set gelesen = false where id = $1 and gelesen
           and exists (select 1 from fundorte f join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = $1 and o.art = 'gesendet')
@@ -268,21 +279,22 @@ async function oeffnen({ ordner, paket } = {}) {
       return true;
     },
     async nachrichtSpeichern(kontoId, ordner, uidvalidity, uid, m) {
-      const mid = kennung(m);
+      let mid = kennung(m);
       const r = await db.transaction(async (tx) => {
         const t = async (sql, w) => (await tx.query(sql, w)).rows;
         const da = await t('select 1 from fundorte where konto_id=$1 and ordner=$2 and uidvalidity=$3 and uid=$4', [kontoId, ordner, uidvalidity, uid]);
         if (da.length) return 'bekannt';
         let ergebnis = 'neu';
-        let n = await t('select id from nachrichten where message_id = $1', [mid]);
+        let n = await t('select id, von_adresse, betreff, text, html from nachrichten where message_id = $1', [mid]);
+        if (n.length && !gleicheMail(n[0], m)) { mid = zweitkennung(mid, m); n = await t('select id from nachrichten where message_id = $1', [mid]); }
         if (m.unzustellbar) await unzEintragen(t, mid, m.unzustellbar, m.datum);
         if (n.length) ergebnis = 'doppelt';
-        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an, bcc, antwort_auf)
-                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
+        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an, bcc, antwort_auf, kennung_echt)
+                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
           [mid, m.vonName || null, m.vonAdresse || null, m.an || null, m.cc || null, m.betreff || '', m.datum || null,
            m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen, !!m.dringend || WICHTIG.test(m.betreff || ''),
            // war die Mail beim Abholen schon gelesen (z. B. am Handy), wird nicht mehr nachgefragt
-           m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null, m.bcc || null, m.antwortAuf || null]);
+           m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null, m.bcc || null, m.antwortAuf || null, String(m.messageId || '').trim() || null]);
         await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
         return ergebnis;
       });
@@ -567,24 +579,27 @@ async function oeffnen({ ordner, paket } = {}) {
                        where exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX')`)).map(r => r.id);
     },
     /* Wichtiges darf nie im Spam liegen: Mails im Spam-Ordner, die nach Hausmeister-Arbeit aussehen (Zähler, Ablesung,
-       Verwaltung, Schlüssel, Wasser, Heizung ...) oder von bekannten Geschäftskontakten kommen. */
+       Verwaltung, Schlüssel, Wasser, Heizung ...) oder von bekannten Geschäftskontakten kommen.
+       „fremd“ heißt: Mit diesem Absender gab es noch nie Post. Lockwörter wie Rechnung, dringend oder Auftrag reichen dann nicht, die schreibt jeder Betrüger. */
     async spamRetten() {
-      return q(`select distinct on (n.id) n.id, f.konto_id, lower(n.von_adresse) as von,
+      const bekannt = `(exists (select 1 from absender a where a.regel in ('geschaeftlich', 'rechnung', 'privat')
+                          and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))
+               or exists (select 1 from kontakte c where c.adresse = lower(n.von_adresse))
+               or exists (select 1 from fundorte h join konten k on k.id = h.konto_id join nachrichten m on m.id = h.nachricht_id
+                          left join ordner q on q.konto_id = h.konto_id and q.pfad = h.ordner
+                          where k.bereich = 'geschaeftlich' and lower(m.von_adresse) = lower(n.von_adresse) and coalesce(q.art, 'eingang') not in ('spam', 'papierkorb')))`;
+      return q(`select distinct on (n.id) n.id, f.konto_id, lower(n.von_adresse) as von, not ${bekannt} as fremd,
           exists (select 1 from absender a where a.regel = 'privat' and a.adresse = lower(n.von_adresse)) as privat from nachrichten n
           join fundorte f on f.nachricht_id = n.id
           join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner and o.art = 'spam'
         where not exists (select 1 from fundorte g left join ordner p on p.konto_id = g.konto_id and p.pfad = g.ordner
                           where g.nachricht_id = n.id and coalesce(p.art, 'eingang') <> 'spam')
           and not exists (select 1 from absender a where a.regel = 'spam' and a.adresse = lower(n.von_adresse) and a.seit > now() - interval '1 minute')
-          and (n.von_adresse ~* '(verwaltung|immobilien|hausverw|wohnen|immo\\.)' or n.von_name ~* '(verwaltung|immobilien)'
-               or n.betreff ~* '(m(ü|ue)ll|tonne|stra(ß|ss)e|str\\.|wasserschaden|rohrbruch|notfall|dringend|wichtig|z(ä|ae)hler|ablesung|verwaltung|hausverwaltung|schl(ü|ue)ssel|wasser|heizung|keller|treppenhaus|mieter|wohnung|objekt|hausmeister|rechnung|angebot|auftrag|reparatur|schaden|notdienst|weg )'
-               or exists (select 1 from absender a where a.regel in ('geschaeftlich', 'rechnung', 'privat')
-                          and (a.adresse = lower(n.von_adresse) or a.adresse = '@' || split_part(lower(n.von_adresse), '@', 2)))
-               or exists (select 1 from fundorte h join konten k on k.id = h.konto_id join nachrichten m on m.id = h.nachricht_id
-                          left join ordner q on q.konto_id = h.konto_id and q.pfad = h.ordner
-                          where k.bereich = 'geschaeftlich' and lower(m.von_adresse) = lower(n.von_adresse) and coalesce(q.art, 'eingang') not in ('spam', 'papierkorb')))
+          and (${bekannt}
+               or n.betreff ~* '(m(ü|ue)lltonne|wasserschaden|rohrbruch|z(ä|ae)hlerst(a|ä|ae)nd|z(ä|ae)hlerwechsel|ablesung|hausverwaltung|heizungsausfall|treppenhaus|hausmeister|winterdienst|wohnungs(ü|ue)bergabe|schl(ü|ue)ssel(ü|ue)bergabe|[a-zäöüß]{3,}(stra(ß|ss)e|str\\.) ?[0-9])')
         order by n.id`);
     },
+    async ausSpamMerken(id) { await q('update nachrichten set aus_spam = true, gelesen = false where id = $1', [id]); },
     async dringendSetzen(id) { await q('update nachrichten set dringend = true, gelesen = false where id = $1', [id]); },
     async spamRegelWeg(adresse) { await q(`delete from absender where regel = 'spam' and adresse = $1`, [String(adresse || '').toLowerCase()]); },
     /* Gelesen, aber noch zu erledigen: eigene Merkhilfe, bleibt nur in Postkontor */

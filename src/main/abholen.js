@@ -172,7 +172,7 @@ async function ordnerAbholen(c, db, konto, ordner, fortschritt, ergebnis) {
     for (const e of liste) {
       /* Schon bekannt (z. B. dieselbe Mail im Posteingang und unter einem Gmail-Label)? Dann nur den Fundort merken, nichts neu laden. */
       const mid = e.envelope && e.envelope.messageId;
-      if (mid && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid, !(e.flags && e.flags.has('\\Seen')))) { ergebnis.doppelt++; verknuepft++; stand(false); }
+      if (mid && await db.fundortWennBekannt(konto.id, ordner, uidv, e.uid, mid, !(e.flags && e.flags.has('\\Seen')), { von: e.envelope.from && e.envelope.from[0] && e.envelope.from[0].address, betreff: e.envelope.subject })) { ergebnis.doppelt++; verknuepft++; stand(false); }
       else offen.push(e);
     }
     /* Neue Mails im Paket holen statt jede einzeln zu bestellen */

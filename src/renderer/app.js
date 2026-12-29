@@ -183,10 +183,13 @@ async function listeLaden() {
 }
 
 /* ---------- Lesen ---------- */
+/* Die Auswahl springt sofort um und wartet nicht, bis Konten und Liste neu geladen sind */
+function gewaehltZeigen() { document.querySelectorAll('#mails .mail').forEach(m => m.setAttribute('aria-selected', String(m.dataset.id === String(zustand.gewaehlt)))); }
 async function oeffnen(id) {
   if (zustand.gewaehlt !== id) ki.abbrechen();
-  zustand.gewaehlt = id;
+  zustand.gewaehlt = id; gewaehltZeigen();
   const n = await api.nachricht(id);
+  if (zustand.gewaehlt !== id) return;   /* inzwischen wurde schon die nächste angeklickt */
   const ziel = $('#lesen'); ziel.replaceChildren();
   if (!n) return;
   /* Ruhige Ansicht im Apple-Stil: Werkzeugleiste, Betreff, Absender mit Initialen, dezente Hinweise, dann der Inhalt */
@@ -219,6 +222,7 @@ async function oeffnen(id) {
           el('span', { class: 'ma-uhr', text: wann.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' })) : null,
         konto ? el('span', { class: 'ma-konto', text: konto }) : null)),
     el('div', { class: 'ma-hinweise' },
+      n.aus_spam ? el('div', { class: 'ma-hinweis' }, el('b', { text: 'Kam aus dem Spam' }), el('span', { text: 'Postkontor hat sie geholt, weil sie nach Arbeit aussieht. Bei Links, Anhängen und Geld bitte zweimal hinsehen.' })) : null,
       n.dringend ? el('div', { class: 'ma-hinweis rot' }, el('b', { text: 'Dringend' }), el('span', { text: 'Der Absender hat diese Mail als dringend markiert.' })) : null,
       leseAnfrageLeiste(n)),
     (n.anhaenge && n.anhaenge.length) ? anhangLeiste(n) : null,
@@ -620,7 +624,7 @@ function antworten(n, vorschlag = '') {
   const kontoId = n.wege && n.wege[0] && n.wege[0].konto_id;
   const betreff = /^(re|aw):/i.test(n.betreff || '') ? n.betreff : 'Re: ' + (n.betreff || '');
   schreibenOeffnen({ kontoId, an: n.von_name ? `${n.von_name} <${n.von_adresse}>` : n.von_adresse, betreff,
-    text: (vorschlag || '') + zitat(n), inReplyTo: n.message_id && !String(n.message_id).startsWith('ohne-id:') ? n.message_id : undefined });
+    text: (vorschlag || '') + zitat(n), inReplyTo: n.message_id && !String(n.message_id).startsWith('ohne-id:') ? String(n.kennung_echt || n.message_id).replace(/#pk-[0-9a-f]+$/, '') : undefined });
   if (!vorschlag) { const ta = $('#sw-form').text; ta.setSelectionRange(0, 0); }
 }
 window.postkontorAntworten = async (id, vorschlag) => { const n = await api.nachricht(id); if (n) antworten(n, vorschlag); };
