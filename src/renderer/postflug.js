@@ -177,5 +177,6 @@
       }; requestAnimationFrame(lauf);
     });
   };
+  window.pkKranich = { vogel, DREI };     /* derselbe Kranich fliegt auch im Bildschirmschoner */
   window.postflugProbe = () => { const B = buehne(serverOrt()); return (t) => B.bild(t, t < AN ? null : t - AN); };
 })();
