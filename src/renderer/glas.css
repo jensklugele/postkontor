@@ -95,3 +95,7 @@ html[data-dichte="eng"] .mail:not(.bearbeitet) { padding-top: 6px; padding-botto
 .mv-zeile b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mv-zeile.neu b { font-weight: 700; } .mv-zeile time { color: var(--leise); font-size: 13px; } .mv-zeile span { grid-column: 1 / -1; color: var(--leise); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv-zeile:hover { background: rgba(255,255,255,.07); } .mv-zeile[aria-current] { border-color: rgba(233,201,120,.6); background: rgba(233,201,120,.07); cursor: default; }
 .ma-verlauf-sprung { margin: 14px 0 0; padding: 6px 13px; border-radius: 99px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; cursor: pointer; } .ma-verlauf-sprung:hover { background: rgba(255,255,255,.1); }
+
+/* Bildschirmschoner: Leinwand über allem, das echte Fenster ist solange unsichtbar */
+#schoner { position: fixed; inset: 0; z-index: 80; width: 100vw; height: 100vh; cursor: none; opacity: 0; transition: opacity 1.6s ease; } #schoner.da { opacity: 1; }
+body.schoner > :not(#schoner) { opacity: 0 !important; transition: opacity 1.2s ease; }

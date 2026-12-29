@@ -62,6 +62,7 @@
     { text: 'Gemerkte Spam-Absender', bild: 'stopp', tun: klick('#lk-absender') },
     null, { titel: 'Einstellungen' },
     { text: 'Aussehen …', bild: 'mond', tun: () => window.aussehenOeffnen() },
+    { text: 'Bildschirmschoner ansehen', bild: 'mond', tun: () => setTimeout(() => window.schoner.beginnen(true), 350) },
     { knoten: groessenZeile() },
     { text: 'Konto hinzufügen', bild: 'plus', tun: klick('#konto-neu') },
     { text: 'Datenordner öffnen', bild: 'ordner', tun: klick('#lk-oeffnen') },

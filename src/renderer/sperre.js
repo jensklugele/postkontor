@@ -38,7 +38,7 @@
   }
 
   function sperren() {
-    if (bild) return;
+    if (bild) return; if (window.schoner) window.schoner.enden();
     document.body.classList.remove('schleier');
     document.querySelectorAll('dialog[open]').forEach(d => { if (d.id !== 'schreiben') d.close(); });
     bild = document.createElement('div'); bild.className = 'sperrbild';
@@ -77,7 +77,7 @@
     if (bild) return;
     const ruhe = Date.now() - letzte;
     if (ruhe >= SPERRE_MS) sperren();
-    else if (ruhe >= SCHLEIER_MS) document.body.classList.add('schleier');
+    else if (ruhe >= SCHLEIER_MS) { document.body.classList.add('schleier'); if (ruhe >= SCHLEIER_MS + 4000 && window.schoner && !window.schoner.laeuft()) window.schoner.beginnen(); }
   }, 1000);
   window.postkontorSperren = sperren;
 })();

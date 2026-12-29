@@ -33,7 +33,8 @@
     for (const k of ['kanten', 'glas', 'dichte', 'rueck']) gruppe($('#as-' + k), WAHL[k], a[k], (w) => { a[k] = w; merken(); });
     gruppe($('#as-hinweis'), [['an', 'Ein'], ['aus', 'Aus']], hinweis ? 'an' : 'aus', async (w) => { hinweis = w === 'an'; zeigen(); if (api().postHinweis) await api().postHinweis(hinweis); });
   }
+  const schoner = () => gruppe($('#as-schoner'), [['an', 'Ein'], ['aus', 'Aus'], ['probe', 'Ansehen']], window.schoner.an() ? 'an' : 'aus', (w) => { if (w === 'probe') { $('#aussehen').close(); setTimeout(() => window.schoner.beginnen(true), 350); } else { window.schoner.setzen(w === 'an'); schoner(); } });
   $('#as-normal').addEventListener('click', () => { a = { ...NORMAL }; merken(); });
   window.rueckholzeit = () => Number(a.rueck) || 0;
-  window.aussehenOeffnen = async () => { try { if (api().postHinweis) hinweis = await api().postHinweis(); } catch { /* Vorgabe */ } zeigen(); $('#aussehen').showModal(); };
+  window.aussehenOeffnen = async () => { try { if (api().postHinweis) hinweis = await api().postHinweis(); } catch { /* Vorgabe */ } zeigen(); if (window.schoner) schoner(); $('#aussehen').showModal(); };
 })();
