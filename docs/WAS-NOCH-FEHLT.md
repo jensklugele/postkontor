@@ -1,10 +1,10 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.6.0.
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.7.0.
 
 ## Muss sein
 
-1. **Anhänge öffnen und speichern.** Bisher zeigt Postkontor nur die Namen.
+1. ~~Anhänge öffnen und speichern.~~ Geht seit 1.7.0. Programme und Dateien mit Makros lassen sich nur speichern, nicht direkt öffnen.
 2. **Anhänge mitschicken beim Weiterleiten.** Bisher muss man sie neu anhängen.
 3. **Entwurf speichern.** Wer das Schreibfenster schließt, verliert den Text. Und ein weitergeschriebener Entwurf bleibt nach dem Senden noch in „Entwürfe“ liegen.
 4. **Suche im ganzen Text.** Bisher sucht Postkontor nur in Absender und Betreff.

@@ -156,7 +156,7 @@ async function listeLaden() {
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
         el('span', { class: 'von-name', text: gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt') }), m.bearbeitet ? el('span', { class: 'ba-wort', text: 'wurde bearbeitet' }) : null),
       el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', bekannt: 'Absender hat schon an deine Geschäftsadresse geschrieben', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
-      el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null, m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
+      el('span', { class: 'betreff' }, m.hat_anhang ? el('span', { class: 'clip', role: 'img', 'aria-label': 'mit Anhang', title: 'Mit Anhang' }, S(KLAMMER)) : null, document.createTextNode(m.betreff || '(ohne Betreff)'), m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
       zeilenKnoepfe(m));
     const haken = el('input', { type: 'checkbox', class: 'auswahl-haken', 'aria-label': 'Mail auswählen', title: 'Auswählen' });
     haken.checked = auswahl.has(m.id); li.classList.toggle('ausgewaehlt', haken.checked);
@@ -220,13 +220,29 @@ async function oeffnen(id) {
     el('div', { class: 'ma-hinweise' },
       n.dringend ? el('div', { class: 'ma-hinweis rot' }, el('b', { text: 'Dringend' }), el('span', { text: 'Der Absender hat diese Mail als dringend markiert.' })) : null,
       leseAnfrageLeiste(n)),
-    (n.anhaenge && n.anhaenge.length) ? el('div', { class: 'anhaenge' }, ...n.anhaenge.map(a => el('span', { class: 'anhang', text: a.name }))) : null,
+    (n.anhaenge && n.anhaenge.length) ? anhangLeiste(n) : null,
     el('div', { class: 'ma-ki-platz' }),
     inhaltAnzeigen(n),
     n.von_adresse && !zustand.konten.some(k => k.adresse.toLowerCase() === n.von_adresse.toLowerCase()) ? el('div', { class: 'ma-fuss' }, ki.kontaktKnopf(n.id, ziel)) : null);
   ziel.append(ma); fertigKnopfStand(n.bearbeitet);
   if (window.kontowaechter) window.kontowaechter.zeigen(n, ma.querySelector('.ma-hinweise'));
   await kontenLaden(); await listeLaden();
+}
+/* Anhänge: großer Knopf zum Öffnen, daneben Speichern. Programme und unbekannte Arten kann man nur speichern. */
+const KLAMMER = 'M20 11.5l-8.2 8.2a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.8-7.8';
+const DIREKT = /\.(pdf|jpe?g|png|gif|webp|bmp|tiff?|heic|txt|csv|docx|xlsx|pptx|od[tsp]|ics|vcf|mp3|wav|m4a|mp4|mov)$/i;
+function anhangLeiste(n) {
+  const gross = (b) => !b ? '' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)).toLocaleString('de-DE') + ' KB' : (b / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
+  const tun = async (a, i, art, knopf) => {
+    knopf.disabled = true; knopf.classList.add('holt');
+    try { const r = await api.anhang(n.id, i, art); if (r && r.gespeichert) meldung('Gespeichert: ' + r.name); }
+    catch (e) { meldung(String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'schlecht'); }
+    finally { knopf.disabled = false; knopf.classList.remove('holt'); }
+  };
+  return el('div', { class: 'anhaenge', role: 'group', 'aria-label': 'Anhänge' }, ...n.anhaenge.map((a, i) => { const direkt = DIREKT.test(a.name || '');
+    return el('span', { class: 'anhang' },
+      el('button', { type: 'button', class: 'ah-auf', title: direkt ? 'Anhang öffnen' : 'Diese Art Datei kann man nur speichern', onclick: (e) => tun(a, i, direkt ? 'oeffnen' : 'speichern', e.currentTarget) }, S(KLAMMER), el('span', { class: 'ah-name', text: a.name || 'Anhang' }), el('small', { text: gross(a.groesse) })),
+      direkt ? el('button', { type: 'button', class: 'ah-ab', title: 'Speichern unter …', 'aria-label': (a.name || 'Anhang') + ' speichern', onclick: (e) => tun(a, i, 'speichern', e.currentTarget) }, S('M12 4v11M7 11l5 5 5-5M5 20h14')) : null); }));
 }
 /* Wehendes gelbes Fähnchen für markierte Mails */
 function fahne() {
@@ -594,7 +610,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   $('#schreiben').close(); $('#stand').textContent = 'Wird gesendet …';
   if (window.postweg) window.postweg.melde('senden', true);
   const versand = api.senden(entwurf);
-  const [erg] = await Promise.allSettled([versand, window.kranich({ an: entwurf.an, betreff: entwurf.betreff, text: entwurf.text, senden: versand })]);
+  const [erg] = await Promise.allSettled([versand, window.postflug({ senden: versand })]);
   if (window.postweg) window.postweg.melde('senden', false);
   $('#sw-senden').disabled = false;
   if (erg.status === 'fulfilled') {

@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('post', {
   kiAbbrechen: () => ipcRenderer.invoke('post:ki-abbrechen'),
   kiSchreiben: (a) => ipcRenderer.invoke('post:ki-schreiben', a),
   beimKiSchreibTeil: auf('post:ki-schreib-teil'),
+  anhang: (id, nummer, art) => ipcRenderer.invoke('post:anhang', { id, nummer, art }),
   anhaengeWaehlen: (art) => ipcRenderer.invoke('post:anhaenge-waehlen', art),
   beimKiTeil: auf('post:ki-teil'),
   beimKiLadenStand: auf('post:ki-laden-stand')

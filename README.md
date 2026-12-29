@@ -128,9 +128,9 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Was noch fehlt, steht ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
 
-**Eine Mail wird nicht einfach verschickt.** Sie schwebt als Brief im freien Raum, bekommt Poststempel und goldenes Siegel, faltet sich zu einem Papierkranich und fliegt davon. Losfliegen darf er erst, wenn die Mail wirklich raus ist. Klappt es nicht, faltet er sich wieder auf, und der Brief liegt zum Nachbessern da. Wer es eilig hat, klickt einmal.
+**Eine Mail wird nicht einfach verschickt.** Aus dem kleinen Server unten links fliegt ein Papierkranich. Im Flug verwandelt er sich in eine Rakete aus feinen Linien, zündet und schießt los. Vor ihm reißt ein schwarzes Loch auf, schluckt ihn und zieht sich zu einem Punkt zusammen. Weg ist die Post. Verwandeln darf er sich erst, wenn die Mail wirklich raus ist. Klappt es nicht, fliegt er zurück in den Server, und das Schreibfenster geht zum Nachbessern wieder auf. Wer es eilig hat, klickt einmal.
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="Der Brief bekommt sein goldenes Siegel, faltet sich zum Papierkranich und fliegt davon" width="640"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="Ein Papierkranich fliegt aus dem Server, wird zur Rakete und verschwindet in einem schwarzen Loch" width="640"></picture></p>
 
 **Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt, und natürlich die Googol-Maschine.
 

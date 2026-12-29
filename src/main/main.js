@@ -14,6 +14,7 @@ const KI = require('./ki');
 const SENDEN = require('./senden');
 const BRUECKE = require('./kontor-bruecke');
 const AKTIONEN = require('./aktionen');
+const ANHANG = require('./anhang');
 const SICHERUNG = require('./sicherung');
 const { waechter: WAECHTER } = require('./waechter');
 const { tresor: TRESOR_BAU } = require('./tresor');
@@ -430,6 +431,24 @@ function ipc() {
       const fehler = await shell.openPath(datei); if (fehler) throw new Error(fehler);
       return true;
     } finally { w.destroy(); }
+  });
+  /* Anhang ansehen oder speichern: Die Datei wird erst jetzt aus dem Postfach geholt */
+  const ANHANG_ORDNER = path.join(app.getPath('temp'), 'Postkontor-Anhaenge');
+  try { fs.rmSync(ANHANG_ORDNER, { recursive: true, force: true }); } catch { /* noch in Benutzung */ }
+  ipcMain.handle('post:anhang', async (_e, { id, nummer, art } = {}) => {
+    const n = await db.nachricht(Number(id)), a = n && (n.anhaenge || [])[Number(nummer)]; if (!a) throw new Error('Anhang nicht gefunden.');
+    if (art !== 'speichern' && !ANHANG.darfOeffnen(a.name)) throw new Error('Diese Art Datei öffnet Postkontor nicht direkt, weil sie ein Programm enthalten kann. Du kannst sie speichern.');
+    let ziel = null;
+    if (art === 'speichern') {
+      const r = await dialog.showSaveDialog(fenster, { title: 'Anhang speichern', defaultPath: path.join(app.getPath('downloads'), ANHANG.sichererName(a.name)) });
+      if (r.canceled || !r.filePath) return { abgebrochen: true }; ziel = r.filePath;
+    }
+    const orte = []; for (const f of await db.fundorte(n.id)) { const k = await db.kontoMitPasswort(f.konto_id); if (k && k.passwort) orte.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) }); }
+    const d = await ANHANG.holen(POST.verbindung, orte, Number(nummer), a);
+    if (!ziel) { const dir = path.join(ANHANG_ORDNER, require('node:crypto').randomUUID()); fs.mkdirSync(dir, { recursive: true }); ziel = path.join(dir, d.name); }
+    fs.writeFileSync(ziel, d.inhalt);
+    if (art !== 'speichern') { const fehler = await shell.openPath(ziel); if (fehler) throw new Error('Auf diesem Rechner ist kein Programm für diese Datei eingerichtet. Du kannst sie speichern.'); }
+    return { name: path.basename(ziel), gespeichert: art === 'speichern' };
   });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */

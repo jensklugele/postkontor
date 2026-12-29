@@ -15,7 +15,7 @@ window.vorfuehrung = function vorfuehrung() {
     m(9, 2, 'Dachdeckerei Süd', 'rechnung@dachdecker-sued.example', 'Rechnung 4711, neue Bankverbindung', 7 * h, true, 'Guten Tag,\n\nanbei die Rechnung für die Reparatur am Ahornweg 7 über 2.380,00 Euro. Bitte beachten Sie unsere neue Bankverbindung:\n\nDE93 0000 0000 0000 9999 17\n\nBitte überweisen Sie noch heute.\n\nMit freundlichen Grüßen\nDachdeckerei Süd'),
     m(4, 3, 'Sohn', 'sohn@example.com', 'Sonntag Essen?', 9 * h, false, 'Hey Papa, bleibt es bei Sonntag 12 Uhr? Bringe den Nachtisch mit.'),
     m(5, 1, 'Herr Muster', 'muster@gartenhof.example', 'Gartenhof: Laub abholen', 1 * t, true, 'Moin,\n\ndas Laub im Gartenhof ist zusammengeharkt und kann abgeholt werden.\n\nGruß, Muster'),
-    m(6, 2, 'Verwaltung Am See', 'post@verwaltung-am-see.example', 'Rückfrage zur Jahresrechnung', 1.2 * t, true, 'Guten Tag,\n\nkönnten Sie uns die Jahresrechnung zusätzlich als XRechnung senden?\n\nFreundliche Grüße', [{ name: 'Anschreiben.pdf' }]),
+    m(6, 2, 'Verwaltung Am See', 'post@verwaltung-am-see.example', 'Rückfrage zur Jahresrechnung', 1.2 * t, true, 'Guten Tag,\n\nkönnten Sie uns die Jahresrechnung zusätzlich als XRechnung senden?\n\nFreundliche Grüße', [{ name: 'Anschreiben Jahresrechnung.pdf', groesse: 184000 }, { name: 'Zählerstände.zip', groesse: 2400000 }]),
     m(7, 1, 'Zimmervermietung Mitte', 'service@zimmer-mitte.example', 'Übergabe Zimmer 14 am Freitag', 2 * t, true, 'Hallo,\n\ndie Übergabe für Zimmer 14 ist am Freitag um 10 Uhr. Schlüssel liegen im Büro.\n\nViele Grüße'),
     m(8, 3, 'Fotoverein', 'info@fotoverein.example', 'Einladung Jahrestreffen', 3 * t, true, 'Liebe Mitglieder,\n\nunser Jahrestreffen findet am 10. Januar statt.')
   ];
@@ -53,6 +53,7 @@ window.vorfuehrung = function vorfuehrung() {
       { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], passt: 110 },
       { kdnr: '57', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'], passt: 0 }] }; },
     kiSchreiben: async (a) => { await new Promise(r => setTimeout(r, 900)); return { text: 'Hallo Frau Berger,\n\nich schaue mir das Licht im Treppenhaus Ahornweg 7 am Donnerstag an und tausche das Leuchtmittel im 2. OG.\n\nViele Grüße' }; },
+    anhang: async (id, i, art) => { await new Promise(r => setTimeout(r, 500)); return { name: 'Anschreiben.pdf', gespeichert: art === 'speichern' }; },
     anhaengeWaehlen: async (art) => art === 'ordner' ? [{ id: 'o1', name: 'Fotos Treppenhaus › 01.jpg', groesse: 2400000 }, { id: 'o2', name: 'Fotos Treppenhaus › 02.jpg', groesse: 2100000 }] : [{ id: 'd1', name: 'Angebot Leuchtmittel.pdf', groesse: 184000 }],
     tresor: async (a) => a.art === 'stand' ? { gesetzt: true } : { ok: true },
     sichten: async () => ({ eingang: mails.filter(x => !x.gelesen).length, markiert: 2, offen: 1, zurueck: 1 }), zurueckstellen: async (id, b) => b,

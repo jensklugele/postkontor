@@ -124,9 +124,9 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
 
-**A mail is not simply sent.** It floats in open space as a letter, gets its postmark and golden seal, folds itself into a paper crane and flies away. It only takes off once the mail has really gone out. If sending fails, it unfolds again and the letter is there to be corrected. In a hurry? One click skips it.
+**A mail is not simply sent.** A paper crane flies out of the little server at the bottom left. In flight it turns into a rocket made of fine lines, ignites and shoots off. A black hole tears open in front of it, swallows it and shrinks to a single point. Mail gone. It may only transform once the mail has really gone out. If sending fails, the crane returns to the server and the draft opens again to be corrected. In a hurry? One click skips it.
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="The letter gets its golden seal, folds into a paper crane and flies away" width="640"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="A paper crane flies out of the server, becomes a rocket and vanishes into a black hole" width="640"></picture></p>
 
 **For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture, and of course the googol machine.
 

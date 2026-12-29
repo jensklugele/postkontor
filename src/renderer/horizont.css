@@ -84,8 +84,8 @@ dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select,
 .toast { background: #181222; border: 1px solid var(--hz-rand); }
 
 @media (max-width: 1240px) { .rahmen { grid-template-columns: 232px minmax(290px, 350px) minmax(0, 1fr); --luft: 10px; } .mail-ansicht { padding: 0 20px 30px; } .sicht { gap: 9px; font-size: 13.5px; } .lesen .ma-betreff { font-size: 26px; } }
-.kranich { position: fixed; inset: 0; z-index: 70; width: 100vw; height: 100vh; cursor: pointer; transition: opacity .25s ease; } .kranich.fort { opacity: 0; pointer-events: none; }
-.kranich.fliegt { pointer-events: none; }
+.postflug { position: fixed; inset: 0; z-index: 70; width: 100vw; height: 100vh; cursor: pointer; } .postflug.fliegt { pointer-events: none; }
+.postflug-loch { position: fixed; left: 0; top: 0; z-index: 71; pointer-events: none; visibility: hidden; will-change: transform; }
 
 /* Kontowächter: laut nur, wenn die Kontonummer nicht zum Absender passt */
 .kontowaechter svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -121,3 +121,10 @@ dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select,
 .zk-fertig svg, .mail .zk-fertig svg { stroke: #6ee7b7; } .zk-fertig:hover { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.5); }
 .zk-fertig[aria-pressed="true"] { opacity: 1; background: rgba(52,211,153,.18); }
 .ma-leiste .wz-fertig svg { stroke: #6ee7b7; } .ma-leiste .wz-fertig[aria-pressed="true"] { background: rgba(52,211,153,.16); border-color: rgba(52,211,153,.5); color: #d9fbec; }
+
+/* ---------- Anhänge (1.7.0) ---------- */
+.mail-ansicht .anhaenge { gap: 10px; margin: 14px 0 4px; } .mail-ansicht .anhang { display: inline-flex; align-items: stretch; padding: 0; border-radius: 11px; overflow: hidden; max-width: 100%; background: linear-gradient(170deg, rgba(139,92,246,.2), rgba(139,92,246,.08)); border: 1px solid rgba(167,139,250,.45); font-size: 14px; }
+.anhang button { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; color: var(--text); font: inherit; padding: 9px 13px; cursor: pointer; min-width: 0; } .anhang button:hover { background: rgba(167,139,250,.18); } .anhang button:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: -2px; }
+.anhang svg, .mail .clip svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #f2c94c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .anhang .ah-ab { border-left: 1px solid rgba(167,139,250,.35); padding: 9px 11px; } .anhang .ah-ab svg { stroke: #cfc2ff; }
+.ah-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .anhang small { color: var(--leise); white-space: nowrap; } .anhang .holt { opacity: .55; cursor: progress; }
+.mail .clip { margin: 0 5px 0 0; } .mail .clip svg { width: 15px; height: 15px; vertical-align: -2px; }
