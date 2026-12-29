@@ -86,3 +86,12 @@ dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select,
 @media (max-width: 1240px) { .rahmen { grid-template-columns: 232px minmax(290px, 350px) minmax(0, 1fr); --luft: 10px; } .mail-ansicht { padding: 0 20px 30px; } .sicht { gap: 9px; font-size: 13.5px; } .lesen .ma-betreff { font-size: 26px; } }
 .kranich { position: fixed; inset: 0; z-index: 70; width: 100vw; height: 100vh; cursor: pointer; transition: opacity .25s ease; } .kranich.fort { opacity: 0; pointer-events: none; }
 .kranich.fliegt { pointer-events: none; }
+
+/* Kontowächter: laut nur, wenn die Kontonummer nicht zum Absender passt */
+.kontowaechter svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kontowaechter.ruhig { display: flex; align-items: center; gap: 8px; color: var(--leise); font-size: 13px; } .kontowaechter.ruhig svg { width: 17px; height: 17px; }
+.kontowaechter:is(.rot, .gelb) { --h: #ff8f9a; --g: 255,107,107; display: grid; gap: 10px; padding: 16px 18px; border-radius: 14px; background: linear-gradient(165deg, rgba(var(--g),.17), rgba(var(--g),.06)); border: 1px solid rgba(var(--g),.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); color: var(--text); font-size: 14px; line-height: 1.5; }
+.kontowaechter.gelb { --h: #f6d27a; --g: 242,201,76; } .kontowaechter p { margin: 0; }
+.kw-kopf { display: flex; align-items: center; gap: 10px; color: var(--h); } .kw-kopf svg { width: 26px; height: 26px; } .kontowaechter h2 { margin: 0; font: 600 22px/1.2 var(--titel); color: #fff; }
+.kw-nummern { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; } .kw-nummern dt { grid-column: 1; color: var(--leise); } .kw-nummern dd { grid-column: 2; margin: 0; font-variant-numeric: tabular-nums; letter-spacing: .03em; overflow-wrap: anywhere; } .kw-nummern .kw-neu { color: var(--h); font-weight: 600; }
+.kw-rat { font-weight: 600; } .kw-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; } .kw-knoepfe [hidden] { display: none; }

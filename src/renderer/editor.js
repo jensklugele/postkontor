@@ -67,6 +67,15 @@
   const befehl = (b, w = null) => { ed.focus(); document.execCommand('styleWithCSS', false, b === 'fontSize' ? false : true); document.execCommand(b, false, w); sync(); stand(); };
   $('#sw-werkzeug').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });   // Markierung nicht verlieren
   for (const b of document.querySelectorAll('#sw-werkzeug [data-befehl]')) b.addEventListener('click', () => befehl(b.dataset.befehl));
+  /* Kontoschutz: ein Satz für den Empfänger, damit er auf gefälschte Rechnungen nicht hereinfällt */
+  const HINWEIS = 'Zu Ihrer Sicherheit: Unsere Kontonummer ändern wir nie einfach per E-Mail. Kommt Ihnen eine Bankverbindung neu vor, rufen Sie uns bitte vor dem Überweisen unter der Nummer an, die Sie schon von uns kennen.';
+  $('#sw-kontohinweis').addEventListener('click', () => {
+    if (ed.innerText.includes(HINWEIS.slice(0, 60))) return melden('Der Hinweis steht schon in der Mail.');
+    const z = ed.querySelector('.pk-zitat'), d = document.createElement('div'), leer = () => { const l = document.createElement('div'); l.append(document.createElement('br')); return l; };
+    d.textContent = HINWEIS;
+    if (z) z.before(leer(), d, leer()); else ed.append(leer(), d);
+    sync(); d.scrollIntoView({ block: 'nearest' }); melden('Hinweis zur Kontonummer eingefügt.', 'gut');
+  });
   $('#sw-schriftart').addEventListener('change', (e) => { if (e.target.value) befehl('fontName', e.target.value); e.target.value = ''; });
   $('#sw-groesse').addEventListener('change', (e) => { if (e.target.value) befehl('fontSize', e.target.value); e.target.value = ''; });
   function stand() {

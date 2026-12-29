@@ -405,6 +405,8 @@ function ipc() {
     throw new Error('Unbekannt.');
   });
   ipcMain.handle('post:nachricht', async (_e, id) => { const n = await db.nachricht(Number(id)); if (n && !n.gelesen) await db.gelesen(n.id, true); return n; });
+  /* Kontowächter: läuft neben dem Öffnen her, damit keine Mail auf ihn warten muss */
+  ipcMain.handle('post:kontowaechter', async (_e, a = {}) => a.art === 'bestaetigen' ? db.bankverbindungBestaetigen(Number(a.id)) : db.kontowaechter(Number(a.id)));
   ipcMain.handle('post:fremdbilder', async (_e, id) => { const n = await db.nachricht(Number(id)); return n && n.html ? ANZEIGE.zaehleFremdbilder(n.html) : 0; });
   /* Drucken: die Mail als sauberes PDF mit Kopf (Von, An, Datum, Betreff) erzeugen und im PDF-Programm öffnen.
      Dort gibt es die Seitenansicht und den Druckknopf. Fremde Bilder werden dabei nicht geladen. */

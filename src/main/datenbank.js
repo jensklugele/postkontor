@@ -4,6 +4,7 @@
    (typisch: Weiterleitung IONOS → Gmail), wird sie nur einmal gespeichert und als Fundort vermerkt. */
 const crypto = require('node:crypto');
 const UNZ = require('./unzustellbar');
+const KW = require('./kontowaechter');
 
 const SCHEMA = `
 create table if not exists konten (
@@ -85,6 +86,10 @@ create table if not exists unzustellbar (
   zeit timestamptz not null default now(),
   erledigt boolean not null default false,
   primary key (meldung_id, empfaenger)
+);
+create table if not exists bankverbindungen (   -- von Hand bestätigte Kontonummern je Absender (Kontowächter)
+  kreis text not null, iban text not null, seit timestamptz not null default now(),
+  primary key (kreis, iban)
 );
 create table if not exists kontakte (
   adresse text primary key,
@@ -345,6 +350,41 @@ async function oeffnen({ ordner, paket } = {}) {
         ${w.length ? 'where ' + w.join(' and ') : ''}
         order by ${sicht === 'zurueck' && !ordner ? 'n.zurueck_bis asc' : 'case when n.zurueck_bis <= now() then greatest(n.zurueck_bis, n.datum) else n.datum end desc nulls last'}, n.id desc limit 2000`, p);
       return ohneDoppelte(rows);
+    },
+    /* ---------- Kontowächter: Passt die Kontonummer in dieser Mail zum Absender? ---------- */
+    async kontowaechter(id) {
+      const n = (await q('select id, von_name, von_adresse, betreff, text, html, datum, eingang from nachrichten where id = $1', [id]))[0];
+      if (!n || !n.von_adresse) return null;
+      const text = (n.betreff || '') + '\n\n' + (n.text || String(n.html || '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li)>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' '));
+      const konten = await q('select lower(adresse) as a, signatur from konten');
+      if (konten.some(k => k.a === n.von_adresse.toLowerCase())) return null;          // selbst geschrieben
+      if (!KW.ibans(text).length && !KW.meldetWechsel(text)) return null;               // der Normalfall: nichts zu tun
+      const eigene = KW.ibans(konten.map(k => k.signatur || '').join('\n\n'));
+      const kreis = KW.kreis(n.von_adresse);
+      /* Das Datum in einer Mail kann der Absender fälschen. Kam sie im laufenden Betrieb an, gilt deshalb frühestens „drei Tage vor dem Eintreffen“,
+         sonst könnte sich eine rückdatierte Fälschung als die älteste und damit echte ausgeben. Beim allerersten Abholen zählt das Datum der Mail. */
+      const start = (await q('select min(eingang) as s from nachrichten'))[0].s;
+      const zeit = (a) => `(case when ${a}.eingang > $2::timestamptz + interval '1 day' then greatest(coalesce(${a}.datum, ${a}.eingang), ${a}.eingang - interval '3 days') else coalesce(${a}.datum, ${a}.eingang) end)`;
+      /* Spam zählt nie als Vorgeschichte, sonst könnte sich ein Betrüger dort eine vertraute Nummer anlegen */
+      const echt = `not exists (select 1 from fundorte f join ordner o on o.konto_id = f.konto_id and o.pfad = f.ordner where f.nachricht_id = v.id and o.art = 'spam')`;
+      const vorher = `v.id <> $1 and ${zeit('v')} <= (select ${zeit('x')} from nachrichten x where x.id = $1) and v.text ~* '${KW.GROB}' and ${echt}`;
+      const imKreis = kreis.startsWith('@') ? `split_part(lower(v.von_adresse), '@', 2) = $3` : 'lower(v.von_adresse) = $3';
+      const wert = kreis.replace(/^@/, '');
+      const frueher = await q(`select v.text, v.datum from nachrichten v where ${vorher} and ${imKreis} order by ${zeit('v')}, v.datum limit 40`, [n.id, start, wert]);
+      const name = String(n.von_name || '').trim().toLowerCase();
+      const gleicherName = name.length > 4 && name.includes(' ') ? await q(`select v.text, v.datum from nachrichten v where ${vorher} and not (${imKreis}) and lower(trim(v.von_name)) = $4 order by ${zeit('v')}, v.datum limit 20`, [n.id, start, wert, name]) : [];
+      const bestaetigt = (await q('select iban from bankverbindungen where kreis = $1', [kreis])).map(x => x.iban);
+      /* Zum Verwechseln ähnliche Domain: nur gegen Absender, mit denen schon länger geschrieben wird */
+      const bekannte = kreis.startsWith('@') ? (await q(`select split_part(lower(von_adresse), '@', 2) as d, count(*)::int as n from nachrichten where von_adresse is not null group by 1`)) : [];
+      const hier = (bekannte.find(x => x.d === wert) || { n: 0 }).n;
+      const aehnlich = hier <= 3 ? KW.taeuschendAehnlich(wert, bekannte.filter(x => x.n >= 3 && x.n > hier && x.d !== wert).map(x => x.d)) : null;
+      return KW.befund({ text, frueher, bestaetigt, gleicherName, eigene, aehnlich });
+    },
+    async bankverbindungBestaetigen(id) {
+      const b = await this.kontowaechter(id); if (!b || !b.neu.length) return false;
+      const n = (await q('select von_adresse from nachrichten where id = $1', [id]))[0];
+      for (const i of b.neu) await q('insert into bankverbindungen (kreis, iban) values ($1, $2) on conflict do nothing', [KW.kreis(n.von_adresse), i]);
+      return true;
     },
     async nachricht(id) {
       const r = await q(`select n.*, (select json_agg(json_build_object('konto', k.name, 'konto_id', k.id, 'farbe', k.farbe, 'ordner', f.ordner) order by k.id)

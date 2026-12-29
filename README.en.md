@@ -51,6 +51,10 @@ Postkontor is the brother of [Kontor](https://github.com/jensklugele/kontor-frei
 
 <p align="center"><img src="bilder/nicht-angekommen.png" alt="Collection of undelivered mails with recipient, reason and buttons to view and send again" width="100%"></p>
 
+**Swapped bank details stand out.** Fraudsters like to send invoices that look genuine, except the account number is theirs. The account guard remembers which account belongs to which sender. If a different one suddenly turns up, the mail says so in large letters: call first, then pay. One button also adds a note that warns your own customers about the same trick. Splendid groundwork for this came from André. The [full story](docs/KONTOWAECHTER.md) is in German and also says what the guard cannot do yet.
+
+<p align="center"><img src="bilder/kontowaechter.png" alt="Red warning inside a mail: a different account number than before, call first, do not pay" width="100%"></p>
+
 **From the mail straight to the invoice.** One click on "for Kontor", and Postkontor picks customer, building and job from the mail and sends them to my invoicing app as a work note.
 
 The bottom line: no more sorting by hand, the mailbox stays tidy, and there is time again for the actual work.
@@ -115,6 +119,10 @@ Besides the big things it is often the small ones that make the day nicer.
 **While writing,** every mailbox has its own signature. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
 
 **For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
+
+**A mail is not simply sent.** It lies on the desk as a letter, gets its golden seal, folds itself into a paper crane and flies away. It only takes off once the mail has really gone out. If sending fails, it unfolds again and the letter is there to be corrected. In a hurry? One click skips it.
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="The letter gets its golden seal, folds into a paper crane and flies away" width="640"></picture></p>
 
 **For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture, and of course the googol machine.
 

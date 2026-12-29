@@ -12,6 +12,7 @@ window.vorfuehrung = function vorfuehrung() {
     m(1, 1, 'Frau Berger · Hausverwaltung Nord', 'berger@hv-nord.example', 'Flackerndes Licht im Treppenhaus, Ahornweg 7', 0.4 * h, false, 'Hallo,\n\nim Treppenhaus Ahornweg 7 flackert seit gestern das Licht im 2. OG. Könnten Sie sich das diese Woche ansehen?\n\nViele Grüße\nB. Berger'),
     m(2, 2, 'Musterbau Immobilien', 'buchhaltung@musterbau.example', 'Zahlungsavis Rechnung 2026-1042', 1.5 * h, false, 'Guten Tag,\n\nwir haben Ihre Rechnung 2026-1042 heute zur Zahlung angewiesen.\n\nMit freundlichen Grüßen\nBuchhaltung', [{ name: 'Zahlungsavis.pdf' }]),
     m(3, 1, 'Thomas Lindner', 'lindner@weg-lindenallee.example', 'Winterdienst WEG Lindenallee 12', 5 * h, true, 'Hallo,\n\nbitte am Samstag früh den Gehweg vor dem Haus räumen, es ist Schnee angesagt.\n\nDanke und Gruß\nThomas Lindner'),
+    m(9, 2, 'Dachdeckerei Süd', 'rechnung@dachdecker-sued.example', 'Rechnung 4711, neue Bankverbindung', 7 * h, true, 'Guten Tag,\n\nanbei die Rechnung für die Reparatur am Ahornweg 7 über 2.380,00 Euro. Bitte beachten Sie unsere neue Bankverbindung:\n\nDE93 0000 0000 0000 9999 17\n\nBitte überweisen Sie noch heute.\n\nMit freundlichen Grüßen\nDachdeckerei Süd'),
     m(4, 3, 'Sohn', 'sohn@example.com', 'Sonntag Essen?', 9 * h, false, 'Hey Papa, bleibt es bei Sonntag 12 Uhr? Bringe den Nachtisch mit.'),
     m(5, 1, 'Herr Muster', 'muster@gartenhof.example', 'Gartenhof: Laub abholen', 1 * t, true, 'Moin,\n\ndas Laub im Gartenhof ist zusammengeharkt und kann abgeholt werden.\n\nGruß, Muster'),
     m(6, 2, 'Verwaltung Am See', 'post@verwaltung-am-see.example', 'Rückfrage zur Jahresrechnung', 1.2 * t, true, 'Guten Tag,\n\nkönnten Sie uns die Jahresrechnung zusätzlich als XRechnung senden?\n\nFreundliche Grüße', [{ name: 'Anschreiben.pdf' }]),
@@ -30,6 +31,7 @@ window.vorfuehrung = function vorfuehrung() {
       .filter(x => !suche || (x.betreff + x.von_name).toLowerCase().includes(suche.toLowerCase()))
       .map(x => { const k = kontoVon(x.konto_id); return { ...x, konto: k.name, farbe: k.farbe, hat_anhang: x.anhaenge.length > 0 }; }),
     nachricht: async (id) => { const x = mails.find(y => y.id === id); x.gelesen = true; const k = kontoVon(x.konto_id); return { ...x, message_id: '<' + id + '@demo>', wege: id === 2 ? [{ konto: k.name, konto_id: k.id, farbe: k.farbe }, { konto: 'Privat', konto_id: 3, farbe: '#34d399' }] : [{ konto: k.name, konto_id: k.id, farbe: k.farbe }] }; },
+    kontowaechter: async (a) => { if (a.id !== 9) return null; if (a.art === 'bestaetigen') return true; return { stufe: 'rot', art: 'anders', ibans: ['DE93000000000000999917'], neu: ['DE93000000000000999917'], bisher: ['DE66000000000000000042'], seit: new Date(jetzt - 400 * t).toISOString(), aehnlich: null }; },
     ungelesen: async (id) => { mails.find(y => y.id === id).gelesen = false; },
     zahlen: async () => ({ mails: mails.length, ungelesen: mails.filter(x => !x.gelesen).length, doppelt: 1 }),
     abholen: async () => {}, ordner: async () => ({ ordner: 'D:\\kontor\\Postkontor-Daten', gewaehlt: true }), ordnerWaehlen: async () => null, ordnerOeffnen: async () => {},

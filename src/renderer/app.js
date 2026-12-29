@@ -217,6 +217,7 @@ async function oeffnen(id) {
     inhaltAnzeigen(n),
     n.von_adresse && !zustand.konten.some(k => k.adresse.toLowerCase() === n.von_adresse.toLowerCase()) ? el('div', { class: 'ma-fuss' }, ki.kontaktKnopf(n.id, ziel)) : null);
   ziel.append(ma);
+  if (window.kontowaechter) window.kontowaechter.zeigen(n, ma.querySelector('.ma-hinweise'));
   await kontenLaden(); await listeLaden();
 }
 /* Wehendes gelbes Fähnchen für markierte Mails */

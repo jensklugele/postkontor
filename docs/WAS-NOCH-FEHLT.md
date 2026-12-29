@@ -1,6 +1,6 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.3.1.
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.5.0.
 
 ## Muss sein
 
@@ -10,17 +10,18 @@ Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 
 4. **Suche im ganzen Text.** Bisher sucht Postkontor nur in Absender und Betreff.
 5. **Hinweis bei neuer Post**, auch wenn das Fenster klein ist.
 6. **Blindkopie (BCC).**
+7. **Kontonummern in PDF-Rechnungen prüfen.** Der [Kontowächter](KONTOWAECHTER.md) liest bisher nur den Text der Mail.
 
 ## Sollte sein
 
-7. Unterhaltungen als zusammenhängender Faden
-8. Senden rückgängig machen, ein paar Sekunden lang
-9. Updates mit einem Klick, wie in Kontor
-10. Vom Newsletter abmelden
-11. Alte Mails aus Thunderbird übernehmen
+8. Unterhaltungen als zusammenhängender Faden
+9. Senden rückgängig machen, ein paar Sekunden lang
+10. Updates mit einem Klick, wie in Kontor
+11. Vom Newsletter abmelden
+12. Alte Mails aus Thunderbird übernehmen
 
 ## Schön, wenn es da ist
 
-12. Textbausteine
-13. Termine aus Mails in den Kalender
-14. Scanner-Knopf im Schreibfenster
+13. Textbausteine
+14. Termine aus Mails in den Kalender
+15. Scanner-Knopf im Schreibfenster

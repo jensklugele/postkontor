@@ -51,6 +51,10 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 <p align="center"><img src="bilder/nicht-angekommen.png" alt="Sammelstelle Nicht angekommen mit Empfänger, Grund und den Knöpfen zum Ansehen und noch einmal Senden" width="100%"></p>
 
+**Falsche Kontonummern fallen auf.** Betrüger verschicken gern Rechnungen, die echt aussehen, nur die Kontonummer ist ihre eigene. Der Kontowächter merkt sich, welches Konto zu welchem Absender gehört. Kommt plötzlich ein anderes, steht groß in der Mail: erst anrufen, dann überweisen. Und mit dem Knopf „Kontoschutz“ warnt man die eigenen Kunden vor demselben Trick. Herrliche Zuarbeit dazu kam von André. Die ganze Geschichte, auch was der Wächter noch nicht kann, steht [hier](docs/KONTOWAECHTER.md).
+
+<p align="center"><img src="bilder/kontowaechter.png" alt="Rote Warnung in einer Mail: andere Kontonummer als bisher, erst anrufen, nicht überweisen" width="100%"></p>
+
 **Aus der Mail direkt in die Rechnung.** Ein Klick auf „Für Kontor“, und Postkontor holt Kunde, Objekt und Auftrag aus der Mail und schickt sie als Arbeitsnotiz an mein Rechnungsprogramm.
 
 Unterm Strich: Das Sortieren von Hand fällt weg, das Postfach bleibt aufgeräumt, und die Zeit ist wieder für die eigentliche Arbeit da.
@@ -122,7 +126,7 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Eine Mail wird nicht einfach verschickt.** Sie liegt als Brief auf dem Schreibtisch, bekommt ihr goldenes Siegel, faltet sich zu einem Papierkranich und fliegt davon. Losfliegen darf er erst, wenn die Mail wirklich raus ist. Klappt es nicht, faltet er sich wieder auf, und der Brief liegt zum Nachbessern da. Wer es eilig hat, klickt einmal.
 
-![Der Papierkranich mit dem goldenen Siegel](bilder/kranich.jpg)
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="Der Brief bekommt sein goldenes Siegel, faltet sich zum Papierkranich und fliegt davon" width="640"></picture></p>
 
 **Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt, und natürlich die Googol-Maschine.
 
