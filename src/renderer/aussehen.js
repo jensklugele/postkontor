@@ -3,7 +3,7 @@
   const KEY = 'pk-aussehen', NORMAL = { thema: 'kontor', kanten: 'ruhig', glas: 'klar', dichte: 'normal', rueck: '5' }, W = document.documentElement;
   const WAHL = { thema: [['kontor', 'Kontor'], ['gold', 'Gold und Silber'], ['stahl', 'Stahl'], ['mitternacht', 'Mitternacht'], ['germaine', 'Germaine']], kanten: [['aus', 'Aus'], ['ruhig', 'Ruhig'], ['kraeftig', 'Kräftig']], glas: [['klar', 'Klar'], ['matt', 'Matt']], dichte: [['normal', 'Normal'], ['eng', 'Eng']], rueck: [['0', 'Aus'], ['5', '5 Sek.'], ['10', '10 Sek.']] };
   /* Form und Metall merkt sich jedes Thema für sich */
-  const JE = { form: [['rund', 'Rund'], ['sanft', 'Sanft'], ['kantig', 'Kantig']], metall: [['thema', 'Wie das Thema'], ['gold', 'Gold'], ['bronze', 'Bronze'], ['kupfer', 'Kupfer'], ['silber', 'Silber'], ['alle', 'Alle']] };
+  const JE = { form: [['rund', 'Rund'], ['sanft', 'Sanft'], ['kantig', 'Kantig']], metall: [['thema', 'Ohne'], ['gold', 'Gold'], ['bronze', 'Bronze'], ['kupfer', 'Kupfer'], ['silber', 'Silber'], ['alle', 'Alle']] };
   let a = { ...NORMAL, je: {} }; try { const g = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in WAHL) if (WAHL[k].some(([w]) => w === g[k])) a[k] = g[k]; for (const t in g.je || {}) for (const k in JE) if (JE[k].some(([w]) => w === g.je[t][k])) (a.je[t] = a.je[t] || {})[k] = g.je[t][k]; } catch { /* Vorgabe */ }
   const eigen = (k) => (a.je[a.thema] || {})[k] || (a.thema === 'germaine' ? { form: 'kantig', metall: 'alle' } : { form: 'rund', metall: 'thema' })[k];
   const setzen = () => { for (const k in WAHL) W.dataset[k] = a[k]; for (const k in JE) W.dataset[k] = eigen(k); };

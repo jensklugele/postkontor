@@ -112,11 +112,11 @@ Ist das Internet einmal weg, wartet die Notiz und wird von selbst nachgereicht.
 
 <p align="center"><img src="bilder/kundenabgleich.png" alt="Für Kontor: Der Kunde wurde in Kontor gefunden und ist mit Kundennummer vorausgewählt" width="560"></p>
 
-## Glas, Gold und vier Farbwelten
+## Glas, Metall und fünf Farbwelten
 
-<p align="center"><img src="bilder/themen.png" alt="Postkontor in vier Farbwelten: Kontor in Lila, Gold und Silber, Stahl, Mitternacht" width="100%"></p>
+<p align="center"><img src="bilder/themen.png" alt="Postkontor in verschiedenen Farbwelten, Formen und Metallen" width="100%"></p>
 
-Die Flächen in Postkontor sehen aus wie dunkles Glas. Dahinter bewegt sich ganz ruhig eine Bahn aus feinen Fäden, und was gerade ausgewählt ist, bekommt eine Kante aus Gold und Silber. Unter „Aussehen“ im Menü stehen vier Farbwelten zur Wahl: Kontor in Lila, Gold und Silber, Stahl und Mitternacht. Kanten, Glas und Abstände lassen sich dort ebenfalls einstellen.
+Die Flächen in Postkontor sehen aus wie dunkles Glas. Dahinter bewegt sich ganz ruhig eine Bahn aus feinen Fäden, und was gerade ausgewählt ist, bekommt eine Kante aus Gold und Silber. Unter „Aussehen“ im Menü stehen fünf Farbwelten zur Wahl: Kontor in Lila, Gold und Silber, Stahl, Mitternacht und Germaine, tiefschwarz mit scharfen Kanten. Bei jeder lassen sich Form und Metall frei wählen: rund, sanft oder kantig, dazu Gold, Bronze, Kupfer, Silber oder alle zusammen. Kanten, Glas und Abstände lassen sich dort ebenfalls einstellen.
 
 Oben lief bis Version 1.7.0 eine kleine Zahnradmaschine. Sie war hübsch, stand aber genau dort, wo man den Knopf zum Abholen sucht. Jetzt sitzt er da, wo er hingehört: gleich neben „E-Mail schreiben“.
 
@@ -124,7 +124,7 @@ Oben lief bis Version 1.7.0 eine kleine Zahnradmaschine. Sie war hübsch, stand 
 
 <p align="center"><img src="bilder/schoner.webp" alt="Bildschirmschoner: Lichtwesen aus feinen Fäden spielen mit der Oberfläche von Postkontor" width="100%"></p>
 
-Nach gut einer Minute Ruhe verschwimmt die Post, und aus den feinen Linien des Programms werden Wesen aus Licht. **Emmi**, das M aus der Oberfläche, macht gern etwas kaputt. **Fussel**, ein Ball aus Fäden, bringt alles wieder in Ordnung. Sie spielen Fußball mit den Knöpfen, wollen den Kranich fangen, streiten und vertragen sich. Dazwischen kommt Besuch: Wal, Schlange, Raumschiff, eine Flaschenpost, manchmal ein Polarlicht. Lesbar ist dabei keine einzige Mail. Eine Bewegung mit der Maus, und alles steht wieder an seinem Platz.
+Nach einer Minute Ruhe erwachen im Fenster Wesen aus Licht. **Emmi**, das M aus der Oberfläche, macht gern etwas kaputt. **Fussel**, ein Ball aus Fäden, bringt alles wieder in Ordnung. Sie spielen Fußball mit den Knöpfen, wollen den Kranich fangen, streiten und vertragen sich. Sie zerlegen dabei wirklich das Bild, das gerade auf dem Schirm steht: Jeder Buchstabe der Mailliste fällt einzeln herunter. Räumt keiner auf, zieht die Schlange aus Metallfäden durch, und wo sie vorbeikommt, setzt sich alles wieder zusammen. Dazwischen kommt Besuch: Wal, Raumschiff, eine Flaschenpost, manchmal ein Polarlicht. Wer nicht möchte, dass dabei Mails zu sehen sind, stellt auf „Verdeckt“, dann stehen dort nur Striche. Eine Bewegung mit der Maus, und alles steht wieder an seinem Platz.
 
 **Zum Vorführen gibt es die Hexe.** Ein Klick auf das Zeichen oben links, und Postkontor ist verhext: Statt der echten Post stehen da Mails vom Grafen Nebelburg und der Drachenhort-Bank. Verschickt oder gelöscht wird dabei nichts, und zurück geht es nur mit der PIN.
 
@@ -144,7 +144,7 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Beim Schreiben** bekommt jedes Postfach seine eigene Signatur. Angefangene Mails liegen als Entwurf im Postfach, Anhänge gehen beim Weiterleiten mit, und eine Blindkopie sieht außer dem Absender niemand. Eine Mail lässt sich als dringend markieren oder mit Bitte um Lesebestätigung verschicken, und das Adressbuch aus Thunderbird holt man mit einem Klick herüber.
 
-**Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor geschützt, derselben Stahltür mit vier Ziffern wie in Kontor. Nach fünf falschen Versuchen macht sie Pause, jedes Mal länger. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
+**Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor geschützt, derselben Stahltür mit vier Ziffern wie in Kontor. Nach fünf falschen Versuchen macht sie Pause, jedes Mal länger. Schaut eine Weile niemand auf den Bildschirm, kommt der Bildschirmschoner, ohne ihn verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
 
 **Links stehen oben die Postfächer und darunter die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest. Sie gelten für alle Postfächer zusammen oder nur für das ausgewählte. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
 

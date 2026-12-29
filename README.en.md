@@ -112,11 +112,11 @@ If the internet is down, the note waits and is delivered later by itself.
 
 <p align="center"><img src="bilder/kundenabgleich.png" alt="For Kontor: the customer was found and is preselected with their customer number" width="560"></p>
 
-## Glass, gold and four colour worlds
+## Glass, metal and five colour worlds
 
-<p align="center"><img src="bilder/themen.png" alt="Postkontor in four colour worlds: Kontor in purple, gold and silver, steel, midnight" width="100%"></p>
+<p align="center"><img src="bilder/themen.png" alt="Postkontor in different colour worlds, shapes and metals" width="100%"></p>
 
-The panels in Postkontor look like dark glass. Behind them a sheet of fine threads moves very calmly, and whatever is selected gets an edge of gold and silver. The menu entry "Aussehen" (appearance) offers four colour worlds: Kontor in purple, gold and silver, steel, and midnight. Edges, glass and spacing can be adjusted there too.
+The panels in Postkontor look like dark glass. Behind them a sheet of fine threads moves very calmly, and whatever is selected gets an edge of gold and silver. The menu entry "Aussehen" (appearance) offers five colour worlds: Kontor in purple, gold and silver, steel, midnight, and Germaine, deep black with sharp edges. For each one you can choose shape and metal freely: round, soft or angular, with gold, bronze, copper, silver or all of them together. Edges, glass and spacing can be adjusted there too.
 
 Until version 1.7.0 a little gear machine was running at the top. It was pretty, but it sat exactly where people look for the button that fetches mail. That button is now where it belongs, right next to "write e-mail".
 
@@ -124,7 +124,7 @@ Until version 1.7.0 a little gear machine was running at the top. It was pretty,
 
 <p align="center"><img src="bilder/schoner.webp" alt="Screen saver: creatures made of fine threads of light play with the Postkontor interface" width="100%"></p>
 
-After a good minute of rest the mail blurs, and the fine lines of the program turn into creatures of light. **Emmi**, the M from the interface, likes to break things. **Fussel**, a ball of threads, puts everything back in order. They play football with the buttons, try to catch the crane, quarrel and make up. Now and then there are visitors: a whale, a snake, a spaceship, a message in a bottle, sometimes northern lights. Not a single mail is readable. Move the mouse, and everything is back in its place.
+After a minute of rest, creatures of light wake up in the window. **Emmi**, the M from the interface, likes to break things. **Fussel**, a ball of threads, puts everything back in order. They play football with the buttons, try to catch the crane, quarrel and make up. They really take apart the picture that is on the screen: every single letter of the mail list falls down. If nobody tidies up, the snake made of metal threads passes through, and wherever it goes, everything falls back into place. Now and then there are visitors: a whale, a spaceship, a message in a bottle, sometimes northern lights. If you do not want mails to be visible, choose “covered” and only strokes are shown. Move the mouse, and everything is back in its place.
 
 **For demonstrations there is the witch.** One click on the sign at the top left, and Postkontor is bewitched: instead of the real post there are mails from Count Nebelburg and the Dragon Hoard Bank. Nothing is sent or deleted, and the way back needs the PIN.
 
@@ -144,7 +144,7 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **While writing,** every mailbox has its own signature. Unfinished mails are kept as drafts in the mailbox, attachments travel along when you forward a mail, and a blind copy is visible to nobody but the sender. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
 
-**For security,** the route to Kontor is protected by a vault, the same steel door with four digits as in Kontor. After five wrong attempts it pauses, longer each time. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
+**For security,** the route to Kontor is protected by a vault, the same steel door with four digits as in Kontor. After five wrong attempts it pauses, longer each time. If nobody looks at the screen for a while, the screen saver starts (without it, everything blurs), and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
 
 **For the eye** there is a clock like the one in Kontor, next to it “In Time”, the time left in the year, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture.
 
