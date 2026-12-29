@@ -1,19 +1,19 @@
 /* Postkontor – Oberfläche „Horizont“, angeglichen an Kontor: Tafeln aus dunklem Glas, überall derselbe Abstand und Eckradius,
    Überschriften in der Titelschrift, Listen mit feinen Linien. Farbe steht nur noch da, wo sie etwas sagt (Postfach, dringend, Zustand).
    Dieses Blatt liegt über stil.css. Werte und Namen wie in Kontor: src/renderer/styles/horizont.css */
-:root { --grund: #07050d; --flaeche: #181222; --flaeche2: #150f20; --leiste: transparent; --text: #f6f3fc; --leise: #c0b8d1; --linie: rgba(214,200,255,.15);
+:root { --grund: #07050d; --flaeche: #181222; --flaeche2: #150f20; --leiste: transparent; --text: #f6f3fc; --leise: #c0b8d1; --linie: rgba(var(--ak3),.15);
   --lila-hell: #cbb8ff; --lila-hauch: #2b1d49; --rot: #ff8f9a; --radius: 18px; --luft: 14px;
   --hz-glas: linear-gradient(165deg, rgba(40,28,66,.80), rgba(15,10,26,.86) 60%, rgba(22,14,40,.84));
-  --hz-kante: inset 0 1px 0 rgba(255,255,255,.17), inset 0 0 0 1px rgba(196,170,255,.10), inset 0 -18px 34px -26px rgba(139,92,246,.55);
-  --hz-rand: rgba(190,165,255,.20); --schatten: 0 18px 40px -18px rgba(0,0,0,.85); --schatten-hoch: 0 26px 60px -20px rgba(0,0,0,.9); }
-body { background: radial-gradient(1100px 620px at 78% -12%, rgba(91,43,184,.26), transparent 70%), radial-gradient(900px 560px at 8% 112%, rgba(109,40,217,.18), transparent 70%), #07050d; }
+  --hz-kante: inset 0 1px 0 rgba(255,255,255,.17), inset 0 0 0 1px rgba(var(--ak3),.10), inset 0 -18px 34px -26px rgba(var(--ak),.55);
+  --hz-rand: rgba(var(--ak3),.20); --schatten: 0 18px 40px -18px rgba(0,0,0,.85); --schatten-hoch: 0 26px 60px -20px rgba(0,0,0,.9); }
+body { background: radial-gradient(1100px 620px at 78% -12%, rgba(var(--ak4),.26), transparent 70%), radial-gradient(900px 560px at 8% 112%, rgba(var(--ak4),.18), transparent 70%), #07050d; }
 
 /* Kopf: ohne harte Linie, wie in Kontor */
 .banner { background: linear-gradient(180deg, #07050d 62%, rgba(7,5,13,0)); border-bottom-color: transparent; border-image: none; padding-left: calc(var(--luft) + 6px); }
 .banner .marke b { font-size: 23px; }
 .pk-uhr, .pk-status, .mistral-knopf { background: rgba(255,255,255,.035) !important; border: 1px solid var(--hz-rand) !important; box-shadow: none !important; }
-.haus-knopf, .banner-haus, .dlg-haus, .hm-knopf { color: #e2d7ff; background: linear-gradient(145deg, #1a1428, #0c0915 60%, #130e20); border: 1px solid rgba(167,139,250,.42); box-shadow: inset 0 1px 0 rgba(196,181,253,.14), 0 8px 18px -12px #000; animation: none; }
-:is(.haus-knopf, .banner-haus, .dlg-haus, .hm-knopf):hover { color: #fff; border-color: rgba(196,181,253,.9); background: linear-gradient(145deg, #241a3b, #130e22 55%, #1b1430); box-shadow: inset 0 1px 0 rgba(196,181,253,.25), 0 0 20px -4px rgba(139,92,246,.6); transform: none; }
+.haus-knopf, .banner-haus, .dlg-haus, .hm-knopf { color: #e2d7ff; background: linear-gradient(145deg, #1a1428, #0c0915 60%, #130e20); border: 1px solid rgba(var(--ak2),.42); box-shadow: inset 0 1px 0 rgba(var(--ak3),.14), 0 8px 18px -12px #000; animation: none; }
+:is(.haus-knopf, .banner-haus, .dlg-haus, .hm-knopf):hover { color: #fff; border-color: rgba(var(--ak3),.9); background: linear-gradient(145deg, #241a3b, #130e22 55%, #1b1430); box-shadow: inset 0 1px 0 rgba(var(--ak3),.25), 0 0 20px -4px rgba(var(--ak),.6); transform: none; }
 
 /* Drei Tafeln, gleicher Abstand */
 .rahmen { grid-template-columns: 264px minmax(330px, 410px) minmax(0, 1fr); gap: var(--luft); padding: 4px var(--luft) var(--luft); }
@@ -21,12 +21,12 @@ body { background: radial-gradient(1100px 620px at 78% -12%, rgba(91,43,184,.26)
 .leiste { padding: 14px 12px 10px; } .liste, .lesen { overflow: hidden; } .lesen { overflow-y: auto; }
 
 /* Linke Tafel */
-.bereiche { background: rgba(7,5,13,.55); border: 1px solid rgba(190,165,255,.12); grid-template-columns: .7fr 1.35fr .95fr; }
-.bereiche button[aria-selected="true"] { background: linear-gradient(180deg, rgba(167,139,250,.42), rgba(109,40,217,.34)); box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px rgba(190,165,255,.28); }
+.bereiche { background: rgba(7,5,13,.55); border: 1px solid rgba(var(--ak3),.12); grid-template-columns: .7fr 1.35fr .95fr; }
+.bereiche button[aria-selected="true"] { background: linear-gradient(180deg, rgba(var(--ak2),.42), rgba(var(--ak4),.34)); box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px rgba(var(--ak3),.28); }
 .wz-kachel { padding: 8px 4px; gap: 5px; font-size: 12.5px; font-weight: 500; background: rgba(255,255,255,.035); border: 1px solid var(--hz-rand); box-shadow: none; } .wz-kachel svg { width: 15px; height: 15px; flex: none; }
-.wz-kachel:hover { background: rgba(167,139,250,.14); }
+.wz-kachel:hover { background: rgba(var(--ak2),.14); }
 .sicht { padding: 7px 12px 7px 11px; } .sicht:hover { background: rgba(255,255,255,.06); } .sicht svg { stroke: #d9cff0; opacity: .85; }
-.sicht.an { background: linear-gradient(180deg, rgba(167,139,250,.38), rgba(109,40,217,.24)); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(190,165,255,.3), 0 0 22px -8px #8b5cf6; } .sicht.an svg { stroke: #fff; opacity: 1; } .sicht.an b { color: #fff; }
+.sicht.an { background: linear-gradient(180deg, rgba(var(--ak2),.38), rgba(var(--ak4),.24)); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(var(--ak3),.3), 0 0 22px -8px rgb(var(--ak)); } .sicht.an svg { stroke: #fff; opacity: 1; } .sicht.an b { color: #fff; }
 .sicht span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .konto .punkt { width: 9px; height: 9px; box-shadow: none; } .konto .n { font-weight: 500; }
 .konto .zahl { background: none; border: 0; padding: 0; color: var(--leise); font-size: 12px; }
@@ -41,30 +41,30 @@ body { background: radial-gradient(1100px 620px at 78% -12%, rgba(91,43,184,.26)
 .lk-menue, .hm-menue { background: #181222; border: 1px solid var(--hz-rand); box-shadow: var(--schatten-hoch); }
 
 /* Mitte: ruhige Liste mit feinen Linien */
-.kopf { padding: 14px 14px 10px; } .kopf input { min-width: 0; background: var(--flaeche2); border-color: #4a3f61; } .kopf input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(124,58,237,.3); } .kopf .knopf { flex: none; }
+.kopf { padding: 14px 14px 10px; } .kopf input { min-width: 0; background: var(--flaeche2); border-color: #4a3f61; } .kopf input:focus { outline: none; border-color: rgb(var(--ak)); box-shadow: 0 0 0 3px rgba(var(--ak4),.3); } .kopf .knopf { flex: none; }
 .stand { padding-left: 18px; padding-right: 14px; color: var(--leise); }
 .mails { padding: 0 8px 10px; }
 .mail { margin: 0; padding: 11px 10px 11px 30px; border: 1px solid transparent; border-radius: 12px; gap: 3px 10px; }
 .mail:not([aria-selected="true"])::after { content: ""; position: absolute; left: 30px; right: 10px; bottom: -1px; height: 1px; background: var(--linie); }
 .mail::before { left: 11px; top: 17px; bottom: auto; width: 8px; height: 8px; border-radius: 50%; opacity: 1; }
-.mail .auswahl-haken { left: 7px; top: 13px; bottom: auto; margin: 0; width: 16px; height: 16px; transform: none; opacity: 0; z-index: 2; accent-color: #8b5cf6; } .mail .auswahl-haken:is(:checked, :focus-visible), .mail:hover .auswahl-haken { opacity: 1; }
+.mail .auswahl-haken { left: 7px; top: 13px; bottom: auto; margin: 0; width: 16px; height: 16px; transform: none; opacity: 0; z-index: 2; accent-color: rgb(var(--ak)); } .mail .auswahl-haken:is(:checked, :focus-visible), .mail:hover .auswahl-haken { opacity: 1; }
 .mail:hover::before, .mail:has(.auswahl-haken:checked)::before { opacity: 0; }
-.mail:hover { background: rgba(167,139,250,.10); }
+.mail:hover { background: rgba(var(--ak2),.10); }
 .mail .von, .mail .betreff { color: var(--leise); } .mail .von { color: #e6e0f2; } .mail.neu .von, .mail.neu .betreff { font-weight: 600; color: #fff; }
 .mail .zeit { text-align: right; } .mail .zeile-knoepfe { justify-self: end; }
 .mail:not(:hover):not([aria-selected="true"]) .zk:not(:focus-visible) { opacity: 0; }
 .mail .zk svg { stroke: #cbb8ff; } .mail .zk-loeschen:hover svg { stroke: #ff8f9a; }
-.mail[aria-selected="true"] { background: linear-gradient(180deg, rgba(167,139,250,.34), rgba(109,40,217,.20)); border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(190,165,255,.32), 0 0 22px -10px #8b5cf6; animation: none; }
+.mail[aria-selected="true"] { background: linear-gradient(180deg, rgba(var(--ak2),.34), rgba(var(--ak4),.20)); border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(var(--ak3),.32), 0 0 22px -10px rgb(var(--ak)); animation: none; }
 
 /* Rechts: die Mail wie ein Blatt */
 .mail-ansicht { max-width: 920px; padding: 0 30px 40px; }
 .ma-leiste { background: none; backdrop-filter: none; padding: 18px 0 14px; position: static; }
-.wz.wz-antworten, .wz.wz-antworten:hover { background: linear-gradient(180deg, #8b5cf6, #6d28d9); border: 1px solid #7c3aed; color: #fff; box-shadow: none; } .wz-antworten svg { stroke: #fff; } .wz-antworten:hover { filter: brightness(1.1); }
+.wz.wz-antworten, .wz.wz-antworten:hover { background: linear-gradient(180deg, rgb(var(--ak)), rgb(var(--ak4))); border: 1px solid rgb(var(--ak4)); color: #fff; box-shadow: none; } .wz-antworten svg { stroke: #fff; } .wz-antworten:hover { filter: brightness(1.1); }
 .tuer-griff, .tuer.offen .tuer-griff { min-height: 40px; border-radius: 10px; border: 1px solid var(--hz-rand); background: rgba(255,255,255,.05); box-shadow: none; padding: 0 14px; } .tuer.offen .tuer-griff span { display: inline; } .tuer.offen { flex: none; }
 .lesen .ma-betreff { font: 600 30px/1.2 var(--titel); letter-spacing: .005em; margin: 4px 0 18px; }
-.ma-bild { background: linear-gradient(160deg, #8b5cf6, #4c1d95); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.ma-bild { background: linear-gradient(160deg, rgb(var(--ak)), #4c1d95); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
 .ma-zeitstempel { background: none; border: 0; box-shadow: none; padding: 0; text-align: right; } .ma-tag { color: var(--leise); font-size: 12.5px; } .ma-uhr { color: var(--text); font-size: 13.5px; font-weight: 500; }
-.sw-kontakt-knopf { background: rgba(255,255,255,.04); border: 1px solid var(--hz-rand); color: var(--text); box-shadow: none; } .sw-kontakt-knopf svg { stroke: #cbb8ff; } .sw-kontakt-knopf:hover { background: rgba(167,139,250,.14); box-shadow: none; }
+.sw-kontakt-knopf { background: rgba(255,255,255,.04); border: 1px solid var(--hz-rand); color: var(--text); box-shadow: none; } .sw-kontakt-knopf svg { stroke: #cbb8ff; } .sw-kontakt-knopf:hover { background: rgba(var(--ak2),.14); box-shadow: none; }
 /* Werkzeuge: alle Wörter ausgeschrieben, so viele Reihen wie nötig */
 .tuer-schiene.als-banner { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; max-width: none; width: auto; height: auto; margin: 0; padding: 10px 12px; overflow: visible; position: relative; border: 0; border-bottom: 1px solid var(--linie); border-radius: 0; background: rgba(7,5,13,.45); }
 .als-banner .tuer-trenner, .als-banner .tuer-feld.rot::before { display: none; }
@@ -72,14 +72,14 @@ body { background: radial-gradient(1100px 620px at 78% -12%, rgba(91,43,184,.26)
 .als-banner .tuer-feld span { max-width: none; overflow: visible; white-space: nowrap; color: #e6e0f2; } .als-banner .tuer-feld svg { filter: none; }
 
 /* Labels: dunkles Glas, die Farbe steckt nur noch im Zeichen */
-.labels-raum { background: radial-gradient(1100px 620px at 78% -12%, rgba(91,43,184,.26), transparent 70%), #07050d; } .lr-kopf { border-bottom-color: transparent; } .lr-kopf h2 { font: 600 30px/1.2 var(--titel); } .lr-kopf input { background: var(--flaeche2); border-color: #4a3f61; }
+.labels-raum { background: radial-gradient(1100px 620px at 78% -12%, rgba(var(--ak4),.26), transparent 70%), #07050d; } .lr-kopf { border-bottom-color: transparent; } .lr-kopf h2 { font: 600 30px/1.2 var(--titel); } .lr-kopf input { background: var(--flaeche2); border-color: #4a3f61; }
 .lr-konto { padding: 16px 18px 18px; background: var(--hz-glas); border: 1px solid var(--hz-rand); border-radius: var(--radius); box-shadow: var(--hz-kante), var(--schatten); } .lr-inhalt { gap: var(--luft); padding-top: 8px; } .lr-konto h3 { color: var(--text); font-weight: 600; } .lr-punkt { box-shadow: none; }
-.lr-kachel, .lr-kachel.klein { background: rgba(255,255,255,.04); border: 1px solid var(--hz-rand); box-shadow: none; } .lr-kachel:hover { background: rgba(167,139,250,.14); border-color: rgba(190,165,255,.5); box-shadow: none; transform: none; } .lr-band { display: none; } .lr-kachel.klein { padding: 9px 10px; gap: 8px; grid-template-columns: 18px 1fr auto; } .lr-kachel.klein svg { width: 17px; height: 17px; } .lr-zahl b { color: var(--lila-hell); }
+.lr-kachel, .lr-kachel.klein { background: rgba(255,255,255,.04); border: 1px solid var(--hz-rand); box-shadow: none; } .lr-kachel:hover { background: rgba(var(--ak2),.14); border-color: rgba(var(--ak3),.5); box-shadow: none; transform: none; } .lr-band { display: none; } .lr-kachel.klein { padding: 9px 10px; gap: 8px; grid-template-columns: 18px 1fr auto; } .lr-kachel.klein svg { width: 17px; height: 17px; } .lr-zahl b { color: var(--lila-hell); }
 
 /* Fenster und Felder */
 dialog { background: linear-gradient(165deg, #211836, #130d20 60%, #181026) !important; border: 1px solid var(--hz-rand) !important; border-radius: var(--radius) !important; box-shadow: var(--hz-kante), var(--schatten-hoch) !important; }
 dialog h2 { font: 600 26px/1.2 var(--titel); }
-.knopf { background: rgba(255,255,255,.045); border-color: var(--hz-rand); } .knopf.haupt { background: linear-gradient(180deg, #8b5cf6, #6d28d9); border-color: #7c3aed; } .knopf.leise { background: transparent; }
+.knopf { background: rgba(255,255,255,.045); border-color: var(--hz-rand); } .knopf.haupt { background: linear-gradient(180deg, rgb(var(--ak)), rgb(var(--ak4))); border-color: rgb(var(--ak4)); } .knopf.leise { background: transparent; }
 dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) { background-color: var(--flaeche2); border-color: #4a3f61; }
 .toast { background: #181222; border: 1px solid var(--hz-rand); }
 
@@ -101,10 +101,6 @@ dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select,
    Sie tauchen hier nur auf, wenn man sie braucht: ohne Konto oder bei einem Hinweis zum Speicherort. */
 .leiste #konto-neu { display: none; } .leiste:not(:has(.konto)) #konto-neu { display: block; }
 .lk-rahmen { display: none; } .lk-rahmen:has(.lokal.hinweis-an), .lk-rahmen:has(.lk-menue:not([hidden])) { display: block; }
-.kopf #abholen { flex: none; width: 42px; padding: 0; justify-content: center; background: rgba(255,255,255,.035); border: 1px solid var(--hz-rand); color: #cfc2ff; }
-.kopf #abholen:hover { background: rgba(167,139,250,.14); } .kopf #abholen .ab-bild { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.kopf #abholen .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.kopf #abholen.laeuft .ab-bild { animation: dreh 2.4s linear infinite; } @media (prefers-reduced-motion: reduce) { .kopf #abholen.laeuft .ab-bild { animation: none; } }
 .ma-leiste .wz, .ma-leiste .tuer-griff { height: 40px; min-height: 40px; border-radius: 10px; }
 .ma-leiste .wz-loeschen:hover { background: rgba(255,107,107,.14); border-color: rgba(255,143,154,.45); color: #ffd9dc; }
 .lesen { container-type: inline-size; } @container (max-width: 640px) { .ma-leiste .wz-kurz span { display: none; } .ma-leiste .wz-kurz { padding: 0 11px; } }
@@ -123,8 +119,8 @@ dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select,
 .ma-leiste .wz-fertig svg { stroke: #6ee7b7; } .ma-leiste .wz-fertig[aria-pressed="true"] { background: rgba(52,211,153,.16); border-color: rgba(52,211,153,.5); color: #d9fbec; }
 
 /* ---------- Anhänge (1.7.0) ---------- */
-.mail-ansicht .anhaenge { gap: 10px; margin: 14px 0 4px; } .mail-ansicht .anhang { display: inline-flex; align-items: stretch; padding: 0; border-radius: 11px; overflow: hidden; max-width: 100%; background: linear-gradient(170deg, rgba(139,92,246,.2), rgba(139,92,246,.08)); border: 1px solid rgba(167,139,250,.45); font-size: 14px; }
-.anhang button { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; color: var(--text); font: inherit; padding: 9px 13px; cursor: pointer; min-width: 0; } .anhang button:hover { background: rgba(167,139,250,.18); } .anhang button:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: -2px; }
-.anhang svg, .mail .clip svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #f2c94c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .anhang .ah-ab { border-left: 1px solid rgba(167,139,250,.35); padding: 9px 11px; } .anhang .ah-ab svg { stroke: #cfc2ff; }
+.mail-ansicht .anhaenge { gap: 10px; margin: 14px 0 4px; } .mail-ansicht .anhang { display: inline-flex; align-items: stretch; padding: 0; border-radius: 11px; overflow: hidden; max-width: 100%; background: linear-gradient(170deg, rgba(var(--ak),.2), rgba(var(--ak),.08)); border: 1px solid rgba(var(--ak2),.45); font-size: 14px; }
+.anhang button { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; color: var(--text); font: inherit; padding: 9px 13px; cursor: pointer; min-width: 0; } .anhang button:hover { background: rgba(var(--ak2),.18); } .anhang button:focus-visible { outline: 2px solid var(--lila-hell); outline-offset: -2px; }
+.anhang svg, .mail .clip svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #f2c94c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .anhang .ah-ab { border-left: 1px solid rgba(var(--ak2),.35); padding: 9px 11px; } .anhang .ah-ab svg { stroke: #cfc2ff; }
 .ah-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .anhang small { color: var(--leise); white-space: nowrap; } .anhang .holt { opacity: .55; cursor: progress; }
 .mail .clip { margin: 0 5px 0 0; } .mail .clip svg { width: 15px; height: 15px; vertical-align: -2px; }

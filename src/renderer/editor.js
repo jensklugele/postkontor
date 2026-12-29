@@ -42,6 +42,10 @@
     anhaenge = []; vorKi = null; $('#sw-ki-zurueck').hidden = true; $('#sw-ki-stand').textContent = '';
     zeigeAnhaenge(); sync();
   }
+  /* Entwurf mit Schrift und Bildern zurückholen. DOMParser führt nichts aus und lädt nichts nach, danach bleibt nur Erlaubtes übrig. */
+  function ladenHtml(html) {
+    const d = new DOMParser().parseFromString(String(html || ''), 'text/html'); saeubern(d.body); laden(''); ed.replaceChildren(...[...d.body.childNodes].map(n => document.importNode(n, true))); sync();
+  }
   function inhalt() {
     const kopie = ed.cloneNode(true); saeubern(kopie);
     for (const z of kopie.querySelectorAll('.pk-zitat')) z.setAttribute('style', 'margin-top:12px;padding-left:10px;border-left:3px solid #c4b5fd;color:#555');
@@ -50,7 +54,7 @@
     const formatiert = kopie.querySelector('b,strong,i,em,u,s,font,span[style],img,ul,ol,h1,h2,h3,a') !== null;
     return { text: form.text.value, html: formatiert || kopie.querySelector('.pk-zitat') ? kopie.innerHTML : '', anhangIds: anhaenge.map(a => a.id) };
   }
-  window.swEditor = { laden, inhalt, leer: () => !form.text.value.trim() && !anhaenge.length && !ed.querySelector('img') };
+  window.swEditor = { laden, ladenHtml, anhaengen: (l) => { anhaenge.push(...l); zeigeAnhaenge(); }, inhalt, leer: () => !form.text.value.trim() && !anhaenge.length && !ed.querySelector('img') };
 
   ed.addEventListener('input', sync);
   ed.addEventListener('paste', (e) => {
@@ -115,8 +119,16 @@
   }
   $('#sw-bild').addEventListener('click', () => $('#sw-bild-datei').click());
   $('#sw-bild-datei').addEventListener('change', (e) => { [...e.target.files].forEach(bildEinfuegen); e.target.value = ''; });
-  ed.addEventListener('dragover', (e) => { if ([...e.dataTransfer.items].some(i => i.type.startsWith('image/'))) e.preventDefault(); });
-  ed.addEventListener('drop', (e) => { const b = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/')); if (b.length) { e.preventDefault(); b.forEach(bildEinfuegen); } });
+  /* Dateien einfach ins Schreibfenster ziehen: Sie werden zu Anhängen. Bilder in den Text gibt es über den Knopf „Bild“ oder mit Strg + V. */
+  const fenster = $('#schreiben'), mitDatei = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files'); let zieht = 0;
+  fenster.addEventListener('dragenter', (e) => { if (mitDatei(e)) { zieht++; fenster.classList.add('zieht'); } });
+  fenster.addEventListener('dragleave', (e) => { if (mitDatei(e) && --zieht <= 0) { zieht = 0; fenster.classList.remove('zieht'); } });
+  fenster.addEventListener('dragover', (e) => { if (mitDatei(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  fenster.addEventListener('drop', async (e) => {
+    zieht = 0; fenster.classList.remove('zieht'); if (!mitDatei(e)) return; e.preventDefault();
+    for (const f of [...e.dataTransfer.files]) { try { const a = await api().anhangGezogen(f); if (a) { anhaenge.push(a); zeigeAnhaenge(); } else if (f.type.startsWith('image/')) bildEinfuegen(f); } catch (x) { melden(fehler(x), 'schlecht'); } }
+  });
+  for (const t of ['dragover', 'drop']) addEventListener(t, (e) => { if (mitDatei(e)) e.preventDefault(); });      // daneben fallen lassen öffnet nichts
 
   /* ---------- Anhänge ---------- */
   function zeigeAnhaenge() {

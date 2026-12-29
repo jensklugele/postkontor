@@ -104,13 +104,13 @@ If the internet is down, the note waits and is delivered later by itself.
 
 <p align="center"><img src="bilder/kundenabgleich.png" alt="For Kontor: the customer was found and is preselected with their customer number" width="560"></p>
 
-## The machine in the banner
+## Glass, gold and four colour worlds
 
-<p align="center"><img src="bilder/googol-maschine.png" alt="Postkontor banner with the little googol machine between program name and clock" width="100%"></p>
+<p align="center"><img src="bilder/themen.png" alt="Postkontor in four colour worlds: Kontor in purple, gold and silver, steel, midnight" width="100%"></p>
 
-At the top of the program a little googol machine is running, a bow to the artwork by Daniel de Bruin. Each gear turns ten times slower than the one before it. The first takes six seconds per turn, the second a minute, the third ten minutes, and further back you cannot see any movement at all. In the original with its hundred gears, the first would have to turn a googol times, a one followed by a hundred zeros, before the last one turns once.
+The panels in Postkontor look like dark glass. Behind them a sheet of fine threads moves very calmly, and whatever is selected gets an edge of gold and silver. The menu entry "Aussehen" (appearance) offers four colour worlds: Kontor in purple, gold and silver, steel, and midnight. Edges, glass and spacing can be adjusted there too.
 
-To me the machine describes how Postkontor works: many small gears interlock, fetching, sorting, Mistral, address book and Kontor. At the front something is always moving, and at the very back the goal stands calm and firm: a tidy mailbox and the data at home. While fetching mail the machine speeds up and glows in the colour of the mailbox whose turn it is.
+Until version 1.7.0 a little gear machine was running at the top. It was pretty, but it sat exactly where people look for the button that fetches mail. That button is now where it belongs, right next to "write e-mail".
 
 ## What else is inside
 
@@ -118,9 +118,9 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **While reading,** Postkontor shows other people's mails in a sealed-off window so nothing harmful gets through, and only loads pictures from other servers if you want it to. Date and time are clearly visible at the top, and urgent mails or requests for a read receipt are clearly marked.
 
-**While tidying up,** one button slides out a bar for deleting, archiving, moving, flagging, printing or reporting a mail as spam. Anyone reported as spam once goes straight to the spam folder next time. If you like, search covers all folders at once.
+**While tidying up,** one button slides out a bar for deleting, archiving, moving, flagging, printing or reporting a mail as spam. Anyone reported as spam once goes straight to the spam folder next time. If you like, search covers all folders at once: subject, sender, text and the names of attachments.
 
-**While writing,** every mailbox has its own signature. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
+**While writing,** every mailbox has its own signature. Unfinished mails are kept as drafts in the mailbox, attachments travel along when you forward a mail, and a blind copy is visible to nobody but the sender. A mail can be marked urgent or sent with a request for a read receipt, and the Thunderbird address book is imported with one click.
 
 **For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
 
@@ -128,7 +128,7 @@ Besides the big things it is often the small ones that make the day nicer.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="A paper crane flies out of the server, becomes a rocket and vanishes into a black hole" width="640"></picture></p>
 
-**For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture, and of course the googol machine.
+**For the eye** there is a clock like the one in Kontor, the weather for Leipzig, a colourful timeline until the next fetch, when a small jet flies across the picture.
 
 ## How it came about
 

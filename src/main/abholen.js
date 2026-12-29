@@ -73,7 +73,7 @@ async function zerlegen(quelle, eintrag, eigene = []) {
     unzustellbar,
     messageId: p.messageId || (eintrag.envelope && eintrag.envelope.messageId) || '',
     vonName: von.name || null, vonAdresse: von.address || null,
-    an: adressen(p.to), cc: adressen(p.cc),
+    an: adressen(p.to), cc: adressen(p.cc), bcc: adressen(p.bcc), antwortAuf: typeof p.inReplyTo === 'string' ? p.inReplyTo.slice(0, 400) : null,
     betreff: p.subject || '',
     datum: p.date || eintrag.internalDate || null,
     text: p.text || null, html: typeof p.html === 'string' ? p.html : null,

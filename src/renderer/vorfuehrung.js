@@ -26,7 +26,8 @@ window.vorfuehrung = function vorfuehrung() {
     konten: async () => konten.map(k => ({ ...k, ungelesen: ung(k.id) })),
     kontoTesten: async () => ({ ok: true, mails: 128, ungelesen: 3 }),
     kontoSpeichern: async () => 0, kontoLoeschen: async () => {},
-    liste: async ({ bereich, kontoId, suche }) => mails
+    liste: async ({ bereich, kontoId, suche, filter }) => mails
+      .filter(x => filter === 'ungelesen' ? !x.gelesen : filter === 'anhang' ? x.anhaenge.length : true)
       .filter(x => kontoId ? x.konto_id === kontoId : (bereich === 'alle' || kontoVon(x.konto_id).bereich === bereich))
       .filter(x => !suche || (x.betreff + x.von_name).toLowerCase().includes(suche.toLowerCase()))
       .map(x => { const k = kontoVon(x.konto_id); return { ...x, konto: k.name, farbe: k.farbe, hat_anhang: x.anhaenge.length > 0 }; }),
@@ -53,6 +54,7 @@ window.vorfuehrung = function vorfuehrung() {
       { kdnr: '220', name: 'Hausverwaltung Nord GmbH', objekte: ['Ahornweg 7', 'Birkenweg 3'], passt: 110 },
       { kdnr: '57', name: 'WEG Lindenallee 12', objekte: ['Lindenallee 12'], passt: 0 }] }; },
     kiSchreiben: async (a) => { await new Promise(r => setTimeout(r, 900)); return { text: 'Hallo Frau Berger,\n\nich schaue mir das Licht im Treppenhaus Ahornweg 7 am Donnerstag an und tausche das Leuchtmittel im 2. OG.\n\nViele Grüße' }; },
+    anhaengeUebernehmen: async (id) => { await new Promise(r => setTimeout(r, 600)); return mails.find(y => y.id === id).anhaenge.map((a, i) => ({ id: 'u' + i, name: a.name, groesse: a.groesse || 90000 })); }, entwurf: async () => { await new Promise(r => setTimeout(r, 400)); return true; }, schreibsicherung: async () => null, postHinweis: async (an) => an !== false,
     anhang: async (id, i, art) => { await new Promise(r => setTimeout(r, 500)); return { name: 'Anschreiben.pdf', gespeichert: art === 'speichern' }; },
     anhaengeWaehlen: async (art) => art === 'ordner' ? [{ id: 'o1', name: 'Fotos Treppenhaus › 01.jpg', groesse: 2400000 }, { id: 'o2', name: 'Fotos Treppenhaus › 02.jpg', groesse: 2100000 }] : [{ id: 'd1', name: 'Angebot Leuchtmittel.pdf', groesse: 184000 }],
     tresor: async (a) => a.art === 'stand' ? { gesetzt: true } : { ok: true },

@@ -7,6 +7,7 @@
 <title>Postkontor</title>
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="horizont.css">
+<link rel="stylesheet" href="glas.css">
 </head>
 <body>
 <header class="banner">
@@ -18,7 +19,12 @@
       <svg class="sk-bild" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h11A1.5 1.5 0 0 1 17 6.5V9"/><path d="M3 6.5v10A1.5 1.5 0 0 0 4.5 18H10"/><path d="m3.5 6.5 6.5 5 6.5-5"/><path d="M19.6 11.4a1.6 1.6 0 0 1 2.3 2.3l-6.1 6.1-3.1.8.8-3.1z"/></svg>
       <span>E-Mail schreiben</span>
     </button>
-  <div class="maschine" id="maschine" role="img" aria-label="Googol-Maschine: Zahnräder, jedes zehnmal langsamer als das vorige"></div>
+  <button id="abholen" class="schreib-knopf banner-schreiben abhol-knopf" type="button" title="Senden und Empfangen: jetzt alle Postfächer abholen (F9). Neue Post kommt sonst von selbst.">
+      <span class="sk-glanz" aria-hidden="true"></span>
+      <svg class="sk-bild ab-bild" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.3-4.3L3.5 9M3.5 4v5h5M4 13a8 8 0 0 0 14.3 4.3l2.2-2.3M20.5 20v-5h-5"/></svg>
+      <span class="txt">Abholen</span>
+    </button>
+  <span class="banner-luecke" aria-hidden="true"></span>
   <button type="button" class="doppelt-knopf" id="doppelt-knopf" hidden title="Wirklich doppelte Mails: gleicher Absender, gleicher Betreff, gleicher Inhalt. Eine bleibt stehen, die Kopien gehen in den Papierkorb."><b id="doppelt-zahl">0</b><span>doppelte Mails erkannt</span><em>Jetzt löschen</em></button>
   <div class="banner-apps" aria-label="Auf einen Blick">
     <div class="pk-uhr" id="pk-uhr"></div>
@@ -54,8 +60,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M4 7h4M4 12h4M4 17h4"/><circle cx="13" cy="10" r="2.3"/><path d="M9.5 16.5c.6-2 2-3 3.5-3s2.9 1 3.5 3"/></svg><span>Adressbuch</span></button>
     </div>
     <div class="leiste-mitte">
-      <nav id="sichten" class="sichten" aria-label="Ordner"></nav>
-      <nav id="konten" class="konten" aria-label="Konten"></nav>
+      <h2 class="leiste-titel">Postfächer</h2>
+      <nav id="konten" class="konten" aria-label="Postfächer"></nav>
+      <h2 class="leiste-titel" id="sichten-titel">Ordner</h2>
+      <nav id="sichten" class="sichten" aria-labelledby="sichten-titel"></nav>
     </div>
     <div class="postweg" id="postweg" role="img" aria-label="Postkontor ruht"></div>
     <button type="button" id="unz-knopf" class="unz-knopf" title="Mails aus allen Konten, die ihren Empfänger nicht erreicht haben"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V11"/><path d="M3 6.5v10A1.5 1.5 0 0 0 4.5 18H11M3.5 6.5 12 12.5l8.5-6M15 15l6 6M21 15l-6 6"/></svg><span>Nicht angekommen</span><b id="unz-zahl" hidden></b></button>
@@ -77,14 +85,14 @@
         <b>Lokal gespeichert</b><span id="lk-ort" class="lk-ort">…</span>
       </button>
     </div>
-    <div class="fuss"><span id="version">Postkontor 1.7.0 · JK Soft</span></div>
+    <div class="fuss"><span id="version">Postkontor 1.8.0 · JK Soft</span></div>
   </aside>
 
   <section class="liste" aria-label="Mails">
     <header class="kopf">
-      <input id="suche" type="search" placeholder="Suchen: Absender, Betreff …" aria-label="Mails durchsuchen">
-      <button id="abholen" class="knopf leise" type="button" title="Jetzt abholen (neue Post kommt sonst von selbst)" aria-label="Jetzt abholen"><svg class="ab-bild" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.3-4.3L3.5 9M3.5 4v5h5M4 13a8 8 0 0 0 14.3 4.3l2.2-2.3M20.5 20v-5h-5"/></svg><span class="ring" aria-hidden="true"></span><span class="txt">Abholen</span></button>
+      <input id="suche" type="search" placeholder="Suchen, auch im Text und in Anhängen …" aria-label="Mails durchsuchen">
     </header>
+    <div class="filter" id="filter" role="radiogroup" aria-label="Liste eingrenzen"><button type="button" role="radio" aria-checked="true" data-filter="">Alle</button><button type="button" role="radio" aria-checked="false" data-filter="ungelesen">Ungelesen</button><button type="button" role="radio" aria-checked="false" data-filter="anhang">Mit Anhang</button></div>
     <div id="laser" class="laser" aria-hidden="true"><span></span></div>
     <div id="stand" class="stand" aria-live="polite"></div>
     <ol id="mails" class="mails"></ol>
@@ -265,7 +273,8 @@
       <label>Telefon<input id="swk-telefon" autocomplete="off"></label>
       <div class="swk-fuss"><span id="swk-stand" class="klein" role="status"></span><button type="button" class="knopf leise" id="swk-weg">Abbrechen</button><button type="button" class="knopf haupt" id="swk-speichern">Kontakt speichern</button></div>
     </div>
-    <label>Kopie<input name="cc" autocomplete="off"></label>
+    <div class="sw-an-zeile"><label>Kopie<input name="cc" autocomplete="off"></label><button type="button" class="sw-kontakt-knopf" id="sw-bcc-knopf" aria-expanded="false" aria-controls="sw-bcc" title="Blindkopie: Die anderen Empfänger sehen diese Adressen nicht"><span>Blindkopie</span></button></div>
+    <label id="sw-bcc" hidden>Blindkopie<input name="bcc" autocomplete="off" placeholder="sieht kein anderer Empfänger"></label>
     <label>Betreff<input name="betreff" autocomplete="off"></label>
     <div class="sw-text">
       <span class="sw-text-titel" id="sw-text-titel">Text</span>
@@ -317,15 +326,38 @@
       <label class="schalter dringend"><input type="checkbox" name="dringend"><span>❗ Dringend</span></label>
       <label class="schalter lese"><input type="checkbox" name="lesebestaetigung"><span>✓ Lesebestätigung anfordern</span></label>
     </div>
-      <button type="button" id="sw-abbrechen" class="knopf leise">Verwerfen</button>
+      <button type="button" id="sw-abbrechen" class="knopf leise">Schließen</button>
+      <button type="button" id="sw-entwurf" class="knopf" title="Als Entwurf speichern (Strg + S)">Entwurf speichern</button>
       <button type="submit" id="sw-senden" class="knopf haupt">Senden</button>
     </div>
   </form>
 </dialog>
+<dialog id="sw-frage" class="schmal" aria-labelledby="sf-titel">
+  <form method="dialog">
+    <h2 id="sf-titel">Was soll mit der Mail passieren?</h2>
+    <p class="tr-text">Du hast angefangen zu schreiben. Als Entwurf liegt sie im Ordner „Entwürfe“ und lässt sich jederzeit weiterschreiben.</p>
+    <div class="knoepfe"><button type="submit" class="knopf leise" value="weg">Verwerfen</button><span></span><button type="submit" class="knopf" value="weiter">Weiterschreiben</button><button type="submit" class="knopf haupt" value="entwurf" autofocus>Entwurf speichern</button></div>
+  </form>
+</dialog>
+<dialog id="aussehen" class="aussehen" aria-labelledby="as-titel">
+  <form method="dialog">
+    <button type="button" class="dlg-haus" data-haus title="Zur Startseite (Alt + Pos1)" aria-label="Zur Startseite"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Start</span></button>
+    <h2 id="as-titel">Aussehen</h2>
+    <h3 id="as-t1">Thema</h3><div class="as-themen" id="as-themen" role="radiogroup" aria-labelledby="as-t1"></div>
+    <div class="as-reihen">
+      <div><h3 id="as-t2">Laserkanten</h3><div class="wahl" id="as-kanten" role="radiogroup" aria-labelledby="as-t2"></div></div>
+      <div><h3 id="as-t3">Glas</h3><div class="wahl" id="as-glas" role="radiogroup" aria-labelledby="as-t3"></div></div>
+      <div><h3 id="as-t4">Zeilen in der Liste</h3><div class="wahl" id="as-dichte" role="radiogroup" aria-labelledby="as-t4"></div></div>
+      <div><h3 id="as-t5">Hinweis bei neuer Post</h3><div class="wahl" id="as-hinweis" role="radiogroup" aria-labelledby="as-t5"></div></div>
+    </div>
+    <div class="knoepfe"><button type="button" class="knopf leise" id="as-normal">Wie am Anfang</button><span></span><button type="submit" class="knopf haupt">Fertig</button></div>
+  </form>
+</dialog>
 <div id="sg-ansage" class="sr-nur" aria-live="assertive"></div>
 <script src="vorfuehrung.js"></script>
+<script src="aussehen.js"></script>
 <script src="uhr.js"></script>
-<script src="maschine.js"></script>
+<script src="ladezeichen.js"></script>
 <script src="doppelte.js"></script>
 <script src="sperre.js"></script>
 <script src="mac.js"></script>

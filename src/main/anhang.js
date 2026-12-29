@@ -20,6 +20,7 @@ function sichererName(name) {
 /* Dieselbe Auswahl und Reihenfolge wie beim Abholen, damit die Nummer passt */
 const auswahl = (p) => (p.attachments || []).filter(a => a.contentDisposition !== 'inline' || !a.cid);
 
+/* nummer = null: alle Anhänge auf einmal, zum Weiterleiten */
 async function holen(verbindung, fundorte, nummer, erwartet = {}) {
   const fehler = [];
   for (const f of fundorte) {
@@ -31,7 +32,9 @@ async function holen(verbindung, fundorte, nummer, erwartet = {}) {
         if (Number(c.mailbox.uidValidity) !== Number(f.uidvalidity)) throw new Error('Das Postfach hat sich verändert. Bitte einmal abholen.');
         const m = await c.fetchOne(String(f.uid), { source: true }, { uid: true });
         if (!m || !m.source) throw new Error('Die Mail liegt nicht mehr an dieser Stelle. Bitte einmal abholen.');
-        const liste = auswahl(await simpleParser(m.source, { skipImageLinks: true })), a = liste[nummer];
+        const liste = auswahl(await simpleParser(m.source, { skipImageLinks: true }));
+        if (nummer == null) return liste.map(a => ({ name: sichererName(a.filename || 'Anhang'), inhalt: a.content }));
+        const a = liste[nummer];
         if (!a || (erwartet.name && (a.filename || 'Anhang') !== erwartet.name)) throw new Error('Der Anhang wurde in der Mail nicht gefunden.');
         return { name: sichererName(a.filename || 'Anhang'), inhalt: a.content };
       } finally { lock.release(); }

@@ -40,14 +40,16 @@ function bilderAlsAnhang(html) {
 
 const GRENZE = 24 * 1024 * 1024;   // viele Anbieter nehmen nicht mehr als 25 MB
 
-function nachricht(konto, entwurf) {
-  const an = adressenPruefen(entwurf.an, true);
-  const cc = adressenPruefen(entwurf.cc, false);
+/* nurEntwurf: zum Ablegen in „Entwürfe“. Da darf noch alles fehlen, und die Signatur kommt erst beim Senden dazu. */
+function nachricht(konto, entwurf, nurEntwurf = false) {
+  const bcc = nurEntwurf ? String(entwurf.bcc || '').trim() : adressenPruefen(entwurf.bcc, false);
+  const an = nurEntwurf ? String(entwurf.an || '').trim() : adressenPruefen(entwurf.an, !bcc);
+  const cc = nurEntwurf ? String(entwurf.cc || '').trim() : adressenPruefen(entwurf.cc, false);
   const betreff = String(entwurf.betreff || '').trim();
-  if (!betreff) throw new Error('Bitte einen Betreff eintragen.');
+  if (!betreff && !nurEntwurf) throw new Error('Bitte einen Betreff eintragen.');
   const text = String(entwurf.text || '').replace(/\r\n/g, '\n').trimEnd();
-  if (!text.trim() && !/<img/i.test(String(entwurf.html || '')) && !(entwurf.anhaenge || []).length) throw new Error('Die Mail ist leer.');
-  const signatur = String(konto.signatur || '').trim();
+  if (!nurEntwurf && !text.trim() && !/<img/i.test(String(entwurf.html || '')) && !(entwurf.anhaenge || []).length) throw new Error('Die Mail ist leer.');
+  const signatur = nurEntwurf ? '' : String(konto.signatur || '').trim();
   let html, bilder = [];
   if (entwurf.html && String(entwurf.html).trim()) {
     const sauber = htmlSaeubern(entwurf.html);
@@ -61,7 +63,7 @@ function nachricht(konto, entwurf) {
   if (groesse > GRENZE) throw new Error(`Die Anhänge sind zusammen ${Math.round(groesse / 1048576)} MB groß. Viele Postfächer nehmen höchstens 25 MB an. Bitte weniger oder kleinere Dateien anhängen.`);
   return {
     from: { name: konto.absendername || konto.name, address: konto.adresse },
-    to: an, cc: cc || undefined, subject: betreff,
+    to: an || undefined, cc: cc || undefined, bcc: bcc || undefined, subject: betreff,
     text: mitSignatur(text, signatur),
     html, attachments: [...bilder, ...dateien].length ? [...bilder, ...dateien] : undefined,
     inReplyTo: entwurf.inReplyTo || undefined,
@@ -79,6 +81,23 @@ function mitSignatur(text, signatur) {
   if (!m) return `${text}\n\n-- \n${signatur}`;
   const i = m.index;
   return `${text.slice(0, i).trimEnd()}\n\n-- \n${signatur}${text.slice(i)}`;
+}
+
+/* Die Kopie für „Gesendet“ und Entwürfe behalten die Blindkopie-Zeile, die verschickte Mail nie */
+async function bauen(msg, mitBcc = false) { const m = new MailComposer(msg).compile(); if (mitBcc) m.keepBcc = true; return m.build(); }
+
+/* Entwurf auf dem Mailserver ablegen, damit er auch am Handy und im Webmail liegt */
+async function entwurfAblegen(konto, passwort, entwurf, ziel = null) {
+  const roh = await bauen(nachricht(konto, entwurf, true), true), t = process.env.POSTKONTOR_TEST_OHNE_TLS === '1' && konto.imap_host === 'localhost';
+  const c = new ImapFlow({ host: konto.imap_host, port: Number(konto.imap_port) || 993, secure: !t, doSTARTTLS: t ? false : undefined,
+    auth: { user: konto.benutzer, pass: passwort }, logger: false, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' } });
+  c.on('error', () => {});
+  try {
+    await c.connect();
+    if (!ziel) { const l = await c.list(), o = l.find(x => x.specialUse === '\\Drafts') || l.find(x => /^(entw(ü|ue)rfe|drafts|inbox[./](drafts|entw(ü|ue)rfe))$/i.test(x.path)); ziel = o ? o.path : 'Entwürfe'; if (!o) await c.mailboxCreate(ziel).catch(() => {}); }
+    const r = await c.append(ziel, roh, ['\\Draft', '\\Seen']); if (!r) throw new Error('Der Mailserver hat den Entwurf nicht angenommen.');
+    await c.logout(); return { ordner: ziel, roh };
+  } catch (e) { try { c.close(); } catch {} throw new Error('Entwurf konnte nicht gespeichert werden: ' + String(e.responseText || e.message || e).slice(0, 160)); }
 }
 
 /* ziel: bekannter Ordner „Gesendet“; ohne Angabe wird er auf dem Server gesucht */
@@ -112,9 +131,11 @@ async function verschicken(konto, passwort, entwurf) {
     auth: { user: konto.benutzer, pass: passwort }, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' },
     connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 60000
   });
-  const roh = await new MailComposer(msg).compile().build();
+  /* Versand und Kopie brauchen dieselbe Kennung, sonst gäbe es die Mail zweimal */
+  msg.messageId = `<${require('node:crypto').randomUUID()}@${String(konto.adresse).split('@')[1] || 'postkontor'}>`; msg.date = new Date();
+  const roh = await bauen(msg), kopie = msg.bcc ? await bauen(msg, true) : null;
   let info;
-  try { info = await transport.sendMail({ envelope: { from: konto.adresse, to: [msg.to, msg.cc].filter(Boolean).join(', ').split(/,\s*/).map(a => (a.match(/<([^>]+)>/) || [null, a])[1].trim()) }, raw: roh }); }
+  try { info = await transport.sendMail({ envelope: { from: konto.adresse, to: [msg.to, msg.cc, msg.bcc].filter(Boolean).join(', ').split(/,\s*/).map(a => (a.match(/<([^>]+)>/) || [null, a])[1].trim()) }, raw: roh }); }
   catch (e) {
     const s = String(e.response || e.message || e);
     if (/auth|535|534/i.test(s)) throw new Error('Der Mailserver hat die Anmeldung zum Senden abgelehnt. Passwort prüfen.');
@@ -124,7 +145,7 @@ async function verschicken(konto, passwort, entwurf) {
   /* Einzelne Empfänger können sofort abgelehnt werden, während die Mail an die anderen rausgeht */
   const abgelehnt = (info.rejected || []).map(a => String(a.address || a));
   const mid = /^message-id:\s*(<[^>\s]+>)/im.exec(roh.subarray(0, 20000).toString('latin1'));
-  return { ok: true, messageId: mid ? mid[1] : info.messageId, an: msg.to, abgelehnt, roh };
+  return { ok: true, messageId: mid ? mid[1] : info.messageId, an: msg.to || msg.bcc, abgelehnt, roh: kopie || roh };
 }
 async function senden(konto, passwort, entwurf) {
   const { roh, ...r } = await verschicken(konto, passwort, entwurf);
@@ -168,4 +189,4 @@ async function lesebestaetigung(konto, passwort, n) {
   return { ok: true, an };
 }
 
-module.exports = { senden, verschicken, gesendetAblegen, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh, htmlSaeubern, bilderAlsAnhang };
+module.exports = { entwurfAblegen, senden, verschicken, gesendetAblegen, nachricht, adressenPruefen, mitSignatur, lesebestaetigung, lesebestaetigungRoh, htmlSaeubern, bilderAlsAnhang };

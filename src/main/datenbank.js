@@ -52,6 +52,8 @@ alter table nachrichten add column if not exists dringend boolean not null defau
 alter table nachrichten add column if not exists ki_stand int not null default 0;
 update nachrichten set dringend = true where not dringend and gelesen = false and datum > now() - interval '30 days'
   and betreff ~* '(wasserschaden|rohrbruch|notfall|notdienst|havarie|dringend|eilt|sofort|wichtig|gasgeruch|stromausfall|heizungsausfall)';
+alter table nachrichten add column if not exists bcc text;
+alter table nachrichten add column if not exists antwort_auf text;
 alter table nachrichten add column if not exists lesebestaetigung_an text;
 alter table nachrichten add column if not exists lesebestaetigung text;
 alter table nachrichten add column if not exists ablage text;
@@ -241,6 +243,11 @@ async function oeffnen({ ordner, paket } = {}) {
     /* Letzter vollständig abgeholter Stand je Ordner (UIDVALIDITY/UIDNEXT/Anzahl), damit Unverändertes übersprungen wird */
     async ordnerStaende(kontoId) { return new Map((await q('select pfad, stand from ordner where konto_id = $1 and stand is not null', [kontoId])).map(r => [r.pfad, r.stand])); },
     async ordnerStandMerken(kontoId, pfad, stand) { await q('update ordner set stand = $3 where konto_id = $1 and pfad = $2', [kontoId, pfad, stand || null]); },
+    async ordnerMitArt(kontoId, art) { const r = await q(`select pfad from ordner where konto_id = $1 and art = $2 order by reihenfolge limit 1`, [kontoId, art]); return r[0] ? r[0].pfad : null; },
+    /* Was ist seit diesem Zeitpunkt neu im Posteingang? Für den Hinweis bei neuer Post */
+    async neuImEingang(seit) { return q(`select n.id, coalesce(nullif(n.von_name, ''), n.von_adresse) as von, n.betreff from nachrichten n where n.eingang > $1 and not n.gelesen and n.datum > now() - interval '2 days' and exists (select 1 from fundorte f where f.nachricht_id = n.id and f.ordner = 'INBOX') order by n.datum desc limit 20`, [seit]); },
+    async merkerLesen(k) { const r = await q('select wert from merker where schluessel = $1', [k]); return r[0] ? r[0].wert : null; },
+    async merkerSetzen(k, wert) { if (wert == null) await q('delete from merker where schluessel = $1', [k]); else await q('insert into merker (schluessel, wert) values ($1, $2) on conflict (schluessel) do update set wert = excluded.wert', [k, String(wert)]); },
     async gesendetOrdner(kontoId) { const r = await q(`select pfad from ordner where konto_id = $1 and art = 'gesendet' order by reihenfolge limit 1`, [kontoId]); return r[0] ? r[0].pfad : null; },
     /* Gerade gesendet: sofort in „Gesendet“ zeigen, noch bevor der Server die Kopie hat. Der Fundort ist vorläufig
        (UIDVALIDITY 0, die es auf keinem Server gibt) und wird beim nächsten Abgleich durch den echten ersetzt. */
@@ -270,12 +277,12 @@ async function oeffnen({ ordner, paket } = {}) {
         let n = await t('select id from nachrichten where message_id = $1', [mid]);
         if (m.unzustellbar) await unzEintragen(t, mid, m.unzustellbar, m.datum);
         if (n.length) ergebnis = 'doppelt';
-        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an)
-                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id`,
+        else n = await t(`insert into nachrichten (message_id, von_name, von_adresse, an, cc, betreff, datum, text, html, anhaenge, groesse, gelesen, dringend, lesebestaetigung_an, bcc, antwort_auf)
+                          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
           [mid, m.vonName || null, m.vonAdresse || null, m.an || null, m.cc || null, m.betreff || '', m.datum || null,
            m.text || null, m.html || null, JSON.stringify(m.anhaenge || []), m.groesse || null, !!m.gelesen, !!m.dringend || WICHTIG.test(m.betreff || ''),
            // war die Mail beim Abholen schon gelesen (z. B. am Handy), wird nicht mehr nachgefragt
-           m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null]);
+           m.lesebestaetigungAn && !m.gelesen ? m.lesebestaetigungAn : null, m.bcc || null, m.antwortAuf || null]);
         await t('insert into fundorte (nachricht_id, konto_id, ordner, uidvalidity, uid) values ($1,$2,$3,$4,$5)', [n[0].id, kontoId, ordner, uidvalidity, uid]);
         return ergebnis;
       });
@@ -320,7 +327,7 @@ async function oeffnen({ ordner, paket } = {}) {
     async unzustellbarErledigt(empfaenger, schluessel, wert = true) { await q('update unzustellbar set erledigt = $3 where empfaenger = $1 and meldung_id = any($2::text[])', [String(empfaenger || ''), schluessel || [], !!wert]); },
 
     /* ---------- Anzeigen ---------- */
-    async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null, sicht = 'eingang' } = {}) {
+    async liste({ bereich = 'alle', kontoId = null, suche = '', ordner = null, sicht = 'eingang', filter = '' } = {}) {
       const w = [], p = [];
       const allesDurchsuchen = !ordner && suche && suche.trim();
       if (ordner && ordner.kontoId && ordner.pfad) {
@@ -339,7 +346,12 @@ async function oeffnen({ ordner, paket } = {}) {
         if (!kontoId && bereich === 'geschaeftlich') w.push(`g.gesch`);
         if (!kontoId && bereich === 'privat') w.push(`not g.gesch`);
       }
-      if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
+      /* Jedes Wort muss vorkommen, egal wo: Betreff, Absender, Empfänger, Text oder Name eines Anhangs */
+      if (suche && suche.trim()) for (const wort of suche.trim().split(/\s+/).slice(0, 8)) {
+        p.push('%' + wort.replace(/[\\%_]/g, '\\$&') + '%'); const x = '$' + p.length;
+        w.push(`(n.betreff ilike ${x} or n.von_name ilike ${x} or n.von_adresse ilike ${x} or n.an ilike ${x} or n.cc ilike ${x} or n.text ilike ${x} or n.anhaenge::text ilike ${x})`);
+      }
+      if (filter === 'ungelesen') w.push('not n.gelesen'); else if (filter === 'anhang') w.push('jsonb_array_length(n.anhaenge) > 0');
       await einordnen();
       const rows = await q(`
         select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.bearbeitet, n.dringend, n.zurueck_bis,
@@ -557,9 +569,9 @@ async function oeffnen({ ordner, paket } = {}) {
     },
     async wiederDa(seit) { return (await q('select count(*)::int as n from nachrichten where zurueck_bis > $1 and zurueck_bis <= now()', [new Date(seit).toISOString()]))[0].n; },
     /* Zahlen für die Ordner links */
-    async sichten({ bereich = 'alle' } = {}) {
+    async sichten({ bereich = 'alle', kontoId = null } = {}) {
       await einordnen();
-      const b = bereich === 'geschaeftlich' ? 'and g.gesch' : bereich === 'privat' ? 'and not g.gesch' : '';
+      const b = Number(kontoId) ? `and g.anzeige_id = ${Math.trunc(Number(kontoId))}` : bereich === 'geschaeftlich' ? 'and g.gesch' : bereich === 'privat' ? 'and not g.gesch' : '';
       /* Jede Zahl für sich über ihren kleinen Index: Diese Abfrage läuft bei jedem Klick mit */
       const z = (wo, von = 'nachrichten n') => `(select count(distinct n.id)::int from ${von} join pk_einordnung g on g.id = n.id where ${wo} ${b})`;
       return (await q(`select

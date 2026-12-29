@@ -104,13 +104,13 @@ Ist das Internet einmal weg, wartet die Notiz und wird von selbst nachgereicht.
 
 <p align="center"><img src="bilder/kundenabgleich.png" alt="Für Kontor: Der Kunde wurde in Kontor gefunden und ist mit Kundennummer vorausgewählt" width="560"></p>
 
-## Die Maschine im Banner
+## Glas, Gold und vier Farbwelten
 
-<p align="center"><img src="bilder/googol-maschine.png" alt="Banner von Postkontor mit der kleinen Googol-Maschine zwischen Programmname und Uhr" width="100%"></p>
+<p align="center"><img src="bilder/themen.png" alt="Postkontor in vier Farbwelten: Kontor in Lila, Gold und Silber, Stahl, Mitternacht" width="100%"></p>
 
-Oben im Programm läuft eine kleine Googol-Maschine, eine Verbeugung vor dem Kunstwerk von Daniel de Bruin. Jedes Zahnrad dreht sich zehnmal langsamer als das vorige. Das erste schafft eine Runde in sechs Sekunden, das zweite in einer Minute, das dritte in zehn Minuten, und weiter hinten sieht man keine Bewegung mehr. Beim Original mit hundert Rädern müsste das erste ein Googol Mal herum, eine Eins mit hundert Nullen, bis sich das letzte einmal dreht.
+Die Flächen in Postkontor sehen aus wie dunkles Glas. Dahinter bewegt sich ganz ruhig eine Bahn aus feinen Fäden, und was gerade ausgewählt ist, bekommt eine Kante aus Gold und Silber. Unter „Aussehen“ im Menü stehen vier Farbwelten zur Wahl: Kontor in Lila, Gold und Silber, Stahl und Mitternacht. Kanten, Glas und Abstände lassen sich dort ebenfalls einstellen.
 
-Für mich beschreibt die Maschine, wie Postkontor arbeitet: Viele kleine Räder greifen ineinander, Abholen, Sortieren, Mistral, Adressbuch und Kontor. Vorne dreht sich ständig etwas, ganz hinten steht das Ziel ruhig und fest, Ordnung im Postfach und die Daten zu Hause. Beim Abholen legt die Maschine zu und leuchtet in der Farbe des Postfachs, das gerade dran ist. Auch sonst sitzen überall kleine Zahnräder: an den Zahlen der Postfächer, am Absenderbild und als Zeichen, dass Postkontor gerade arbeitet.
+Oben lief bis Version 1.7.0 eine kleine Zahnradmaschine. Sie war hübsch, stand aber genau dort, wo man den Knopf zum Abholen sucht. Jetzt sitzt er da, wo er hingehört: gleich neben „E-Mail schreiben“.
 
 ## Was sonst noch alles drinsteckt
 
@@ -118,21 +118,21 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Beim Lesen** zeigt Postkontor fremde Mails in einem abgeschotteten Fenster, damit nichts Schädliches durchkommt, und Bilder von fremden Servern lädt es erst, wenn man das will. Datum und Uhrzeit stehen gut sichtbar oben, und bei dringenden Mails oder einer Bitte um Lesebestätigung gibt es einen klaren Hinweis.
 
-**Beim Aufräumen** fährt mit einem Knopf eine Leiste heraus, mit der man eine Mail löscht, archiviert, verschiebt, markiert, ausdruckt oder als Spam meldet. Wer einmal als Spam gemeldet wurde, landet beim nächsten Mal von selbst im Spam-Ordner. Gesucht wird auf Wunsch über alle Ordner gleichzeitig.
+**Beim Aufräumen** fährt mit einem Knopf eine Leiste heraus, mit der man eine Mail löscht, archiviert, verschiebt, markiert, ausdruckt oder als Spam meldet. Wer einmal als Spam gemeldet wurde, landet beim nächsten Mal von selbst im Spam-Ordner. Gesucht wird auf Wunsch über alle Ordner gleichzeitig, und zwar in Betreff, Absender, Text und den Namen der Anhänge.
 
-**Beim Schreiben** bekommt jedes Postfach seine eigene Signatur. Eine Mail lässt sich als dringend markieren oder mit Bitte um Lesebestätigung verschicken, und das Adressbuch aus Thunderbird holt man mit einem Klick herüber.
+**Beim Schreiben** bekommt jedes Postfach seine eigene Signatur. Angefangene Mails liegen als Entwurf im Postfach, Anhänge gehen beim Weiterleiten mit, und eine Blindkopie sieht außer dem Absender niemand. Eine Mail lässt sich als dringend markieren oder mit Bitte um Lesebestätigung verschicken, und das Adressbuch aus Thunderbird holt man mit einem Klick herüber.
 
 **Für die Sicherheit** ist der Weg zu Kontor mit einem Tresor-Code geschützt. Schaut eine Weile niemand auf den Bildschirm, verschwimmt alles, und nach fünf Minuten sperrt sich das Programm. In jedem Fenster gibt es ein kleines Häuschen und „Abbrechen“, damit man nie festhängt und immer mit einem Klick zurück zur Arbeit kommt.
 
-**Links stehen die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest, über alle Postfächer hinweg. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
+**Links stehen oben die Postfächer und darunter die Ordner**, wie man sie kennt: Posteingang, Markiert, Zurückgestellt, Gesendet, Entwürfe und auf Wunsch der Rest. Sie gelten für alle Postfächer zusammen oder nur für das ausgewählte. Eine Mail, die heute nicht dran ist, stellt man zurück, und sie kommt zur gewählten Zeit wieder herein.
 
-**Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Was noch fehlt, steht ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
+**Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Woran ich ein Mailprogramm messe, steht im [Prüfauftrag](docs/PRUEFAUFTRAG-MAILPROGRAMM.md), und was noch fehlt, ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
 
 **Eine Mail wird nicht einfach verschickt.** Aus dem kleinen Server unten links fliegt ein Papierkranich. Im Flug verwandelt er sich in eine Rakete aus feinen Linien, zündet und schießt los. Vor ihm reißt ein schwarzes Loch auf, schluckt ihn und zieht sich zu einem Punkt zusammen. Weg ist die Post. Verwandeln darf er sich erst, wenn die Mail wirklich raus ist. Klappt es nicht, fliegt er zurück in den Server, und das Schreibfenster geht zum Nachbessern wieder auf. Wer es eilig hat, klickt einmal.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/postflug.jpg"><img src="bilder/postflug.gif" alt="Ein Papierkranich fliegt aus dem Server, wird zur Rakete und verschwindet in einem schwarzen Loch" width="640"></picture></p>
 
-**Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt, und natürlich die Googol-Maschine.
+**Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt.
 
 ## Wie es entstanden ist
 

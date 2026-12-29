@@ -1,6 +1,6 @@
 'use strict';
 /* Brücke zur Oberfläche: nur fest benannte Funktionen, kein Zugriff auf Node. */
-const { contextBridge, ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame, webUtils } = require('electron');
 const auf = (kanal) => (fn) => { const h = (_e, d) => fn(d); ipcRenderer.on(kanal, h); return () => ipcRenderer.removeListener(kanal, h); };
 contextBridge.exposeInMainWorld('post', {
   beimMenue: auf('post:menue'),
@@ -65,6 +65,12 @@ contextBridge.exposeInMainWorld('post', {
   kiSchreiben: (a) => ipcRenderer.invoke('post:ki-schreiben', a),
   beimKiSchreibTeil: auf('post:ki-schreib-teil'),
   anhang: (id, nummer, art) => ipcRenderer.invoke('post:anhang', { id, nummer, art }),
+  anhangGezogen: (datei) => ipcRenderer.invoke('post:anhang-gezogen', webUtils.getPathForFile(datei)),
+  anhaengeUebernehmen: (id) => ipcRenderer.invoke('post:anhaenge-uebernehmen', id),
+  entwurf: (e) => ipcRenderer.invoke('post:entwurf', e),
+  schreibsicherung: (a) => ipcRenderer.invoke('post:schreibsicherung', a),
+  beimZeigen: auf('post:zeigen'),
+  postHinweis: (an) => ipcRenderer.invoke('post:post-hinweis', an),
   anhaengeWaehlen: (art) => ipcRenderer.invoke('post:anhaenge-waehlen', art),
   beimKiTeil: auf('post:ki-teil'),
   beimKiLadenStand: auf('post:ki-laden-stand')

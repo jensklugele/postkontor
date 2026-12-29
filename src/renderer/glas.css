@@ -1,0 +1,86 @@
+/* Postkontor – Glas, Gold und Laserkanten wie in Kontor. Liegt über horizont.css.
+   Ein Thema tauscht nur Farben und Material: --ak … --ak4 (Leitfarbe hell bis tief), --kante (Metall der Laserkanten), --glas-a/b/c (Tönung). */
+:root { --kante: conic-gradient(from var(--kw, 215deg), #fff6d8, #f2c94c 9%, #8a6420 17%, rgba(var(--ak2), .75) 30%, rgba(var(--ak), .22) 44%, #f4f5fa 53%, #9aa0b0 60%, rgba(var(--ak2), .5) 72%, #f2c94c 88%, #fff6d8);
+  --glas-a: 58,42,96; --glas-b: 17,11,30; --glas-c: 34,22,60; --glas-d: .40; --glas-matt: 1.2px; --grundton: #07050d; --gold: #f2c94c;
+  --hz-kante: inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 1px rgba(255,255,255,.035), inset 0 22px 40px -30px rgba(255,255,255,.28), inset 0 -26px 44px -30px rgba(var(--ak), .75);
+  --hz-glas: linear-gradient(158deg, rgba(var(--glas-a), var(--glas-d)), rgba(var(--glas-b), calc(var(--glas-d) + .16)) 46%, rgba(var(--glas-c), calc(var(--glas-d) + .06))); }
+html[data-thema="gold"] { --ak: 201,151,38; --ak2: 236,190,84; --ak3: 250,224,160; --ak4: 128,88,14; --lila: rgb(201,151,38); --lila-hell: #f6dd9c; --lila-hauch: #33270f; --glas-a: 74,62,40; --glas-b: 17,15,12; --glas-c: 46,38,24; --grundton: #090806; --text: #faf7ef; --leise: #cfc6b2; --flaeche: #1b1812; --flaeche2: #151209;
+  --kante: conic-gradient(from var(--kw, 215deg), #fffaf0, #f2c94c 8%, #8a6420 17%, #f7e3a4 27%, #6d5420 38%, #ffffff 50%, #aab0bd 57%, #5f6470 66%, #e6e9f0 76%, #f2c94c 90%, #fffaf0); }
+html[data-thema="stahl"] { --ak: 126,136,158; --ak2: 176,186,206; --ak3: 214,221,234; --ak4: 78,86,104; --lila: rgb(126,136,158); --lila-hell: #dfe5f0; --lila-hauch: #2a2e37; --glas-a: 92,98,112; --glas-b: 24,26,31; --glas-c: 56,60,70; --glas-d: .6; --grundton: #0c0d10; --text: #f4f6fa; --leise: #c0c6d2; --flaeche: #1c1e23; --flaeche2: #14161a;
+  --kante: conic-gradient(from var(--kw, 215deg), #ffffff, #c9cfda 9%, #565c68 19%, #e8ecf3 31%, #4a4f5a 43%, #ffffff 53%, #8a91a0 63%, #dfe4ec 77%, #6a707d 90%, #ffffff); }
+html[data-thema="mitternacht"] { --ak: 59,120,235; --ak2: 110,164,250; --ak3: 172,205,255; --ak4: 26,72,170; --lila: rgb(59,120,235); --lila-hell: #bcd6ff; --lila-hauch: #14264a; --glas-a: 34,58,104; --glas-b: 8,14,28; --glas-c: 20,36,70; --grundton: #04070e; --leise: #b6c3da; --flaeche: #0f1728; --flaeche2: #0b1220; }
+html[data-glas="matt"] { --glas-d: .74; --glas-matt: 18px; }
+@property --kw { syntax: '<angle>'; inherits: true; initial-value: 215deg; }
+@keyframes kanteWandert { to { --kw: 575deg; } }
+
+/* Hinter dem Glas liegt Seide aus feinen Linien (aussehen.js zeichnet sie einmal). Ohne etwas dahinter wirkt Glas nicht wie Glas. */
+html { background: var(--grundton); } body { background: none; }
+html { background: radial-gradient(1100px 620px at 78% -12%, rgba(var(--ak4), .42), transparent 70%), radial-gradient(900px 560px at 8% 112%, rgba(var(--ak4), .34), transparent 70%), var(--grundton); }
+#seide { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.banner { background: linear-gradient(180deg, color-mix(in srgb, var(--grundton) 88%, transparent), transparent); }
+
+/* Drei Glastafeln. Die Kante ist ein eigenes Element, damit sie beim Rollen stehen bleibt. */
+.leiste { grid-area: 1 / 1; } .liste { grid-area: 1 / 2; } .lesen { grid-area: 1 / 3; }
+.leiste, .liste, .lesen { backdrop-filter: blur(var(--glas-matt)) saturate(1.35); border-color: transparent; }
+.tafel-kante { position: relative; pointer-events: none; border-radius: var(--radius); z-index: 3; overflow: hidden; min-width: 0; grid-row: 1; } .tafel-kante:nth-of-type(1) { grid-column: 1; }
+.tafel-kante[data-t="1"] { grid-column: 1; } .tafel-kante[data-t="2"] { grid-column: 2; } .tafel-kante[data-t="3"] { grid-column: 3; }
+:is(.tafel-kante, .sicht.an, .konto[aria-current="true"], .ordner-zeile.aktiv, .mail[aria-selected="true"], dialog)::after { content: ""; position: absolute; inset: 0; left: 0; right: 0; bottom: 0; height: auto; padding: 1.4px; border-radius: inherit; background: var(--kante); opacity: .62; pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.tafel-kante::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 210px; background: radial-gradient(120% 100% at 0 0, rgba(255,255,255,.13), rgba(255,255,255,.035) 38%, transparent 70%); }      /* Lichtreflex oben auf dem Glas */
+html[data-kanten="aus"] :is(.tafel-kante, .sicht.an, .konto, .ordner-zeile, .mail, dialog)::after { background: rgba(var(--ak3), .3); }
+html[data-kanten="kraeftig"] :is(.tafel-kante, .sicht.an, .konto[aria-current="true"], .ordner-zeile.aktiv, .mail[aria-selected="true"], dialog)::after { opacity: 1; padding: 1.8px; animation: kanteWandert 26s linear infinite; }
+html[data-kanten="kraeftig"] :is(.leiste, .liste, .lesen) { box-shadow: var(--hz-kante), var(--schatten), 0 0 34px -10px rgba(var(--ak2), .75); }
+@media (prefers-reduced-motion: reduce) { html[data-kanten="kraeftig"] *::after { animation: none !important; } }
+
+/* Markiertes: geschliffenes Glas mit Goldkante und Glanz */
+.sicht, .konto, .ordner-zeile, .mail { position: relative; }
+.sicht.an, .konto[aria-current="true"], .ordner-zeile.aktiv, .mail[aria-selected="true"] { border-color: transparent !important; background: linear-gradient(180deg, rgba(255,255,255,.17), rgba(var(--ak2), .30) 9%, rgba(var(--ak), .22) 52%, rgba(var(--ak4), .34)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 26px -9px rgba(var(--ak2), .95), 0 8px 18px -14px #000 !important; }
+.sicht.an::after, .konto[aria-current="true"]::after, .ordner-zeile.aktiv::after, .mail[aria-selected="true"]::after { opacity: .95; }
+.konto { border-radius: 12px; } .leiste .konto { padding-top: 6px; padding-bottom: 6px; }
+
+/* Knöpfe aus Glas, der Hauptknopf glänzt */
+:is(.wz, .wz-kachel, .knopf:not(.haupt), .banner-haus, .hm-knopf, .dlg-haus, .tuer-griff, .pk-uhr, .pk-status, .mistral-knopf, .pk-wetter):not(.wz-antworten) { background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.035) 48%, rgba(0,0,0,.10) 52%, rgba(255,255,255,.05)) !important; border: 1px solid rgba(var(--ak3), .32) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 6px 14px -10px #000 !important; }
+:is(.wz, .wz-kachel, .knopf:not(.haupt), .banner-haus, .hm-knopf, .dlg-haus, .tuer-griff):not(.wz-antworten):hover { border-color: rgba(242,201,76,.75) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 0 20px -6px rgba(var(--ak2), .9) !important; }
+.knopf.haupt, .wz.wz-antworten, .wz.wz-antworten:hover { background: linear-gradient(180deg, rgb(var(--ak2)), rgb(var(--ak)) 46%, rgb(var(--ak4)) 54%, rgb(var(--ak))) !important; border: 1px solid rgba(var(--ak3), .8) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 22px -8px rgb(var(--ak2)) !important; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.kopf input { background: rgba(0,0,0,.34); border-color: rgba(var(--ak3), .34); box-shadow: inset 0 2px 6px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.09); }
+.mail:hover:not([aria-selected="true"]) { background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(var(--ak2), .09)); }
+dialog { background: linear-gradient(160deg, rgba(var(--glas-a), .96), rgb(var(--glas-b)) 52%, rgba(var(--glas-c), .98)), var(--grundton) !important; border-color: transparent !important; }
+dialog::after { position: absolute; opacity: .8; } dialog { position: fixed; }
+.ma-bild { background: linear-gradient(160deg, #fff6d8, #f2c94c 32%, #a87a1c 78%, #e2b73e); color: #241a02; text-shadow: 0 1px 0 rgba(255,255,255,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(0,0,0,.4), 0 4px 12px -4px rgba(242,201,76,.5); }
+
+/* Kopfleiste: Schreiben golden mit grünem Rand, Abholen grün mit goldenem Rand, sonst gleich */
+.banner-schreiben { border-width: 2px !important; }
+#neu.banner-schreiben { background: linear-gradient(180deg, #fffbe6, #f9dc74 40%, #eab72a 56%, #d3a11d) padding-box, conic-gradient(from var(--sk-winkel, 0deg), #d1fadf, #22c55e, #0f7a3d, #4ade80, #d1fadf) border-box; }
+.banner #abholen.abhol-knopf { width: auto; flex: 0 0 auto; height: 34px; min-height: 0; margin: 0 0 0 10px; padding: 0 16px 0 12px; gap: 8px; font-size: 14px; border-radius: 999px; white-space: nowrap; color: #03210f; min-width: 118px;
+  background: linear-gradient(180deg, #e2ffec, #6ee7a0 40%, #27b866 56%, #1a9c53) padding-box, conic-gradient(from var(--sk-winkel, 0deg), #fff7d6, #f2c94c, #a87a1c, #fde68a, #fff7d6) border-box;
+  box-shadow: 0 0 0 1px rgba(52,211,153,.35), 0 0 22px -4px rgba(52,211,153,.85), 0 10px 26px -14px rgba(0,0,0,.9); animation: skKante 6s linear infinite; }
+.banner #abholen .sk-bild { width: 18px; height: 18px; } .banner #abholen .sk-glanz { animation-delay: 1.2s; } .banner #abholen:focus-visible { outline: 2px solid #d1fadf; outline-offset: 3px; }
+.banner #abholen.laeuft .ab-bild { animation: dreh 1.6s linear infinite; } @media (prefers-reduced-motion: reduce) { .banner #abholen, .banner #abholen * { animation: none !important; } }
+.banner-luecke { flex: 1 1 auto; }
+
+/* Linke Spalte: erst die Postfächer, darunter die Ordner dazu */
+.leiste-titel { flex: none; margin: 12px 0 4px; padding: 0 11px; font: 600 11px/1.3 var(--schrift, inherit); letter-spacing: .09em; text-transform: uppercase; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .leiste-titel:first-child { margin-top: 4px; }
+.leiste-mitte .konten { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Liste eingrenzen */
+.filter { display: flex; gap: 6px; padding: 0 14px 8px; } .filter button { padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(var(--ak3), .24); background: rgba(255,255,255,.04); color: var(--leise); font: inherit; font-size: 12.5px; cursor: pointer; }
+.filter button:hover { color: var(--text); background: rgba(255,255,255,.1); } .filter button[aria-checked="true"] { color: #fff; border-color: rgba(242,201,76,.7); background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(var(--ak), .4)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+:is(.filter button, .thema, .wahl button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+html[data-dichte="eng"] .mail:not(.bearbeitet) { padding-top: 6px; padding-bottom: 6px; } html[data-dichte="eng"] .mail::before { top: 12px; }
+
+/* Schreibfenster */
+#schreiben.zieht { outline: 3px dashed var(--gold); outline-offset: -10px; } #sw-frage { max-width: 620px; } #sw-frage .knoepfe { flex-wrap: wrap; }
+
+/* Aussehen */
+.aussehen { width: min(720px, 94vw); } .aussehen h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 600; color: var(--leise); }
+.as-themen { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; } .as-reihen { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 24px; margin-bottom: 18px; }
+.thema { position: relative; display: grid; gap: 8px; padding: 8px 8px 10px; border-radius: 14px; border: 1px solid rgba(var(--ak3), .26); background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: center; }
+.thema i { display: block; height: 74px; border-radius: 9px; position: relative; overflow: hidden; } .thema i::before { content: ""; position: absolute; inset: 12px 14px; border-radius: 7px; background: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,.05) 45%, rgba(255,255,255,.12)); border: 1.5px solid; border-color: #fff3c4 #b98a25 #8a6420 #f2c94c; }
+.thema[data-w="kontor"] i { background: radial-gradient(circle at 70% 10%, #6d3fd0, #1a1030 60%, #07050d); } .thema[data-w="gold"] i { background: radial-gradient(circle at 70% 10%, #a87a1c, #2a200d 60%, #090806); } .thema[data-w="stahl"] i { background: linear-gradient(160deg, #8b93a3, #33373f 55%, #15171b); } .thema[data-w="mitternacht"] i { background: radial-gradient(circle at 70% 10%, #2c66cf, #0d1b38 60%, #04070e); }
+.thema[data-w="stahl"] i::before { border-color: #fff #8a91a0 #565c68 #e8ecf3; }
+.thema[aria-checked="true"] { border-color: #f2c94c; box-shadow: 0 0 0 1px #f2c94c, 0 0 24px -6px rgba(242,201,76,.8); }
+.wahl { display: inline-flex; border-radius: 11px; padding: 3px; background: rgba(0,0,0,.35); border: 1px solid rgba(var(--ak3), .2); } .wahl button { border: 0; background: none; color: var(--leise); font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 8px; cursor: pointer; } .wahl button[aria-checked="true"] { color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(var(--ak), .5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+
+/* Kopfleiste bei weniger Breite: erst fällt das Datum weg, dann das Wetter in Worten, dann die Uhr */
+.banner-apps { min-width: 0; } @media (max-width: 1580px) { .banner .pk-uhr .uhrt span { display: none; } } @media (max-width: 1400px) { .banner .pk-wetter { display: none; } } @media (max-width: 1240px) { .banner .pk-uhr { display: none; } } @media (max-width: 960px) { .banner .pk-status { display: none; } }

@@ -6,6 +6,7 @@
   const pk = window.pk;
   const { api, el, S, zustand, meldung } = pk;
   const BILD = {
+    mond: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
     haus: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', stift: 'M4 20l1-4L16 5l3 3L8 19z', holen: 'M12 4v11M7 11l5 5 5-5M5 20h14', weg: 'M4 6h16v12H4zM4 7l8 6 8-6M9 21l6-6', labels: 'M3 12V4h8l10 10-8 8z',
     buch: 'M6 3h13v18H6zM6 3v18M10 8h5', plus: 'M12 5v14M5 12h14', ordner: 'M3 6h6l2 2h10v11H3z', platte: 'M4 5h16v14H4zM8 15h.01M12 15h6', kette: 'M9 15l6-6M8 12l-2 2a4 4 0 0 0 6 6l2-2M16 12l2-2a4 4 0 0 0-6-6l-2 2', schloss: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', stopp: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', auge: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', zahnrad: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6'
   };
@@ -60,6 +61,7 @@
     { text: 'Adressbuch', bild: 'buch', tun: klick('#adressbuch-knopf') },
     { text: 'Gemerkte Spam-Absender', bild: 'stopp', tun: klick('#lk-absender') },
     null, { titel: 'Einstellungen' },
+    { text: 'Aussehen …', bild: 'mond', tun: () => window.aussehenOeffnen() },
     { knoten: groessenZeile() },
     { text: 'Konto hinzufügen', bild: 'plus', tun: klick('#konto-neu') },
     { text: 'Datenordner öffnen', bild: 'ordner', tun: klick('#lk-oeffnen') },
@@ -70,7 +72,7 @@
   ], 'Hauptmenü'));
   window.kontoMenue = (k, anker, { auf, ordner }) => menue(anker, [
     { titel: k.name },
-    { text: 'Nur dieses Konto zeigen', bild: 'auge', tun: async () => { zustand.kontoId = k.id; zustand.ordner = null; zustand.gewaehlt = null; await pk.kontenLaden(); await pk.listeLaden(); } },
+    { text: 'Nur dieses Konto zeigen', bild: 'auge', tun: async () => { zustand.kontoId = k.id; zustand.sicht = 'eingang'; zustand.ordner = null; zustand.gewaehlt = null; await pk.kontenLaden(); await pk.listeLaden(); } },
     ordner ? { text: auf ? 'Ordner einklappen' : 'Ordner und Labels zeigen', bild: 'ordner', tun: () => { auf ? zustand.offen.delete(k.id) : zustand.offen.add(k.id); pk.kontenLaden(); } } : undefined,
     { text: 'Von hier eine Mail schreiben', bild: 'stift', tun: () => pk.schreibenOeffnen({ kontoId: k.id }) },
     null,
@@ -88,10 +90,9 @@
     const o = await api.nachricht(x.original); if (!o) return meldung('Die ursprüngliche Mail ist nicht mehr da.', 'schlecht');
     d.close();
     const text = (o.text || pk.textAusHtml(o.html) || '').replace(/\r/g, '').split(/\n-- \n/)[0].trimEnd();   // die Signatur kommt beim Senden wieder dazu
-    pk.schreibenOeffnen({ kontoId: x.konto_id, an: x.empfaenger, betreff: o.betreff || '', text });
+    pk.schreibenOeffnen({ kontoId: x.konto_id, an: x.empfaenger, betreff: o.betreff || '', text, anhaengeVon: o.anhaenge && o.anhaenge.length ? o.id : null });
     $('#sw-titel').textContent = 'Noch einmal senden: Adresse prüfen';
     const an = $('#sw-form').an; an.focus(); an.select();
-    if (o.anhaenge && o.anhaenge.length) { const m = $('#sw-meldung'); m.textContent = 'Bitte neu anhängen: ' + o.anhaenge.map(a => a.name).join(', '); m.className = 'meldung schlecht'; }
   }
   async function liste() {
     const L = await api.unzustellbar({ art: 'liste', erledigt: alte });

@@ -2,7 +2,7 @@
 /* Postkontor – Hauptprozess. Fenster, Datenbank, Konten, Abholen.
    Passwörter werden mit dem Schlüsselbund des Betriebssystems verschlüsselt (Windows DPAPI, macOS Schlüsselbund)
    und nie im Klartext gespeichert. Postkontor ändert im Postfach nichts: es liest nur. */
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog, protocol, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, dialog, protocol, powerMonitor, Notification } = require('electron');
 const ANZEIGE = require('./anzeige');
 protocol.registerSchemesAsPrivileged([{ scheme: 'postmail', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false } }]);
 const path = require('node:path');
@@ -247,10 +247,25 @@ async function allesAbholen(teil = null) {
       for (const [kontoId, nur] of w.teile) await allesAbholen({ kontoId, nur: [...nur] }).catch(() => {});
     });
   }
+  if (!teil || teil.nur.includes('INBOX')) neuePostMelden().catch((e) => protokollZeile('Hinweis: ' + e.message));
   if (teil) { const neu = ergebnisse.reduce((s, e) => s + (e.neu || 0), 0); melden('post:neue-mails', { fertig: true, neu, eingang: teil.nur.includes('INBOX') }); if (neu || ergebnisse.some(e => e.fehler)) protokoll(ergebnisse); }
   else { melden('post:abholen-ende', ergebnisse); protokoll(ergebnisse); setTimeout(() => jetztSichern().catch(() => {}), 60000); }
   return { ergebnisse };
 }
+
+/* Hinweis bei neuer Post, aber nur, wenn man gerade nicht hinschaut. Ist Postkontor gesperrt oder verschwommen, stehen weder Absender noch Betreff darin. */
+let postSeit = null;
+async function neuePostMelden() {
+  if (!db || !fenster || fenster.isDestroyed()) return; const seit = postSeit; postSeit = new Date(); if (!seit) return;
+  const neu = await db.neuImEingang(seit); if (!neu.length || fenster.isFocused() || EINST().lesen().postHinweis === false) return;
+  if (process.platform === 'win32') fenster.flashFrame(true); else if (app.dock) app.dock.bounce('informational');
+  if (!Notification.isSupported()) return;
+  const zu = await fenster.webContents.executeJavaScript("document.body.matches('.schleier, .gesperrt')").catch(() => true), eine = neu.length === 1;
+  const h = new Notification({ title: eine ? (zu ? 'Neue Mail' : String(neu[0].von || 'Neue Mail')) : `${neu.length} neue Mails`, body: zu ? 'Postkontor' : eine ? String(neu[0].betreff || '(ohne Betreff)') : neu.slice(0, 3).map(n => n.von).join(', '), silent: true });
+  HINWEISE.add(h); h.on('close', () => HINWEISE.delete(h));
+  h.on('click', () => { HINWEISE.delete(h); if (fenster.isMinimized()) fenster.restore(); fenster.show(); fenster.focus(); if (eine) melden('post:zeigen', neu[0].id); }); h.show();
+}
+const HINWEISE = new Set();
 
 /* Der Wächter hält zu jedem Posteingang eine Verbindung offen; meldet der Server neue Post, wird sie gleich geholt */
 const WACHE = WAECHTER({ verbindung: POST.verbindung, melden: (t) => protokollZeile(t), neuePost: (kontoId) => { allesAbholen({ kontoId, nur: ['INBOX'] }).catch(() => {}); } });
@@ -432,6 +447,7 @@ function ipc() {
       return true;
     } finally { w.destroy(); }
   });
+  const orteMitPasswort = async (id) => { const orte = []; for (const f of await db.fundorte(id)) { const k = await db.kontoMitPasswort(f.konto_id); if (k && k.passwort) orte.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) }); } return orte; };
   /* Anhang ansehen oder speichern: Die Datei wird erst jetzt aus dem Postfach geholt */
   const ANHANG_ORDNER = path.join(app.getPath('temp'), 'Postkontor-Anhaenge');
   try { fs.rmSync(ANHANG_ORDNER, { recursive: true, force: true }); } catch { /* noch in Benutzung */ }
@@ -443,13 +459,13 @@ function ipc() {
       const r = await dialog.showSaveDialog(fenster, { title: 'Anhang speichern', defaultPath: path.join(app.getPath('downloads'), ANHANG.sichererName(a.name)) });
       if (r.canceled || !r.filePath) return { abgebrochen: true }; ziel = r.filePath;
     }
-    const orte = []; for (const f of await db.fundorte(n.id)) { const k = await db.kontoMitPasswort(f.konto_id); if (k && k.passwort) orte.push({ ...f, konto: k, passwort: entschluesseln(k.passwort) }); }
-    const d = await ANHANG.holen(POST.verbindung, orte, Number(nummer), a);
+    const d = await ANHANG.holen(POST.verbindung, await orteMitPasswort(n.id), Number(nummer), a);
     if (!ziel) { const dir = path.join(ANHANG_ORDNER, require('node:crypto').randomUUID()); fs.mkdirSync(dir, { recursive: true }); ziel = path.join(dir, d.name); }
     fs.writeFileSync(ziel, d.inhalt);
     if (art !== 'speichern') { const fehler = await shell.openPath(ziel); if (fehler) throw new Error('Auf diesem Rechner ist kein Programm für diese Datei eingerichtet. Du kannst sie speichern.'); }
     return { name: path.basename(ziel), gespeichert: art === 'speichern' };
   });
+  ipcMain.handle('post:post-hinweis', (_e, an) => { if (an !== undefined) EINST().schreiben({ postHinweis: !!an }); return EINST().lesen().postHinweis !== false; });
   ipcMain.handle('post:ungelesen', (_e, id) => db.gelesen(Number(id), false));
   /* Aktionen, die auch auf dem Server gelten: papierkorb | archiv | spam | markieren | gelesen */
   ipcMain.handle('post:bearbeitet', async (_e, id, wert) => { await db.bearbeitetSetzen(Number(id), !!wert); return !!wert; });
@@ -523,6 +539,26 @@ function ipc() {
     if (r.canceled) return [];
     return r.filePaths.map(p => anhangMerken(p, path.basename(p)));
   });
+  /* Dateien, die in das Schreibfenster gezogen wurden. Den Pfad ermittelt die Brücke aus der echten Datei, die Oberfläche kann keinen erfinden. */
+  ipcMain.handle('post:anhang-gezogen', (_e, pfad) => { const p = String(pfad || ''); if (!p || !path.isAbsolute(p) || !fs.existsSync(p)) return null; if (!fs.statSync(p).isFile()) throw new Error('Ganze Ordner bitte über den Knopf „Ordner“ anhängen.'); return anhangMerken(p, path.basename(p)); });
+  /* Anhänge einer Mail für das Schreibfenster holen: beim Weiterleiten und wenn ein Entwurf weitergeschrieben wird */
+  ipcMain.handle('post:anhaenge-uebernehmen', async (_e, id) => {
+    const n = await db.nachricht(Number(id)); if (!n || !(n.anhaenge || []).length) return [];
+    const dir = path.join(ANHANG_ORDNER, require('node:crypto').randomUUID()); fs.mkdirSync(dir, { recursive: true });
+    return (await ANHANG.holen(POST.verbindung, await orteMitPasswort(n.id), null)).map((d, i) => { const p = path.join(dir, `${i + 1}`); fs.mkdirSync(p); const ziel = path.join(p, d.name); fs.writeFileSync(ziel, d.inhalt); return anhangMerken(ziel, d.name); });
+  });
+  /* Entwurf speichern: landet im Ordner „Entwürfe“ auf dem Mailserver. Die vorige Fassung wandert in den Papierkorb. */
+  ipcMain.handle('post:entwurf', async (_e, entwurf) => {
+    entwurf.anhaenge = (entwurf.anhangIds || []).map(id => ANHAENGE.get(id)).filter(Boolean);
+    const k = await db.kontoMitPasswort(Number(entwurf.kontoId)); if (!k || !k.passwort) throw new Error('Für dieses Konto ist kein Passwort hinterlegt.');
+    const r = await SENDEN.entwurfAblegen(k, entschluesseln(k.passwort), entwurf, await db.ordnerMitArt(k.id, 'entwuerfe'));
+    await db.merkerSetzen('schreibsicherung', null);
+    if (entwurf.entwurfId) await aktionAusfuehren(Number(entwurf.entwurfId), 'papierkorb').catch((e) => protokollZeile('Alter Entwurf: ' + e.message));
+    await allesAbholen({ kontoId: k.id, nur: [r.ordner] }); return true;
+  });
+  /* Sicherheitsnetz: Was gerade geschrieben wird, liegt alle paar Sekunden auf diesem Rechner. Nach einem Absturz ist nichts weg. */
+  ipcMain.handle('post:schreibsicherung', async (_e, a) => { if (a === undefined) { const w = await db.merkerLesen('schreibsicherung'); try { return w ? JSON.parse(w) : null; } catch { return null; } }
+    await db.merkerSetzen('schreibsicherung', a ? JSON.stringify(a).slice(0, 8e6) : null); return true; });
   ipcMain.handle('post:senden', async (_e, entwurf) => {
     if (entwurf) entwurf.anhaenge = (entwurf.anhangIds || []).map(id => ANHAENGE.get(id)).filter(Boolean);
     const k = await db.kontoMitPasswort(Number(entwurf && entwurf.kontoId));
@@ -531,6 +567,8 @@ function ipc() {
     if (!k.passwort) throw new Error('Für dieses Konto ist kein Passwort hinterlegt.');
     const passwort = entschluesseln(k.passwort);
     const { roh, ...erg } = await SENDEN.verschicken(k, passwort, entwurf);
+    await db.merkerSetzen('schreibsicherung', null).catch(() => {});
+    if (entwurf.entwurfId) aktionAusfuehren(Number(entwurf.entwurfId), 'papierkorb').then(() => melden('post:neue-mails', {})).catch((e) => protokollZeile('Gesendeter Entwurf: ' + e.message));
     /* Ab hier ist die Mail draußen: Ein Fehler beim Ablegen darf nicht wie ein Sendefehler aussehen, sonst geht sie zweimal raus */
     let sichtbar = false; try { sichtbar = await nachDemSenden(k, passwort, roh); } catch (e) { protokollZeile('Nach dem Senden: ' + e.message); }
     if (erg.abgelehnt.length) { try { await db.unzustellbarMerken(erg.messageId, erg.abgelehnt, 'Der Mailserver hat diese Adresse sofort abgelehnt.'); } catch (e) { protokollZeile('Nicht angekommen merken: ' + e.message); } }
@@ -766,6 +804,7 @@ const ERSTER = app.requestSingleInstanceLock();
 if (!ERSTER) app.quit();
 app.on('second-instance', () => { if (fenster && !fenster.isDestroyed()) { if (fenster.isMinimized()) fenster.restore(); fenster.show(); fenster.focus(); } });
 
+if (process.platform === 'win32') app.setAppUserModelId(process.execPath);      // sonst zeigt Windows keine Hinweise
 app.whenReady().then(async () => {
   if (!ERSTER) return;
   const leiste = SYSTEM.vorlage(process.platform, { tu: (was) => {

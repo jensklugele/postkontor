@@ -1,27 +1,24 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.7.0.
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.8.0. Wie geprüft wird, steht im [Prüfauftrag](PRUEFAUFTRAG-MAILPROGRAMM.md).
 
-## Muss sein
+Seit 1.7.0 und 1.8.0 erledigt: Anhänge öffnen, speichern und beim Weiterleiten mitnehmen, Entwürfe, Suche im ganzen Text, Hinweis bei neuer Post, Blindkopie.
 
-1. ~~Anhänge öffnen und speichern.~~ Geht seit 1.7.0. Programme und Dateien mit Makros lassen sich nur speichern, nicht direkt öffnen.
-2. **Anhänge mitschicken beim Weiterleiten.** Bisher muss man sie neu anhängen.
-3. **Entwurf speichern.** Wer das Schreibfenster schließt, verliert den Text. Und ein weitergeschriebener Entwurf bleibt nach dem Senden noch in „Entwürfe“ liegen.
-4. **Suche im ganzen Text.** Bisher sucht Postkontor nur in Absender und Betreff.
-5. **Hinweis bei neuer Post**, auch wenn das Fenster klein ist.
-6. **Blindkopie (BCC).**
-7. **Kontonummern in PDF-Rechnungen prüfen.** Der [Kontowächter](KONTOWAECHTER.md) liest bisher nur den Text der Mail.
+## Als Nächstes
 
-## Sollte sein
+1. **Update mit einem Klick**, wie in Kontor
+2. **Senden zurücknehmen**, ein paar Sekunden lang
+3. **Unterhaltungen** als zusammenhängender Faden
+4. **Kontonummern in PDF-Rechnungen prüfen.** Der [Kontowächter](KONTOWAECHTER.md) liest bisher nur den Text der Mail.
+5. **Abwesenheitsnotiz**
 
-8. Unterhaltungen als zusammenhängender Faden
-9. Senden rückgängig machen, ein paar Sekunden lang
-10. Updates mit einem Klick, wie in Kontor
-11. Vom Newsletter abmelden
-12. Alte Mails aus Thunderbird übernehmen
+## Danach
 
-## Schön, wenn es da ist
-
-13. Textbausteine
-14. Termine aus Mails in den Kalender
-15. Scanner-Knopf im Schreibfenster
+6. Eigene Regeln für eingehende Post
+7. Termine aus Mails in den Kalender
+8. Später senden
+9. Vom Newsletter abmelden
+10. Alte Mails aus Thunderbird übernehmen
+11. Suche im Inhalt der Anhänge
+12. Textbausteine
+13. Scanner-Knopf im Schreibfenster
