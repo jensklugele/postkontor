@@ -4,7 +4,7 @@
   const $ = (s) => document.querySelector(s);
   const ed = $('#sw-editor'); if (!ed) return;
   const form = $('#sw-form');
-  const api = () => window.post || (window.pk && window.pk.api);
+  const api = () => window.pkPost || (window.pk && window.pk.api);
   const FARBEN = ['#111111', '#6d28d9', '#8b5cf6', '#1d4ed8', '#0f766e', '#15803d', '#b45309', '#c2410c', '#b91c1c', '#be185d', '#6b7280'];
   let anhaenge = [];            // { id, name, groesse }
   let vorKi = null;             // Stand vor der letzten Mistral-Änderung

@@ -1,0 +1,146 @@
+/* Aus Kontor übernommen: Startbild, räumliches Zeichen, Jahresuhr, Hexe, Tresor. Gleiche Regeln, damit alles gleich aussieht. */
+:root { --kurve: cubic-bezier(.2,.8,.2,1); --schrift: inherit; --text-leise: var(--leise); --segment-grund: rgba(255,255,255,.1); }
+/* Startbildschirm */
+#splash { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; color: #ece6f6;
+  background: radial-gradient(900px 620px at 50% 32%, #2a1454 0%, #140b26 50%, #070609 100%);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1), filter .7s ease; }
+#splash.weg { opacity: 0; transform: scale(1.06); filter: blur(6px); pointer-events: none; }
+#splash .sp-box { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; width: min(420px, 88vw); text-align: center; }
+#splash .sp-name { margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+#splash .sp-sub { margin: -.6rem 0 .2rem; font-size: .86rem; color: #b5abc6; }
+#splash .sp-bahn { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+#splash .sp-bar { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #6d28d9, #8b5cf6, #e9d5ff); box-shadow: 0 0 16px rgba(167,139,250,.75); }
+#splash .sp-schritte { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .45rem; font-size: .9rem; text-align: left; }
+#splash .sp-schritte li { display: flex; align-items: center; gap: .6rem; color: #8c82a0; transition: color .3s; }
+#splash .sp-schritte li::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #4a3d63; transition: all .3s; }
+#splash .sp-schritte li.akt { color: #fff; }
+#splash .sp-schritte li.akt::before { border-color: #a78bfa; border-top-color: transparent; animation: kDreh .8s linear infinite; }
+#splash .sp-schritte li.ok { color: #ddd3f0; }
+#splash .sp-schritte li.ok::before { background: #a78bfa; border-color: #a78bfa; box-shadow: 0 0 10px rgba(167,139,250,.6); }
+#splash .sp-orb-rahmen { position: relative; width: 230px; height: 230px; margin: 0 auto; } #splash .sp-k { position: absolute; inset: 0; margin: auto; width: 170px; height: 170px; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+#splash .sp-orb-rahmen .k3d { width: 230px; height: 230px; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); } #splash .sp-name { font: 600 3rem/1 var(--titel); letter-spacing: 0; } #splash .sp-ver { position: absolute; bottom: 22px; margin: 0; font-size: .8rem; color: #8c82a0; } #splash .sp-schritte { width: auto; }
+@keyframes kDreh { to { transform: rotate(360deg); } } html.nach-hexe body { visibility: hidden; }
+/* Räumliches Zeichen */
+.k3d { display: block; flex: none; pointer-events: none; } img.k3d-ersatz { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; }
+.banner .marke .k3d { width: 48px; height: 48px; margin: -4px -4px -4px -5px; filter: drop-shadow(0 3px 8px rgba(124,58,237,.45)); }
+/* Kontorhexe: Knopf über dem Zeichen, Bühne, Schild und Feuer (kern/hexe.js) */
+
+.hexen-knopf { position: absolute; z-index: 3; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; -webkit-app-region: no-drag; app-region: no-drag; transition: box-shadow .3s ease; }
+.hexen-knopf:hover { box-shadow: 0 0 0 1px rgba(196,181,253,.5), 0 0 22px -4px rgba(167,139,250,.9); }
+.hexen-knopf:focus-visible, .hexen-fenster button:focus-visible, .hexen-schild:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.hexen-knopf canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s ease; }
+html.hexe-da .hexen-knopf canvas { opacity: 1; }
+html .marke :is(.logo, .k3d) { transition: transform .6s var(--kurve), opacity .45s ease; }
+html.hexe-da .marke :is(.logo, .k3d) { opacity: 0; transform: rotate(200deg) scale(.2); }
+html.verhext .hexen-knopf { background: radial-gradient(circle at 50% 40%, rgba(124,58,237,.5), rgba(10,5,18,.2) 72%); box-shadow: 0 0 0 1px rgba(232,194,104,.55), 0 6px 20px -6px rgba(255,120,50,.6); }
+.hexen-fenster { position: fixed; z-index: 90; width: 320px; border-radius: 16px; overflow: hidden; background: #0b0713; color: #f3eeff; box-shadow: 0 0 0 1px rgba(167,139,250,.45), 0 24px 60px rgba(0,0,0,.6), 0 0 50px -14px rgba(139,92,246,.8);
+  opacity: 0; transform: translateY(-8px) scale(.96); transform-origin: 24px 0; transition: opacity .22s ease, transform .3s var(--kurve); -webkit-app-region: no-drag; app-region: no-drag; }
+.hexen-fenster.an { opacity: 1; transform: none; }
+.hexen-fenster canvas { display: block; width: 320px; height: 190px; }
+.hx-unten { padding: .85rem 1rem 1rem; } .hx-unten > b { font: 600 1.3rem/1.15 var(--titel); }
+.hx-unten p { margin: .35rem 0 .8rem; min-height: 4.2em; font-size: .86rem; line-height: 1.42; color: #cfc6e6; }
+.hexen-fenster.zaubert p { font: 600 1.12rem/1.3 var(--titel); color: #ffe6a8; min-height: 3.6em; }
+.hx-knoepfe { display: flex; gap: .5rem; } .hx-knoepfe button { flex: 1; padding: .55rem .6rem; border-radius: 10px; font: 600 .86rem var(--schrift); cursor: pointer; }
+.hx-los { border: 1px solid rgba(196,181,253,.6); background: linear-gradient(135deg, #7c3aed, #4c1d95); color: #fff; } .hx-los:hover { background: linear-gradient(135deg, #8b5cf6, #5b21b6); }
+.hx-ab { border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #ece8f4; } .hx-ab:hover { background: rgba(255,255,255,.12); }
+.hexen-schild { flex: none; display: flex; flex-direction: column; width: calc(100% - 1.6rem); margin: .5rem .8rem 0; padding: .5rem .8rem; text-align: left; border-radius: 12px; border: 1px solid rgba(232,194,104,.55); background: linear-gradient(135deg, rgba(124,58,237,.3), rgba(120,50,10,.25)); color: #fff3d6; cursor: pointer; line-height: 1.25; }
+.hexen-schild b { font: 600 1rem var(--titel); } .hexen-schild small { font-size: .74rem; color: #e6d3a8; } .hexen-schild:hover { border-color: #e8c268; }
+.hexen-brand { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; border-radius: inherit; }
+@media (prefers-reduced-motion: reduce) { .hexen-fenster, .hexen-knopf canvas, html .marke :is(.logo, .k3d) { transition: none; } }
+
+.banner .hexen-schild { width: auto; margin: 0; padding: .28rem .8rem; -webkit-app-region: no-drag; app-region: no-drag; }
+/* Jahresuhr rechts neben „Kundenkonto“: klein, leuchtend, nicht störend */
+.jahresuhr { position: fixed; z-index: 6; top: 3px; right: 158px; -webkit-app-region: no-drag; app-region: no-drag; display: grid; justify-items: end; gap: 1px; padding: 2px 6px; border: 0; border-radius: 8px; background: none; color: var(--ju); font: inherit; cursor: pointer; opacity: .82; transition: opacity .3s ease; }
+.jahresuhr[hidden] { display: none; } .jahresuhr:is(:hover, :focus-visible, [aria-expanded=true], .deutsch) { opacity: 1; } .jahresuhr:focus-visible { outline: 2px solid var(--lila); outline-offset: 1px; }
+.jahresuhr svg { display: block; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--ju) 75%, transparent)); } .jahresuhr svg circle { fill: currentColor; stroke: none; }
+.ju-name { position: relative; display: block; height: 10px; width: 100%; font-size: 8.5px; line-height: 10px; letter-spacing: .09em; } .ju-name i { position: absolute; right: 0; top: 0; font-style: normal; white-space: nowrap; transition: opacity .9s ease, filter .9s ease; }
+.ju-name i:last-child { opacity: 0; filter: blur(4px); } .jahresuhr.deutsch .ju-name i:first-child { opacity: 0; filter: blur(4px); } .jahresuhr.deutsch .ju-name i:last-child { opacity: 1; filter: none; }
+.ju-strich { display: flex; width: 100%; height: 2px; border-radius: 2px; overflow: hidden; } .ju-strich i { flex: 0 1 0; } .ju-strich i:nth-child(1) { background: #ff8fb1; min-width: 2px; } .ju-strich i:nth-child(2) { background: rgba(247, 201, 100, .55); } .ju-strich i:nth-child(3) { background: var(--ju); min-width: 2px; }
+
+.ju-tafel { position: fixed; z-index: 50; width: min(350px, calc(100vw - 24px)); box-sizing: border-box; padding: 1rem 1.1rem; border-radius: 16px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); box-shadow: var(--schatten-hoch); }
+.ju-tafel h2 { margin: 0; font-family: var(--titel); font-weight: 500; font-size: 1.25rem; } .ju-tafel ul { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .8rem; } .ju-tafel li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; font-variant-numeric: tabular-nums; } .ju-tafel li > i, .ju-tafel li small { grid-column: 1 / -1; } .ju-tafel small { color: var(--text-leise); }
+.ju-tafel li > i { height: 5px; border-radius: 5px; background: var(--segment-grund); overflow: hidden; } .ju-tafel u { display: block; height: 100%; min-width: 2px; border-radius: 5px; background: #ff8fb1; } .ju-tafel .frei u { background: #f0c25e; } .ju-tafel .uebrig u { background: var(--ju); }
+/* Überraschung zum Jahreswechsel */
+.jahreswechsel { position: fixed; inset: 0; z-index: 9980; pointer-events: none; animation: jwAuf .8s ease both; background: radial-gradient(80% 70% at 50% 45%, rgba(8, 4, 18, .86), rgba(8, 4, 18, .45)); transition: opacity .6s ease; } .jahreswechsel.fort { opacity: 0; } @keyframes jwAuf { from { opacity: 0; } }
+.jahreswechsel canvas { width: 100%; height: 100%; display: block; } .jahreswechsel.dos { background: rgba(6, 4, 12, .93); } .jahreswechsel pre { margin: 12vh auto 0; width: min(640px, 86vw); font: 500 1.15rem/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #c4b5fd; text-shadow: 0 0 9px rgba(139, 92, 246, .7); white-space: pre-wrap; }
+.jw-ruhig { margin: 34vh 0 0; text-align: center; font: 500 9rem/1 var(--titel); color: #e4d9ff; }
+
+/* In Postkontor steht die Jahresuhr in der Kopfleiste vor der Uhr */
+.banner .jahresuhr { position: static; flex: none; justify-items: stretch; width: 132px; } .banner .jahresuhr[hidden] { display: none; } .banner .jahresuhr svg { width: 100% !important; height: 17px; } @media (max-width: 1500px) { .banner .jahresuhr { display: none; } }
+/* „Lokal“ leuchtet: Rechner mit grüner Lampe, der Ring dreht sich beim Abholen */
+.lokal-lampe { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px 0 11px; border-radius: 11px; border: 1px solid rgba(88,214,141,.34); background: linear-gradient(180deg, rgba(88,214,141,.13), rgba(88,214,141,.04)); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; -webkit-app-region: no-drag; app-region: no-drag; animation: llAtem 4.5s ease-in-out infinite; } .lokal-lampe b { font-weight: 600; } .lokal-lampe:hover { background: rgba(88,214,141,.18); }
+.lokal-lampe svg { width: 19px; height: 19px; fill: none; stroke: #d8f5e4; stroke-width: 1.6; stroke-linecap: round; } .lokal-lampe svg circle { fill: #58d68d; stroke: none; filter: drop-shadow(0 0 3px #58d68d); }
+@keyframes llAtem { 50% { box-shadow: 0 0 16px -3px rgba(88,214,141,.6); } } @property --w { syntax: "<angle>"; inherits: false; initial-value: 0deg; } @keyframes syncDreh { to { --w: 360deg; } }
+.ll-ring { position: absolute; inset: -1px; border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity .5s ease; padding: 1.5px; background: conic-gradient(from var(--w), #8b5cf6, #ef4444, #3b82f6, #58d68d, #8b5cf6); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); } .lokal-lampe.sync .ll-ring { opacity: 1; animation: syncDreh 4s linear infinite; }
+@media (max-width: 1320px) { .lokal-lampe b { display: none; } .lokal-lampe { padding: 0 10px; } } @media (max-width: 1100px) { .lokal-lampe { display: none; } } @media (prefers-reduced-motion: reduce) { .lokal-lampe, .lokal-lampe.sync .ll-ring { animation: none; } }
+/* Tresor */
+/* Kontor – Tresor-Sperre in gehärtetem Stahl: Wand, runde Tür mit Bolzen, Drehwerk, Tastenfeld.
+   Metall, Bolzen und Drehwerk zeichnet kern/tresorwerk.js, hier stehen Aufbau, Tasten und das Aufschwingen. */
+.tresor-ebene { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; overflow: hidden; color: #f4f1fb; -webkit-app-region: no-drag;
+  background: #050409; }
+/* Raum mit eigener Tiefe: hier wird ausgeblendet, sonst würde der Browser die Tür flach drücken */
+.tw-raum { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; perspective: 1700px; }
+.tw-wand { position: absolute; inset: 0; }
+.tresor-tuer { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; transform-style: preserve-3d; transform-origin: 0 50%; }
+.tw-blatt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.tw-riegel { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.tw-riegel canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+/* Einmal zeichnen, dann nur noch bewegen – ohne das würde beim Aufschwingen ständig neu gerastert */
+.tw-wand, .tresor-tuer, .tw-dicke i, .tw-blatt, .tresor-box { will-change: transform; }
+.tw-riegel, .tw-blatt, .tresor-box { backface-visibility: hidden; }
+/* Dicke der Tür – erst beim Aufschwingen zu sehen */
+.tw-dicke { position: absolute; inset: 0; transform-style: preserve-3d; visibility: hidden; }
+.tw-dicke i { position: absolute; inset: 1px; border-radius: 50%; background: linear-gradient(160deg, #8d8799, #2b2833 45%, #131118); }
+.tw-dicke i:nth-child(1) { transform: translateZ(-7px); } .tw-dicke i:nth-child(2) { transform: translateZ(-14px); } .tw-dicke i:nth-child(3) { transform: translateZ(-21px); } .tw-dicke i:nth-child(4) { transform: translateZ(-28px); } .tw-dicke i:nth-child(5) { transform: translateZ(-35px); }
+.tw-dicke i:nth-child(6) { transform: translateZ(-42px); background: radial-gradient(circle, #1a1821 0 20%, #2f2c38 21% 58%, #0c0a11 59% 60%, #3d3947 61% 88%, #0c0a11 89% 90%, #8d8799 91%); }
+
+.tresor-box { position: relative; display: grid; justify-items: center; gap: .9rem; width: min(340px, 92vw); text-align: center; }
+.tresor-box h1 { font-family: var(--titel); font-weight: 500; font-size: 1.55rem; margin: 0; color: #f7f4ff; text-shadow: 0 1px 2px #000; }
+.tresor-box p { margin: 0; color: #c9c1dc; font-size: .92rem; min-height: 1.3em; text-shadow: 0 1px 2px #000; }
+.tresor-box p.fehler { color: #ff9c9c; }
+.tresor-rad { display: block; margin-bottom: -.2rem; }
+
+/* Öffnen: Riegel frei → Tür schwingt auf → Blick geht durch die Öffnung */
+.tresor-ebene.auf { background: transparent; pointer-events: none; }
+.tresor-ebene.auf .tw-dicke { visibility: visible; }
+.tresor-ebene.auf .tresor-tuer { animation: tw-schwung 1.2s cubic-bezier(.5,.02,.3,1) forwards; }
+.tresor-ebene.auf .tw-wand { animation: tw-durch 1.25s cubic-bezier(.6,0,.4,1) forwards; }
+@keyframes tw-schwung { from { transform: rotateY(0); } to { transform: rotateY(-112deg); } }
+.tresor-ebene.auf .tw-raum { animation: tw-weg 1.2s linear forwards; }
+@keyframes tw-weg { 0%, 74% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tw-durch { 0%, 38% { transform: none; opacity: 1; } 78% { opacity: 1; } 100% { transform: scale(1.75); opacity: 0; } }
+/* Kurze Freigabe (z. B. Brutto anzeigen): nur ausblenden */
+.tresor-ebene.flott.auf { animation: tr-auf .4s var(--kurve) forwards; }
+.tresor-ebene.flott.auf, .tresor-ebene.flott.auf .tw-wand, .tresor-ebene.flott.auf .tresor-tuer { background: none; }
+.tresor-ebene.flott.auf .tw-wand, .tresor-ebene.flott.auf .tw-raum, .tresor-ebene.flott.auf .tresor-tuer { animation: none; }
+.tresor-ebene.flott .tw-dicke { visibility: hidden; }
+@keyframes tr-auf { to { opacity: 0; } }
+
+.tresor-ebene.falsch .tresor-rad, .tresor-ebene.falsch .tresor-punkte { animation: tr-wackeln .42s; }
+@keyframes tr-wackeln { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* ---------- Punkte und Tastenfeld ---------- */
+.tresor-punkte { display: flex; gap: .9rem; height: 16px; }
+.tresor-punkte i { width: 13px; height: 13px; border-radius: 50%; background: #08070c; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255,255,255,.22); transition: background .15s, box-shadow .15s; }
+.tresor-punkte i.an { background: radial-gradient(circle at 40% 35%, #fff, #c9adff 45%, #8b5cf6); box-shadow: 0 0 12px rgba(155,107,255,.85); }
+
+.tresor-tasten { display: grid; grid-template-columns: repeat(3, 62px); gap: .65rem .8rem; }
+.tresor-tasten button { width: 62px; height: 62px; border-radius: 50%; border: 0; color: #f7f4ff; font: 500 1.4rem var(--schrift); cursor: pointer; text-shadow: 0 1px 1px rgba(0,0,0,.8);
+  background: radial-gradient(circle at 50% 50%, #2b2833 0 62%, transparent 63%), conic-gradient(from 320deg, #b9b3c6, #4a4653 18%, #25222c 42%, #77717f 55%, #25222c 72%, #57525f 88%, #b9b3c6);
+  box-shadow: 0 0 0 2px #08070c, 0 5px 10px rgba(0,0,0,.65), inset 0 0 6px rgba(0,0,0,.4); transition: transform .08s, box-shadow .15s, filter .15s; }
+.tresor-tasten button:hover { filter: brightness(1.22); }
+.tresor-tasten button:focus-visible { outline: 2px solid #c4a5ff; outline-offset: 3px; }
+.tresor-tasten button:active, .tresor-tasten button.druck { transform: scale(.96); box-shadow: 0 0 0 2px #08070c, 0 1px 3px rgba(0,0,0,.7), 0 0 16px rgba(155,107,255,.75); }
+.tresor-tasten button.leise { background: transparent; box-shadow: none; font-size: .85rem; color: #c9c1dc; }
+.tresor-tasten button.leise:hover { color: #fff; background: rgba(155,107,255,.14); }
+.tresor-tasten button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tresor-box .tresor-pw { display: grid; gap: .6rem; width: 100%; }
+.tresor-box .tresor-pw input { padding: .7rem .9rem; border-radius: 10px; border: 1px solid rgba(178,132,255,.4); background: #0f0d15; color: #f4f1fb; font-size: 1rem; }
+.tresor-link { background: none; border: 0; color: #d9c8ff; cursor: pointer; font-size: .88rem; text-decoration: underline; text-shadow: 0 1px 2px #000; }
+/* Niedrige Fenster: alles etwas kleiner, damit nichts abgeschnitten wird */
+@media (max-height: 760px) { .tresor-box { zoom: .84; } }
+@media (max-height: 640px) { .tresor-box { zoom: .7; } }
+.tresor-kennung { font: 600 1rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; user-select: all; }
+
+/* Das Passwortfeld kommt erst nach „PIN vergessen?“ – sonst steht unter den Zahlen ein überflüssiger Knopf */
+.tresor-ebene [hidden] { display: none !important; }

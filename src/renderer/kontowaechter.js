@@ -1,7 +1,7 @@
 /* Kontowächter in der Mail: warnt, wenn die Kontonummer nicht zu der passt, die von diesem Absender bekannt ist.
    Rot und groß nur, wenn wirklich etwas nicht stimmt. Sonst bleibt es ruhig. */
 (() => {
-  const api = () => window.post || (window.pk && window.pk.api);
+  const api = () => window.pkPost || (window.pk && window.pk.api);
   const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
   const gruppen = (i) => i.replace(/(.{4})(?=.)/g, '$1 ');
   const tag = (d) => d ? new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';

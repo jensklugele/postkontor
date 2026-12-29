@@ -1,6 +1,6 @@
 /* Postkontor – Oberfläche. Alle Inhalte aus Mails werden als Text eingesetzt (textContent), nie als HTML. */
 (async () => {
-const api = window.post || window.vorfuehrung();
+const api = window.pkPost || (window.pkVerhext && window.hexenpost ? window.hexenpost(window.vorfuehrung()) : window.vorfuehrung());
 
 const FARBEN = ['#8b5cf6', '#f2c94c', '#34d399', '#60a5fa', '#f472b6', '#fb923c', '#f87171', '#a3e635'];
 const $ = (s) => document.querySelector(s);
@@ -520,7 +520,7 @@ function leseAnfrageLeiste(n) {
 
 /* HTML-Mails im abgeschotteten Rahmen (eigener Ursprung, keine Skripte), Bilder aus dem Netz erst auf Klick */
 function inhaltAnzeigen(n) {
-  if (!n.html || !window.post) return el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' });
+  if (!n.html || !window.pkPost) return el('div', { class: 'inhalt', text: n.text || textAusHtml(n.html) || '' });
   const box = el('div', { class: 'html-box' });
   const rahmen = el('iframe', { class: 'html-mail', title: 'Inhalt der Mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', loading: 'lazy' });
   rahmen.src = `postmail://mail/${n.id}`;
@@ -696,47 +696,7 @@ $('#sw-form').addEventListener('submit', async (ev) => {
 });
 $('#neu').addEventListener('click', () => schreibenOeffnen({}));
 
-/* ---------- Tresor vor „Für Kontor“: erst festlegen, dann bei jedem Klick öffnen ---------- */
-window.tresorOeffnen = (opt = {}) => new Promise(async (fertig) => {
-  const d = $('#tresor'), f = $('#tr-form'), m = $('#tr-meldung');
-  const { gesetzt } = await api.tresor({ art: 'stand' });
-  const modus = opt.aendern ? (gesetzt ? 'aendern' : 'festlegen') : (gesetzt ? 'oeffnen' : 'festlegen');
-  d.classList.toggle('fuer-sperre', !!opt.sperre);
-  f.reset(); m.textContent = ''; m.className = 'meldung'; d.classList.remove('offen', 'falsch');
-  d.querySelector('.tr-alt').hidden = modus !== 'aendern';
-  d.querySelector('.tr-zwei').hidden = modus === 'oeffnen';
-  $('#tr-titel').textContent = modus === 'oeffnen' ? 'Tresor' : modus === 'aendern' ? 'Tresor-Passwort ändern' : 'Tresor einrichten';
-  if (opt.sperre) $('#tr-titel').textContent = modus === 'oeffnen' ? 'Postkontor entsperren' : 'Code für die Sperre festlegen';
-  $('#tr-text').textContent = opt.sperre && modus === 'oeffnen' ? 'Bitte deinen Code eingeben.' : modus === 'oeffnen' ? 'Für Kontor ist gesichert. Bitte das Tresor-Passwort eingeben.'
-    : modus === 'aendern' ? 'Erst das bisherige Passwort, dann das neue zweimal.'
-    : 'Bevor etwas an Kontor geht, legst du einmal ein Tresor-Passwort fest. Es liegt nur auf diesem Rechner, und auch dort nur als Prüfwert.';
-  $('#tr-ok').textContent = modus === 'oeffnen' ? 'Öffnen' : 'Festlegen';
-  const rad = d.querySelector('.sf-rad');
-  const drehen = () => { rad.style.transform = `rotate(${(f.pw.value.length * 47) % 360}deg)`; };
-  f.pw.oninput = drehen; drehen();
-  let erledigt = false;
-  const ende = (wert) => { if (erledigt) return; erledigt = true; f.onsubmit = null; d.onclose = null; if (d.open) d.close(); fertig(wert); };
-  $('#tr-ab').onclick = () => ende(false);
-  d.onclose = () => ende(false);
-  f.onsubmit = async (e) => {
-    e.preventDefault(); m.textContent = '';
-    try {
-      if (modus !== 'oeffnen') {
-        if (f.pw.value !== f.pw2.value) throw new Error('Die beiden Passwörter sind nicht gleich.');
-        await api.tresor({ art: 'setzen', pw: f.pw.value, alt: f.alt.value });
-      } else {
-        const r = await api.tresor({ art: 'pruefen', pw: f.pw.value });
-        if (!r.ok) throw new Error(r.grund === 'gesperrt' ? `Zu viele Fehlversuche. Bitte ${r.sekunden} Sekunden warten.` : `Falsches Passwort${r.rest ? ` (noch ${r.rest} Versuche)` : ''}.`);
-      }
-      d.classList.add('offen'); m.textContent = modus === 'oeffnen' ? 'Geöffnet.' : 'Tresor-Passwort gespeichert.'; m.className = 'meldung gut';
-      setTimeout(() => ende(modus === 'oeffnen' || !opt.aendern), 750);
-    } catch (err) {
-      m.textContent = sauberFehler(err); m.className = 'meldung schlecht';
-      d.classList.remove('falsch'); void d.offsetWidth; d.classList.add('falsch'); f.pw.select();
-    }
-  };
-  d.showModal(); (modus === 'aendern' ? f.alt : f.pw).focus();
-});
+/* Tresor vor „Für Kontor“ und an der Sperre: window.tresorOeffnen aus kontor-teile.js, derselbe wie in Kontor */
 /* Gemerkte Spam-Absender ansehen und wieder vergessen */
 async function absenderZeigen() {
   const ul = $('#ab-liste'); const liste = await api.absender({ art: 'liste' });
@@ -756,6 +716,7 @@ if (api.beimSortieren) api.beimSortieren((d) => { (d.gefunden || []).forEach(id 
 if (api.beimSortieren) api.beimSortieren((d) => { meldung(d.geschaeftlich ? `Mistral hat ${d.gelesen} Mails angeschaut und ${d.geschaeftlich} davon ins Geschäftliche gelegt.` : `Mistral hat ${d.gelesen} Mails angeschaut, alle bleiben privat.`); listeLaden(); kontenLaden(); });
 if (api.beimGerettet) api.beimGerettet((d) => { meldung(`${d.anzahl} wichtige Mail${d.anzahl === 1 ? '' : 's'} lag${d.anzahl === 1 ? '' : 'en'} im Spam und ${d.anzahl === 1 ? 'ist' : 'sind'} jetzt rot im Posteingang.`); kontenLaden(); listeLaden(); });
 api.beimAussortieren((d) => { meldung(`${d.anzahl} Mail${d.anzahl === 1 ? '' : 's'} von gemerkten Spam-Absendern in den Spam-Ordner gelegt.`); kontenLaden(); listeLaden(); });
+$('#lokal-lampe').addEventListener('click', () => $('#lokal').click());
 $('#lk-tresor').addEventListener('click', () => { $('#lk-menue').hidden = true; window.tresorOeffnen({ aendern: true }); });
 
 /* ---------- Häuschen: mit einem Klick zurück zur Startansicht, von überall ---------- */

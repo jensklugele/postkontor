@@ -37,7 +37,7 @@
     return () => { cancelAnimationFrame(lauf); removeEventListener('resize', messen); };
   }
 
-  function sperren() {
+  function sperren(gleich) {
     if (bild) return; if (window.schoner) window.schoner.enden();
     document.body.classList.remove('schleier');
     document.querySelectorAll('dialog[open]').forEach(d => { if (d.id !== 'schreiben') d.close(); });
@@ -57,7 +57,7 @@
     const stopp = regen(c);
     requestAnimationFrame(() => bild && bild.classList.add('da'));
     bild._ende = () => { clearInterval(uhrLauf); stopp(); };
-    setTimeout(() => wecker(true), 1200);
+    if (gleich === true) setTimeout(aufmachen, 60); else setTimeout(() => wecker(true), 1200);
   }
 
   async function aufmachen() {

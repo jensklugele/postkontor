@@ -1,6 +1,6 @@
 'use strict';
 /* Postkontor – Tresor vor „Für Kontor“: ein eigenes Passwort, damit nichts aus Versehen an Kontor geht.
-   Gespeichert wird nur ein Prüfwert (scrypt mit Salz), nie das Passwort selbst. Nach 5 Fehlversuchen 30 Sekunden Pause. */
+   Gespeichert wird nur ein Prüfwert (scrypt mit Salz), nie das Passwort selbst. Nach 5 Fehlversuchen 30 Sekunden Pause, danach immer länger, höchstens eine Stunde. Seit 1.10.0 vier Ziffern wie in Kontor. */
 const crypto = require('node:crypto');
 
 function pruefwert(pw, salz = crypto.randomBytes(16).toString('base64')) {
@@ -9,24 +9,25 @@ function pruefwert(pw, salz = crypto.randomBytes(16).toString('base64')) {
 }
 
 function tresor(lesen, schreiben, jetzt = () => Date.now()) {
-  let fehler = 0, gesperrtBis = 0;
+  let fehler = 0, gesperrtBis = 0, stufe = 0;
   const gesetzt = () => { const t = lesen(); return !!(t && t.salz && t.h); };
   function pruefen(pw) {
     if (!gesetzt()) return { ok: false, grund: 'kein-passwort' };
     if (jetzt() < gesperrtBis) return { ok: false, grund: 'gesperrt', sekunden: Math.ceil((gesperrtBis - jetzt()) / 1000) };
     const t = lesen(); const soll = Buffer.from(t.h, 'base64'); const ist = Buffer.from(pruefwert(pw, t.salz).h, 'base64');
     const ok = soll.length === ist.length && crypto.timingSafeEqual(soll, ist);
-    if (ok) { fehler = 0; return { ok: true }; }
-    fehler++; if (fehler >= 5) { fehler = 0; gesperrtBis = jetzt() + 30000; return { ok: false, grund: 'gesperrt', sekunden: 30 }; }
+    if (ok) { fehler = 0; stufe = 0; if (/^\d{4}$/.test(String(pw)) && !t.pin) schreiben({ ...t, pin: true }); return { ok: true }; }
+    fehler++; if (fehler >= 5) { fehler = 0; const s = Math.min(3600, 30 * 4 ** stufe++); gesperrtBis = jetzt() + s * 1000; return { ok: false, grund: 'gesperrt', sekunden: s }; }     // jede weitere Runde dauert viermal so lange
     return { ok: false, grund: 'falsch', rest: 5 - fehler };
   }
   function setzen(neu, alt) {
     neu = String(neu || '');
     if (neu.length < 4) throw new Error('Das Passwort braucht mindestens 4 Zeichen.');
     if (gesetzt() && !pruefen(alt).ok) throw new Error('Das bisherige Passwort stimmt nicht.');
-    schreiben(pruefwert(neu)); return true;
+    schreiben({ ...pruefwert(neu), pin: /^\d{4}$/.test(neu) }); return true;
   }
-  return { gesetzt, pruefen, setzen };
+  const istPin = () => !!(lesen() || {}).pin;
+  return { gesetzt, istPin, pruefen, setzen };
 }
 
 module.exports = { tresor, pruefwert };

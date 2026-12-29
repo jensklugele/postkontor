@@ -1,0 +1,15 @@
+/* Verhext: die Vorführung mit Post vom Blocksberg. Alles erfunden. */
+window.hexenpost = (v) => {
+  const N = [['Hausverwaltung Rabenstein GmbH', 'post@rabenstein.example', 'Der Besen im Treppenhaus klemmt', 'Guten Abend,\n\nseit Vollmond fegt der Besen im Krähenwinkel 7 nur noch rückwärts. Können Sie bitte vor Mitternacht vorbeischauen?\n\nMit schaurigen Grüßen\nR. Rabenstein'],
+    ['Drachenhort-Bank', 'gold@drachenhort.example', 'Ihr Goldschatz ist eingegangen', 'Sehr geehrte Frau Nebel,\n\n13 Truhen wurden Ihrem Konto gutgeschrieben. Bitte bringen Sie zur Abholung einen feuerfesten Umhang mit.\n\nIhre Drachenhort-Bank'],
+    ['WEG Mondscheingasse 13', 'weg@mondschein.example', 'Gespenster im Dachgeschoss', 'Hallo,\n\ndie Gespenster haben wieder Eigentümerversammlung gehalten, diesmal ohne Einladung. Bitte um Umsiedlung.\n\nDie Verwaltung'],
+    ['Kesselflicker GbR', 'rechnung@kesselflicker.example', 'Rechnung Kupferrohr, 7 Meter', 'Guten Tag,\n\nanbei die Rechnung für sieben Meter Kupferrohr, einmal verhext, zweimal enthext.'],
+    ['Graf Nebelburg', 'graf@nebelburg.example', 'Zugbrücke quietscht', 'Verehrte Hausmeisterei,\n\ndie Zugbrücke quietscht so laut, dass die Fledermäuse ausziehen. Bitte ölen.'],
+    ['Kunigunde Krähenfuß', 'kunigunde@hollerbusch.example', 'Kommst du Sonntag zum Hexentanz?', 'Du Liebe,\n\nSonntag um Mitternacht, wie immer. Bring den großen Kessel mit!\n\nDeine Kunigunde'],
+    ['Nachtigall & Uhu', 'uhu@nachtigall.example', 'Winterdienst mit Drachenfeuer', 'Sehr geehrte Damen und Hexen,\n\nwir möchten den Winterdienst mit Drachenfeuer auch im nächsten Jahr beauftragen.'],
+    ['Balduin Moosbart', 'moosbart@farnweg.example', 'Das Türschloss antwortet nicht mehr', 'Hallo,\n\nunser sprechendes Türschloss schweigt seit gestern. Ist es beleidigt?'],
+    ['Stiftung Silberfaden', 'spinne@silberfaden.example', 'Spinnweben bitte denkmalgerecht', 'Guten Tag,\n\nim Festsaal bitte nur die Spinnweben entfernen, die nach 1650 entstanden sind.']];
+  const K = [['Kessel', 'post@besen-und-kessel.example'], ['Taler', 'rechnung@besen-und-kessel.example'], ['Hexenhaus', 'walpurga@blocksberg.example']], z = (id) => N[(Math.max(1, Number(id) || 1) - 1) % N.length];
+  const mail = (m) => { if (!m) return m; const [name, adresse, betreff, text] = z(m.id); return { ...m, von_name: name, von_adresse: adresse, betreff, text, html: '', an: K[(m.konto_id || 1) - 1][1], cc: '', konto: K[(m.konto_id || 1) - 1][0], anhaenge: (m.anhaenge || []).map((a, i) => ({ ...a, name: ['Zauberspruch.pdf', 'Kesselplan.pdf'][i % 2] })), ...(m.wege ? { wege: m.wege.map((w) => ({ ...w, konto: K[(w.konto_id || 1) - 1][0] })) } : {}) }; };
+  return { ...v, konten: async () => (await v.konten()).map((k, i) => ({ ...k, name: K[i][0], adresse: K[i][1], signatur: 'Walpurga Nebel\nBesen & Kessel Hausbetreuung, Blocksberg' })), liste: async (f) => (await v.liste({ ...f, suche: '' })).map(mail).filter((m) => !f || !f.suche || (m.betreff + m.von_name + m.text).toLowerCase().includes(f.suche.toLowerCase())), nachricht: async (id) => mail(await v.nachricht(id)), unterhaltung: async () => [], kontowaechter: async () => null };
+};

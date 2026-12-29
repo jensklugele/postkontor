@@ -29,7 +29,7 @@
   const wenig = matchMedia('(prefers-reduced-motion: reduce)');
   const bewegen = () => { (wenig.matches || document.hidden) ? svg.pauseAnimations() : svg.unpauseAnimations(); }; bewegen(); wenig.addEventListener('change', bewegen); document.addEventListener('visibilitychange', bewegen);
   window.postweg = { melde, ruhe: (t) => { ruhetext = t || TEXT.ruhe; zeigen(); } };
-  const p = window.post; zeigen(); if (!p) return;
+  const p = window.pkPost; zeigen(); if (!p) return;
   p.beimStart(() => melde('holen', true)); p.beimEnde(() => melde('holen', false));
   if (p.beimNeuenMails) p.beimNeuenMails((x) => { if (x && x.fertig && x.neu) { melde('holen', true); melde('holen', false); } });
   if (p.beimSortierStand) p.beimSortierStand((s) => melde('mistral', !!(s && s.laeuft)));

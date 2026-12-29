@@ -16,9 +16,9 @@
     const ding = (r, mehr) => { const d = { x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h, dreh: 0, sx: 1, sy: 1, vx: 0, vy: 0, vd: 0, ...mehr }; d.heim = { x: d.x, y: d.y, dreh: 0 }; return d; };
     for (const s of ['.leiste', '.liste', '.lesen']) { const e = document.querySelector(s); if (e && e.offsetWidth) w.tafeln.push(ding(kasten(e), { kipp: 0 })); }
     for (const [s, art, text] of [['.banner-haus', 'glas', 'Start'], ['#neu', 'gold', 'E-Mail schreiben'], ['#abholen', 'gruen', 'Abholen']]) { const e = document.querySelector(s); if (e && e.offsetWidth) w.knoepfe.push(ding(kasten(e), { art, text, name: s })); }
-    const st = document.querySelector('.banner-apps'); const heimE = (() => { const e = document.querySelector('#kc-mistral, .kc, [data-ki], .banner-apps > button'); const r = e && e.offsetWidth ? kasten(e) : st ? { x: kasten(st).x + kasten(st).w - 220, y: 8, w: 200, h: 36 } : { x: W - 240, y: 8, w: 200, h: 36 }; return r; })();
+    const st = document.querySelector('.banner-apps'); const heimE = (() => { const e = document.querySelector('#ki-chips > *, #ki-chips'); const r = e && e.offsetWidth ? kasten(e) : st ? { x: kasten(st).x + kasten(st).w - 220, y: 8, w: 200, h: 36 } : { x: W - 240, y: 8, w: 200, h: 36 }; return r; })();
     w.pille = ding(heimE, { art: 'glas', leer: true });
-    if (st) [...st.children].forEach(e => { if (e.offsetWidth) { const r = kasten(e); if (Math.abs(r.x - heimE.x) > 4) w.knoepfe.push(ding(r, { art: 'glas', leer: true })); } });
+    if (st) [...st.children].forEach(e => { if (e.offsetWidth) { const r = kasten(e); if (e.id !== 'ki-chips' && r.w > 20) w.knoepfe.push(ding(r, { art: 'glas', leer: true })); } });
     document.querySelectorAll('.leiste button, .leiste .konto').forEach((e, i) => { const r = kasten(e); if (r.h > 18 && r.h < 70 && r.w > 60 && r.y > 60 && r.y + r.h < H - 60 && !w.ordner.some(o => Math.abs(o.heim.y - r.y - r.h / 2) < 12 && Math.abs(o.heim.x - r.x - r.w / 2) < r.w / 2)) w.ordner.push(ding(r, { i })); });
     const L = w.tafeln[1] || w.tafeln[0]; let mails = [...document.querySelectorAll('#mails .mail')].map(kasten).filter(r => r.h > 20 && r.y > 90 && r.y + r.h < H - 20).slice(0, 9);
     if (mails.length < 5 && L) mails = Array.from({ length: 8 }, (_, i) => ({ x: L.x - L.w / 2 + 14, y: 200 + i * 73, w: L.w - 28, h: 72 })).filter(r => r.y + r.h < H - 20);

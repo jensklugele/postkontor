@@ -58,7 +58,7 @@ window.vorfuehrung = function vorfuehrung() {
     anhaengeUebernehmen: async (id) => { await new Promise(r => setTimeout(r, 600)); return mails.find(y => y.id === id).anhaenge.map((a, i) => ({ id: 'u' + i, name: a.name, groesse: a.groesse || 90000 })); }, entwurf: async () => { await new Promise(r => setTimeout(r, 400)); return true; }, schreibsicherung: async () => null, postHinweis: async (an) => an !== false,
     anhang: async (id, i, art) => { await new Promise(r => setTimeout(r, 500)); return { name: 'Anschreiben.pdf', gespeichert: art === 'speichern' }; },
     anhaengeWaehlen: async (art) => art === 'ordner' ? [{ id: 'o1', name: 'Fotos Treppenhaus › 01.jpg', groesse: 2400000 }, { id: 'o2', name: 'Fotos Treppenhaus › 02.jpg', groesse: 2100000 }] : [{ id: 'd1', name: 'Angebot Leuchtmittel.pdf', groesse: 184000 }],
-    tresor: async (a) => a.art === 'stand' ? { gesetzt: true } : { ok: true },
+    tresor: async (a) => a.art === 'stand' ? { gesetzt: true, pin: true } : a.art === 'setzen' ? true : { ok: a.pw === '1234', grund: 'falsch', rest: 4 },
     sichten: async () => ({ eingang: mails.filter(x => !x.gelesen).length, markiert: 2, offen: 1, zurueck: 1 }), zurueckstellen: async (id, b) => b,
     sicherung: async (a) => a.art === 'stand' || a.art === 'jetzt' ? { verbunden: true, laeuft: false, zuletzt: jetzt - 3 * h, bytes: 98e6, anzahl: 8, blatt: false } : a.art === 'liste' ? [{ name: '2026-01-10_020000.pks', bytes: 98e6 }] : a.art === 'adresse' ? 'https://mein-server.example' : {}, beimSicherung: () => {},
     ordnerliste: async () => {

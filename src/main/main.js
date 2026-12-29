@@ -260,7 +260,7 @@ async function neuePostMelden() {
   const neu = await db.neuImEingang(seit); if (!neu.length || fenster.isFocused() || EINST().lesen().postHinweis === false) return;
   if (process.platform === 'win32') fenster.flashFrame(true); else if (app.dock) app.dock.bounce('informational');
   if (!Notification.isSupported()) return;
-  const zu = await fenster.webContents.executeJavaScript("document.body.matches('.schleier, .gesperrt')").catch(() => true), eine = neu.length === 1;
+  const zu = await fenster.webContents.executeJavaScript("document.body.matches('.schleier, .gesperrt') || document.documentElement.classList.contains('verhext')").catch(() => true), eine = neu.length === 1;
   const h = new Notification({ title: eine ? (zu ? 'Neue Mail' : String(neu[0].von || 'Neue Mail')) : `${neu.length} neue Mails`, body: zu ? 'Postkontor' : eine ? String(neu[0].betreff || '(ohne Betreff)') : neu.slice(0, 3).map(n => n.von).join(', '), silent: true });
   HINWEISE.add(h); h.on('close', () => HINWEISE.delete(h));
   h.on('click', () => { HINWEISE.delete(h); if (fenster.isMinimized()) fenster.restore(); fenster.show(); fenster.focus(); if (eine) melden('post:zeigen', neu[0].id); }); h.show();
@@ -596,7 +596,7 @@ function ipc() {
   /* Tresor vor „Für Kontor“ */
   const TRESOR = TRESOR_BAU(() => EINST().lesen().tresor, (v) => EINST().schreiben({ tresor: v }));
   ipcMain.handle('post:tresor', (_e, a = {}) => {
-    if (a.art === 'stand') return { gesetzt: TRESOR.gesetzt() };
+    if (a.art === 'stand') return { gesetzt: TRESOR.gesetzt(), pin: TRESOR.istPin() };
     if (a.art === 'pruefen') return TRESOR.pruefen(a.pw);
     if (a.art === 'setzen') return TRESOR.setzen(a.pw, a.alt);
     throw new Error('Unbekannt.');

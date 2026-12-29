@@ -11,7 +11,7 @@
       .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
   }
   const klick = (s) => { const k = document.querySelector(s); if (k) k.click(); };
-  if (window.post && window.post.beimMenue) window.post.beimMenue((was) => {
+  if (window.pkPost && window.pkPost.beimMenue) window.pkPost.beimMenue((was) => {
     if (was === 'sperren') return dispatchEvent(new KeyboardEvent('keydown', { key: 'l', metaKey: true }));   // die Sperre muss auch über einem offenen Dialog greifen
     if (document.querySelector('dialog[open]')) return;                                                      // keinen angefangenen Brief wegklicken
     if (was === 'einstellungen') klick('#hm-knopf'); else if (was === 'neu') klick('#neu'); else if (was === 'abholen') klick('#abholen'); else if (was === 'start') klick('[data-haus]');

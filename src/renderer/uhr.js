@@ -27,7 +27,7 @@
 
 /* Wetter im Banner (Open-Meteo), alle 20 Minuten */
 (function () {
-  const box = document.getElementById('pk-wetter'); if (!box || !window.post || !window.post.wetter) return;
+  const box = document.getElementById('pk-wetter'); if (!box || !window.pkPost || !window.pkPost.wetter) return;
   function bild(code, tag) {
     if (code === 0) return tag ? '☀️' : '🌙'; if (code <= 2) return tag ? '🌤️' : '☁️'; if (code === 3) return '☁️';
     if (code === 45 || code === 48) return '🌫️'; if (code >= 51 && code <= 67) return '🌧️'; if (code >= 71 && code <= 77) return '❄️';
@@ -39,7 +39,7 @@
     if (code >= 80 && code <= 82) return 'Schauer'; if (code >= 85 && code <= 86) return 'Schneeschauer'; if (code >= 95) return 'Gewitter'; return '';
   }
   async function holen() {
-    const w = await window.post.wetter().catch(() => null);
+    const w = await window.pkPost.wetter().catch(() => null);
     if (!w) return;
     const z = document.createElement('span'); z.className = 'wz'; z.setAttribute('aria-hidden', 'true'); z.textContent = bild(w.code, w.tag);
     const t = document.createElement('b'); t.textContent = `${w.temp} °C`;
@@ -53,7 +53,7 @@
    Beim Abholen schießt ein Düsenjet mit Kondensstreifen quer über das ganze Fenster und nimmt die Linie mit. */
 (function () {
   const box = document.getElementById('pk-takt'), linie = document.querySelector('#takt-linie span'), bahn = document.getElementById('jet-bahn');
-  if (!box || !linie || !window.post || !window.post.takt) return;
+  if (!box || !linie || !window.pkPost || !window.pkPost.takt) return;
   const zeit = box.querySelector('.tk-zeit');
   let naechstes = 0, takt = 300000, fliegt = false;
   const W = [255, 255, 255], L = [59, 7, 100];
@@ -79,15 +79,15 @@
     setTimeout(() => bahn.classList.remove('los'), 1500);
   }
   window.postkontorJet = jet;
-  window.post.takt().then((t) => { naechstes = t.naechstes; takt = t.takt; zeichnen(); }).catch(() => {});
-  window.post.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
-  window.post.beimStart(() => jet());
+  window.pkPost.takt().then((t) => { naechstes = t.naechstes; takt = t.takt; zeichnen(); }).catch(() => {});
+  window.pkPost.beimTakt((t) => { naechstes = t.naechstes; takt = t.takt; });
+  window.pkPost.beimStart(() => jet());
   setInterval(zeichnen, 250);
 })();
 
 /* Online-Anzeige im Banner: lila = Postfächer erreichbar, rot = Internet weg oder Fehler beim letzten Abholen */
 (function () {
-  const box = document.getElementById('st-online'); if (!box || !window.post) return;
+  const box = document.getElementById('st-online'); if (!box || !window.pkPost) return;
   let fehler = '';
   function zeigen() {
     const online = navigator.onLine && !fehler;
@@ -95,6 +95,6 @@
     box.querySelector('b').textContent = !navigator.onLine ? 'Offline' : fehler ? 'Störung' : 'Online';
     box.title = !navigator.onLine ? 'Keine Internetverbindung' : fehler ? 'Beim letzten Abholen: ' + fehler : 'Postfächer erreichbar';
   }
-  window.post.beimEnde((erg) => { const f = (erg || []).filter(e => e && e.fehler); fehler = f.map(e => `${e.konto}: ${e.fehler}`).join(' · '); zeigen(); });
+  window.pkPost.beimEnde((erg) => { const f = (erg || []).filter(e => e && e.fehler); fehler = f.map(e => `${e.konto}: ${e.fehler}`).join(' · '); zeigen(); });
   addEventListener('online', zeigen); addEventListener('offline', zeigen); zeigen();
 })();
