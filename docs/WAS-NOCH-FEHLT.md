@@ -1,6 +1,6 @@
 # Was Postkontor noch fehlt
 
-Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.5.0.
+Ehrliche Liste, gemessen an dem, was man von einem Mailprogramm erwartet. Stand 1.6.0.
 
 ## Muss sein
 

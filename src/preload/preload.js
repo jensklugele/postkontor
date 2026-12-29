@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('post', {
   beimOrdnerNeu: auf('post:ordner-neu'),
   senden: (e) => ipcRenderer.invoke('post:senden', e),
   kiStatus: () => ipcRenderer.invoke('post:ki-status'),
+  bearbeitet: (id, wert) => ipcRenderer.invoke('post:bearbeitet', id, wert),
   offen: (id, wert) => ipcRenderer.invoke('post:offen', id, wert),
   unzustellbar: (a) => ipcRenderer.invoke('post:unzustellbar', a),
   schriftgroesse: (f) => webFrame.setZoomFactor(Math.min(1.5, Math.max(0.8, Number(f) || 1))),

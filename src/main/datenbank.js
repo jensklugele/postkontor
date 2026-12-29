@@ -70,6 +70,7 @@ create table if not exists absender (
 alter table nachrichten add column if not exists ki_bereich text;
 alter table nachrichten add column if not exists bereich_hand text;
 alter table nachrichten add column if not exists offen boolean not null default false;
+alter table nachrichten add column if not exists bearbeitet timestamptz;
 alter table nachrichten add column if not exists zurueck_bis timestamptz;
 create index if not exists nachrichten_neu on nachrichten (id) where not gelesen;
 create index if not exists nachrichten_markiert on nachrichten (id) where markiert;
@@ -187,7 +188,7 @@ async function oeffnen({ ordner, paket } = {}) {
   await db.exec(`create temp table pk_einordnung as with ${EINORDNUNG} select * from einordnung with no data; create index on pk_einordnung (id); create index on pk_einordnung (anzeige_id)`);
   let veraltet = true, rechnet = null;
   const BERUEHRT = /^\s*(insert\s+into|update|delete\s+from)\s+(nachrichten|fundorte|absender|konten|ordner)\b/i;
-  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|lesebestaetigung|ablage|dringend|zurueck_bis)\b|update\s+ordner\s+set\s+stand\b)/i;
+  const EGAL = /^\s*(update\s+nachrichten\s+set\s+(gelesen|markiert|offen|bearbeitet|lesebestaetigung|ablage|dringend|zurueck_bis)\b|update\s+ordner\s+set\s+stand\b)/i;
   const q = async (sql, werte = []) => { const r = (await db.query(sql, werte)).rows; if (BERUEHRT.test(sql) && !EGAL.test(sql)) veraltet = true; return r; };
   const einordnen = async () => {
     while (rechnet) await rechnet;
@@ -341,7 +342,7 @@ async function oeffnen({ ordner, paket } = {}) {
       if (suche && suche.trim()) { p.push('%' + suche.trim() + '%'); w.push(`(n.betreff ilike $${p.length} or n.von_name ilike $${p.length} or n.von_adresse ilike $${p.length})`); }
       await einordnen();
       const rows = await q(`
-        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.dringend, n.zurueck_bis,
+        select n.id, n.von_name, n.von_adresse, n.an, n.betreff, n.datum, n.gelesen, n.markiert, n.offen, n.bearbeitet, n.dringend, n.zurueck_bis,
                jsonb_array_length(n.anhaenge) > 0 as hat_anhang,
                k.id as konto_id, k.name as konto, k.farbe, k.bereich,
                g.gesch, (g.gesch and not g.im_konto) as umgeleitet, g.gemerkt as gesch_gemerkt, g.grund,
@@ -567,7 +568,12 @@ async function oeffnen({ ordner, paket } = {}) {
     },
     /* Die ganze Datenbank als ein Paket, für die Sicherung außer Haus */
     async paket() { const b = await db.dumpDataDir('gzip'); return Buffer.from(await b.arrayBuffer()); },
-    async offenSetzen(id, wert) { await q('update nachrichten set offen = $2 where id = $1', [id, !!wert]); },
+    /* Bearbeitet: wirklich abgehakt. Damit ist sie auch gelesen und nicht mehr „noch zu erledigen“. Bleibt nur in Postkontor. */
+    async bearbeitetSetzen(id, wert) {
+      if (wert) await q('update nachrichten set bearbeitet = now(), offen = false where id = $1', [id]);
+      else await q('update nachrichten set bearbeitet = null where id = $1', [id]);
+    },
+    async offenSetzen(id, wert) { await q('update nachrichten set offen = $2, bearbeitet = case when $2 then null else bearbeitet end where id = $1', [id, !!wert]); },
     async markieren(id, wert) { await q('update nachrichten set markiert = $2 where id = $1', [id, !!wert]); },
     async lesebestaetigungErledigt(id, wie) { await q('update nachrichten set lesebestaetigung = $2 where id = $1', [id, wie === 'gesendet' ? 'gesendet' : 'abgelehnt']); },
     async gelesen(id, wert = true) { await q('update nachrichten set gelesen = $2 where id = $1', [id, !!wert]); },

@@ -47,6 +47,10 @@ Postkontor is the brother of [Kontor](https://github.com/jensklugele/kontor-frei
 
 <p align="center"><img src="bilder/noch-zu-erledigen.png" alt="Two mails in the list with a yellow laser edge: read, but still to do" width="100%"></p>
 
+**And done means done.** When something is really finished, I tick it off. The mail folds down to less than half its height, the sender turns pale, followed by a note that it has been dealt with. No more opening the same mail again and again just to check. A second click brings it back.
+
+<p align="center"><img src="bilder/bearbeitet.png" alt="Mail list in Postkontor: finished mails are folded into one pale line" width="100%"></p>
+
 **You notice what did not arrive.** A typo in the address, a mailbox that no longer exists, and you wait for a reply that never comes. Postkontor collects such messages from all accounts behind one button that glows red as long as something is open. It gives the reason in simple words, and with one click the mail goes out again to the correct address.
 
 <p align="center"><img src="bilder/nicht-angekommen.png" alt="Collection of undelivered mails with recipient, reason and buttons to view and send again" width="100%"></p>
@@ -120,7 +124,7 @@ Besides the big things it is often the small ones that make the day nicer.
 
 **For security,** the route to Kontor is protected by a vault code. If nobody looks at the screen for a while, everything blurs, and after five minutes the program locks itself. Every window has a little house icon and a cancel button, so you never get stuck and are always one click away from your work.
 
-**A mail is not simply sent.** It lies on the desk as a letter, gets its golden seal, folds itself into a paper crane and flies away. It only takes off once the mail has really gone out. If sending fails, it unfolds again and the letter is there to be corrected. In a hurry? One click skips it.
+**A mail is not simply sent.** It floats in open space as a letter, gets its postmark and golden seal, folds itself into a paper crane and flies away. It only takes off once the mail has really gone out. If sending fails, it unfolds again and the letter is there to be corrected. In a hurry? One click skips it.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="The letter gets its golden seal, folds into a paper crane and flies away" width="640"></picture></p>
 

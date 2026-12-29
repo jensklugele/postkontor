@@ -74,3 +74,16 @@ test('Gelesen, aber noch zu erledigen: bleibt gemerkt und hängt nicht am Gelese
   await db.offenSetzen(m.id, false); assert.equal((await db.liste())[0].offen, false);
   await db.schliessen();
 });
+
+test('Bearbeitet: bleibt gemerkt, hebt „noch zu erledigen“ auf und umgekehrt', async () => {
+  const db = await DB.oeffnen();
+  const k = await db.kontoSpeichern({ name: 'Info', adresse: 'info@hms.example', bereich: 'geschaeftlich', farbe: '#8b5cf6', imap_host: 'x', imap_port: 1, benutzer: 'x' });
+  await db.nachrichtSpeichern(k, 'INBOX', 1, 1, { messageId: 'a', vonAdresse: 'a@b.example', betreff: 'Zähler', datum: new Date() });
+  const m = (await db.liste())[0]; assert.equal(m.bearbeitet, null);
+  await db.offenSetzen(m.id, true); await db.bearbeitetSetzen(m.id, true);
+  let z = (await db.liste())[0]; assert.ok(z.bearbeitet); assert.equal(z.offen, false);
+  await db.nachrichtSpeichern(k, 'INBOX', 1, 1, { messageId: 'a', vonAdresse: 'a@b.example', betreff: 'Zähler', datum: new Date() });
+  assert.ok((await db.liste())[0].bearbeitet, 'ein erneutes Abholen nimmt den Haken nicht weg');
+  await db.offenSetzen(m.id, true); z = (await db.liste())[0]; assert.equal(z.bearbeitet, null); assert.equal(z.offen, true);
+  await db.schliessen();
+});

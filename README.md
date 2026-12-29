@@ -47,6 +47,10 @@ Postkontor ist der Bruder von [Kontor](https://github.com/jensklugele/kontor-fre
 
 <p align="center"><img src="bilder/noch-zu-erledigen.png" alt="Zwei Mails in der Liste mit gelber Laserkante: gelesen, aber noch zu erledigen" width="100%"></p>
 
+**Und bearbeitet heißt bearbeitet.** Ist eine Sache wirklich erledigt, setze ich den grünen Haken. Dann klappt die Mail auf weniger als die halbe Höhe zusammen, der Absender steht nur noch blass da, dahinter „wurde bearbeitet“. So muss ich sie nicht immer wieder aufmachen, um zu sehen, dass sie fertig ist. Ein zweiter Klick holt sie zurück.
+
+<p align="center"><img src="bilder/bearbeitet.png" alt="Mailliste in Postkontor: abgehakte Mails sind auf eine blasse Zeile zusammengeklappt, dahinter steht: wurde bearbeitet" width="100%"></p>
+
 **Was nicht ankommt, fällt auf.** Ein Tippfehler in der Adresse, ein Postfach, das es nicht mehr gibt, und schon wartet man auf eine Antwort, die nie kommt. Postkontor sammelt solche Meldungen aus allen Konten hinter einem Knopf, der rot leuchtet, sobald etwas offen ist. Dort steht der Grund in einfachen Worten, und mit einem Klick geht die Mail mit der richtigen Adresse noch einmal raus.
 
 <p align="center"><img src="bilder/nicht-angekommen.png" alt="Sammelstelle Nicht angekommen mit Empfänger, Grund und den Knöpfen zum Ansehen und noch einmal Senden" width="100%"></p>
@@ -124,7 +128,7 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Was noch fehlt, steht ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
 
-**Eine Mail wird nicht einfach verschickt.** Sie liegt als Brief auf dem Schreibtisch, bekommt ihr goldenes Siegel, faltet sich zu einem Papierkranich und fliegt davon. Losfliegen darf er erst, wenn die Mail wirklich raus ist. Klappt es nicht, faltet er sich wieder auf, und der Brief liegt zum Nachbessern da. Wer es eilig hat, klickt einmal.
+**Eine Mail wird nicht einfach verschickt.** Sie schwebt als Brief im freien Raum, bekommt Poststempel und goldenes Siegel, faltet sich zu einem Papierkranich und fliegt davon. Losfliegen darf er erst, wenn die Mail wirklich raus ist. Klappt es nicht, faltet er sich wieder auf, und der Brief liegt zum Nachbessern da. Wer es eilig hat, klickt einmal.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bilder/kranich.jpg"><img src="bilder/kranich.gif" alt="Der Brief bekommt sein goldenes Siegel, faltet sich zum Papierkranich und fliegt davon" width="640"></picture></p>
 

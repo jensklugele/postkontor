@@ -119,7 +119,7 @@ function auswahlLeiste() {
   leiste.replaceChildren(
     el('b', { text: `${auswahl.size} ausgewählt` }),
     el('button', { type: 'button', class: 'al-knopf', onclick: () => { document.querySelectorAll('#mails .mail[data-id]').forEach(li => auswahl.add(Number(li.dataset.id))); listeLaden(); } }, el('span', { text: 'Alle' })),
-    tun('Gelesen', 'gelesen'), tun('Archivieren', 'archiv'), tun('Geschäftlich', 'geschaeftlich'), tun('Privat', 'privat'), tun('Löschen', 'papierkorb'),
+    tun('Gelesen', 'gelesen'), tun('Bearbeitet', 'bearbeitet'), tun('Archivieren', 'archiv'), tun('Geschäftlich', 'geschaeftlich'), tun('Privat', 'privat'), tun('Löschen', 'papierkorb'),
     el('button', { type: 'button', class: 'al-knopf al-weg', onclick: () => { auswahl.clear(); listeLaden(); } }, el('span', { text: 'Abbrechen' })));
 }
 async function sammelAktion(art) {
@@ -130,12 +130,13 @@ async function sammelAktion(art) {
   for (const id of ids) {
     try {
       if (art === 'gelesen') await api.aktion(id, 'gelesen', true);
+      else if (art === 'bearbeitet') { await api.aktion(id, 'gelesen', true).catch(() => {}); await api.bearbeitet(id, true); }
       else if (art === 'geschaeftlich' || art === 'privat') await api.absender({ art, id });
       else await api.aktion(id, art);
       ok++;
     } catch (e) { fehler.push(sauberFehler(e)); }
   }
-  auswahl.clear(); if (zustand.gewaehlt && ids.includes(zustand.gewaehlt) && art !== 'gelesen') { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
+  auswahl.clear(); if (zustand.gewaehlt && ids.includes(zustand.gewaehlt) && art !== 'gelesen' && art !== 'bearbeitet') { zustand.gewaehlt = null; $('#lesen').replaceChildren(); }
   await kontenLaden(); await listeLaden();
   meldung(`${ok} von ${ids.length} Mails erledigt.` + (fehler.length ? ' Nicht geklappt: ' + [...new Set(fehler)].slice(0, 2).join(', ') : ''), fehler.length ? 'schlecht' : undefined);
 }
@@ -150,10 +151,10 @@ async function listeLaden() {
   const sicht = !zustand.ordner && !zustand.suche && !zustand.kontoId ? zustand.sicht : 'eingang';
   const gesendetAnsicht = !!(ord && (ord.art === 'gesendet' || ord.art === 'entwuerfe')) || sicht === 'gesendet' || sicht === 'entwuerfe';
   const zeile = (m) => {
-    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') + (mistralGefunden.has(m.id) ? ' · M = von Mistral gerade ins Geschäftliche einsortiert' : '') },
+    const li = el('li', { 'data-id': m.id, class: 'mail' + (m.gelesen ? '' : ' neu') + (m.dringend ? ' dringend' : '') + (m.offen ? ' offen' : '') + (m.bearbeitet ? ' bearbeitet' : '') + (mistralGefunden.has(m.id) ? ' mistral-fund' : ''), tabindex: 0, role: 'option', 'aria-selected': zustand.gewaehlt === m.id ? 'true' : 'false', style: `--farbe:${m.farbe}`, title: (m.bearbeitet ? (m.betreff || '(ohne Betreff)') + '\nBearbeitet am ' + new Date(m.bearbeitet).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : '') + m.konto + (m.offen ? ' · gelesen, aber noch zu erledigen' : '') + (mistralGefunden.has(m.id) ? ' · M = von Mistral gerade ins Geschäftliche einsortiert' : '') },
       el('span', { class: 'von' }, m.dringend ? el('span', { class: 'dr-mark', title: 'Dringend', 'aria-label': 'Dringend', text: '❗' }) : null,
         gesendetAnsicht ? el('span', { class: 'an-mark', text: 'An ' }) : null,
-        document.createTextNode(gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt'))),
+        el('span', { class: 'von-name', text: gesendetAnsicht ? empfaengerKurz(m.an) : (m.von_name || m.von_adresse || 'Unbekannt') }), m.bearbeitet ? el('span', { class: 'ba-wort', text: 'wurde bearbeitet' }) : null),
       el('span', { class: 'zeit' }, m.umgeleitet ? el('span', { class: 'um-mark', title: { hand: 'Von dir ins Geschäftliche gelegt', adresse: 'Ging an deine Geschäftsadresse und kam über die Weiterleitung ins private Postfach', absender: 'Absender ist als geschäftlich gemerkt', bekannt: 'Absender hat schon an deine Geschäftsadresse geschrieben', mistral: 'Mistral hat sie als geschäftlich erkannt' }[m.grund] || 'Geschäftlich, kam über ein privates Postfach', 'aria-label': 'Geschäftlich, über privates Postfach gekommen', text: '↪' }) : null, m.markiert ? fahne() : null, document.createTextNode(zeit(m.datum))),
       el('span', { class: 'betreff' }, document.createTextNode(m.betreff || '(ohne Betreff)'), m.hat_anhang ? el('span', { class: 'clip', 'aria-label': 'mit Anhang', text: '📎' }) : null, m.doppelt ? el('span', { class: 'doppelt-mark', title: `Diese Mail ist ${m.doppelt + 1}-mal da. Oben über „Jetzt löschen“ verschwinden die Kopien.`, text: `${m.doppelt + 1}×` }) : null),
       zeilenKnoepfe(m));
@@ -192,9 +193,16 @@ async function oeffnen(id) {
   const initialen = name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '@';
   const wann = n.datum ? new Date(n.datum) : null;
   const konto = (n.wege || []).map(w => w.konto).join(', ');
+  /* Was man ständig braucht, liegt offen nebeneinander wie in jedem Mailprogramm. Alles Seltenere steckt hinter „Aktionen“. */
+  const kurz = (art, text, taste, tun) => el('button', { type: 'button', class: 'wz wz-kurz wz-' + art, 'data-kurz': art, title: `${text} (${taste})`, 'aria-label': text, onclick: tun }, S(SYMBOL[art]), el('span', { text }));
+  const mehrere = weitereEmpfaenger(n).length > 0;
   const ma = el('article', { class: 'mail-ansicht' },
     el('div', { class: 'ma-leiste', role: 'toolbar', 'aria-label': 'Werkzeuge für diese Mail' },
-      el('button', { type: 'button', class: 'wz wz-antworten', title: 'Diese Mail beantworten', onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Diese Mail beantworten' })),
+      el('button', { type: 'button', class: 'wz wz-antworten', title: `Antworten (${TASTE} + R)`, onclick: () => antworten(n) }, S(SYMBOL.antworten), el('span', { text: 'Antworten' })),
+      mehrere ? kurz('alle', 'Allen antworten', `${TASTE} + Umschalt + R`, () => allenAntworten(n)) : null,
+      kurz('weiter', 'Weiterleiten', `${TASTE} + Umschalt + F`, () => weiterleiten(n)),
+      kurz('fertig', 'Abhaken', `${TASTE} + E`, (e) => bearbeitetSetzen(n, e.currentTarget.getAttribute('aria-pressed') !== 'true')),
+      kurz('loeschen', 'Löschen', 'Entf', () => loeschen(n.id, document.querySelector('#mails .mail[aria-selected="true"]'))),
       (n.wege || []).some(w => zustand.ordnerListe.some(o => o.konto_id === w.konto_id && o.pfad === w.ordner && o.art === 'entwuerfe'))
         ? el('button', { type: 'button', class: 'wz wz-antworten', onclick: () => { schreibenOeffnen({ kontoId: n.wege[0].konto_id, an: n.an || '', cc: n.cc || '', betreff: n.betreff || '', text: (n.text || textAusHtml(n.html) || '').replace(/\r/g, '').split(/\n-- \n/)[0].trimEnd() }); if (n.anhaenge && n.anhaenge.length) meldung('Bitte neu anhängen: ' + n.anhaenge.map(a => a.name).join(', '), 'hinweis'); } }, S(ORDNER_BILD.entwuerfe), el('span', { text: 'Weiterschreiben' })) : null,
       schiebetuer(n), el('span', { class: 'ma-luecke' })),
@@ -216,7 +224,7 @@ async function oeffnen(id) {
     el('div', { class: 'ma-ki-platz' }),
     inhaltAnzeigen(n),
     n.von_adresse && !zustand.konten.some(k => k.adresse.toLowerCase() === n.von_adresse.toLowerCase()) ? el('div', { class: 'ma-fuss' }, ki.kontaktKnopf(n.id, ziel)) : null);
-  ziel.append(ma);
+  ziel.append(ma); fertigKnopfStand(n.bearbeitet);
   if (window.kontowaechter) window.kontowaechter.zeigen(n, ma.querySelector('.ma-hinweise'));
   await kontenLaden(); await listeLaden();
 }
@@ -306,6 +314,20 @@ function verschiebenWaehlen(n) {
   d.showModal();
 }
 
+/* Bearbeitet: die Mail ist abgearbeitet. In der Liste klappt sie auf eine blasse Zeile zusammen, mit einem Klick auf den Haken kommt sie zurück. */
+async function bearbeitetSetzen(n, wert) {
+  try {
+    if (wert && !n.gelesen) await api.aktion(n.id, 'gelesen', true).catch(() => {});   // der Haken gilt auch ohne Verbindung zum Server
+    await api.bearbeitet(n.id, wert);
+  } catch (e) { return meldung(sauberFehler(e), 'schlecht'); }
+  const zeile = document.querySelector(`#mails .mail[data-id="${n.id}"]`), vorher = zeile && zeile.offsetHeight;
+  await kontenLaden(); await listeLaden();
+  const neu = document.querySelector(`#mails .mail[data-id="${n.id}"]`);
+  if (neu && vorher && neu.offsetHeight !== vorher && !matchMedia('(prefers-reduced-motion: reduce)').matches) neu.animate([{ height: vorher + 'px', overflow: 'hidden' }, { height: neu.offsetHeight + 'px', overflow: 'hidden' }], { duration: 260, easing: 'ease-out' });
+  if (zustand.gewaehlt === n.id) fertigKnopfStand(wert);
+}
+function fertigKnopfStand(an) { const b = document.querySelector('#lesen [data-kurz="fertig"]'); if (!b) return; b.setAttribute('aria-pressed', String(!!an)); b.querySelector('span').textContent = an ? 'Bearbeitet' : 'Abhaken'; b.title = an ? 'Ist bearbeitet. Klicken: doch noch nicht fertig' : `Als bearbeitet abhaken (${TASTE} + E)`; b.setAttribute('aria-label', b.title); }
+
 /* Kleine Knöpfe in jeder Zeile der Liste: Aktionen und Papierkorb, daneben der Punkt für ungelesen */
 function zeilenKnoepfe(m) {
   const halt = (fn) => async (e) => { e.stopPropagation(); e.preventDefault(); await fn(); };
@@ -317,15 +339,18 @@ function zeilenKnoepfe(m) {
   const text = (an) => an ? 'Erledigt: gelbe Markierung entfernen' : 'Gelesen, aber noch zu erledigen';
   const offen = el('button', { type: 'button', class: 'zk zk-offen', title: text(m.offen), 'aria-label': text(m.offen), 'aria-pressed': String(!!m.offen),
     onclick: halt(async () => {
-      try { m.offen = await api.offen(m.id, !m.offen); } catch (e) { return meldung(sauberFehler(e), 'schlecht'); }
+      try { m.offen = await api.offen(m.id, !m.offen); if (m.offen && m.bearbeitet) return listeLaden(); } catch (e) { return meldung(sauberFehler(e), 'schlecht'); }
       offen.closest('.mail').classList.toggle('offen', m.offen); offen.setAttribute('aria-pressed', String(m.offen)); offen.title = text(m.offen); offen.setAttribute('aria-label', text(m.offen));
     }) }, S('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M12 7v5l3.5 2'));
-  return el('span', { class: 'zeile-knoepfe' }, offen, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
+  const fertig = el('button', { type: 'button', class: 'zk zk-fertig', title: m.bearbeitet ? 'Doch noch nicht fertig: wieder groß zeigen' : 'Bearbeitet: abhaken und zusammenklappen', 'aria-label': m.bearbeitet ? 'Bearbeitet, wieder öffnen' : 'Als bearbeitet abhaken', 'aria-pressed': String(!!m.bearbeitet),
+    onclick: halt(() => bearbeitetSetzen(m, !m.bearbeitet)) }, S(SYMBOL.fertig));
+  return el('span', { class: 'zeile-knoepfe' }, fertig, offen, weg, aktionen, el('span', { class: 'punkt', 'aria-hidden': 'true' }));
 }
 
 /* ---------- Schiebetür „Aktionen“: ein Knopf, die Felder fahren seitlich heraus ---------- */
 const S = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
   for (const p of d.split('|')) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', p); s.append(e); } return s; };
+const TASTE = /mac/i.test(navigator.platform) ? 'Cmd' : 'Strg';
 const SYMBOL = {
   aktionen: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
   antworten: 'M9 14 4 9l5-5|M4 9h10a6 6 0 0 1 6 6v4',
@@ -343,6 +368,7 @@ const SYMBOL = {
   keinspam: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z|M8.5 12l2.5 2.5 4.5-5',
   rechnung: 'M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6|M9 16h3',
   drucken: 'M6 9V3h12v6|M6 18H4v-7h16v7h-2|M6 14h12v7H6z',
+  fertig: 'M4 12.5l5 5L20 6.5',
   loeschen: 'M4 7h16|M9 7V4h6v3|M6 7l1 14h10l1-14|M10 11v6|M14 11v6'
 };
 function meldung(text, art = 'gut') {
@@ -400,8 +426,6 @@ function schiebetuer(n) {
     kiFeld('assets/ki-mistral.svg', 'Mistral', 'mistral', 'mistral', () => ki.vorschlag('mistral', n.id, $('#lesen'))),
     kiFeld('assets/ki-kontor.svg', 'Für Kontor', 'mistral', 'kontor', () => ki.fuerKontor(n.id, $('#lesen'))),
     el('span', { class: 'tuer-trenner', 'aria-hidden': 'true' }),
-    feld('alle', 'An alle', 'lila', () => allenAntworten(n)),
-    feld('weiter', 'Weiterleiten', 'lila', () => weiterleiten(n)),
     feld('markieren', n.markiert ? 'Fähnchen weg' : 'Markieren', 'gold', async () => {
       try { await api.aktion(n.id, 'markieren', !n.markiert); meldung(n.markiert ? 'Markierung entfernt.' : 'Mit Fähnchen markiert.'); n.markiert = !n.markiert; await listeLaden(); await oeffnen(n.id, { ohneGelesen: true }); }
       catch (e) { meldung(sauberFehler(e), 'schlecht'); } }),
@@ -419,18 +443,21 @@ function schiebetuer(n) {
       try { const r = await api.absender({ art: 'keinspam', id: n.id }); meldung(`Zurück im Posteingang. ${r && r.adresse ? r.adresse + ' landet' : 'Der Absender landet'} nie wieder im Spam.`); await kontenLaden(); await listeLaden(); }
       catch (e) { meldung(sauberFehler(e), 'schlecht'); } }),
     feld('spam', 'Spam', 'orange', () => nachAblage('spam', 'In den Spam-Ordner verschoben. Neue Mails von diesem Absender landen künftig von selbst dort.')),
-    feld('drucken', 'Drucken', 'silber', async () => { meldung('Druckansicht wird vorbereitet …'); try { await api.drucken(n.id); } catch (e) { meldung('Drucken ging nicht: ' + sauberFehler(e), 'schlecht'); } }),
-    feld('loeschen', 'Löschen', 'rot', () => loeschen(n.id, document.querySelector(`#mails .mail[aria-selected="true"]`))));
+    feld('drucken', 'Drucken', 'silber', async () => { meldung('Druckansicht wird vorbereitet …'); try { await api.drucken(n.id); } catch (e) { meldung('Drucken ging nicht: ' + sauberFehler(e), 'schlecht'); } }));
   tuer.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tuer.classList.contains('offen')) { e.stopPropagation(); zu(); griff.focus(); } });
   tuer.append(griff, schiene);
   return tuer;
 }
 function sauberFehler(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
 function eigeneAdressen() { return new Set(zustand.konten.map(k => String(k.adresse).toLowerCase())); }
-function allenAntworten(n) {
+/* Alle übrigen Empfänger, ohne die eigenen Adressen und ohne den Absender */
+function weitereEmpfaenger(n) {
   const eigen = eigeneAdressen();
-  const weitere = [n.an, n.cc].filter(Boolean).join(',').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s => s.trim()).filter(Boolean)
+  return [n.an, n.cc].filter(Boolean).join(',').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s => s.trim()).filter(Boolean)
     .filter(a => { const r = ((a.match(/<([^>]+)>/) || [null, a])[1] || '').trim().toLowerCase(); return r && !eigen.has(r) && r !== String(n.von_adresse || '').toLowerCase(); });
+}
+function allenAntworten(n) {
+  const weitere = weitereEmpfaenger(n);
   antworten(n); const f = $('#sw-form'); f.cc.value = [...new Set(weitere)].join(', '); $('#sw-titel').textContent = 'Allen antworten';
 }
 function weiterleiten(n) {
@@ -669,7 +696,13 @@ document.addEventListener('click', (e) => { const h = e.target.closest('[data-ha
 document.addEventListener('keydown', (e) => {
   if (e.altKey && e.key === 'Home') { e.preventDefault(); nachHause(); }
   else if (e.key === 'Delete' && zustand.gewaehlt && !document.querySelector('dialog[open]') && !e.target.closest('input, textarea, select, [contenteditable]')) {
-    e.preventDefault(); document.querySelector('#lesen .tuer-feld.rot')?.click(); }
+    e.preventDefault(); document.querySelector('#lesen [data-kurz="loeschen"]')?.click(); }
+  else if ((e.ctrlKey || e.metaKey) && !e.altKey && !document.querySelector('dialog[open]') && /^[rfe]$/i.test(e.key)) {
+    if (e.key.toLowerCase() === 'e') { e.preventDefault(); document.querySelector('#lesen [data-kurz="fertig"]')?.click(); return; }
+    const f = e.key.toLowerCase() === 'f';
+    if (f && !e.shiftKey) { e.preventDefault(); $('#suche').focus(); $('#suche').select(); return; }
+    const ziel = f ? '[data-kurz="weiter"]' : e.shiftKey ? '[data-kurz="alle"]' : '.wz-antworten';
+    e.preventDefault(); (document.querySelector('#lesen ' + ziel) || (e.shiftKey && !f ? document.querySelector('#lesen .wz-antworten') : null))?.click(); }
   else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'n' || e.key === 'N') && !document.querySelector('dialog[open]')) { e.preventDefault(); schreibenOeffnen({}); }
 });
 setInterval(hausStand, 400);
