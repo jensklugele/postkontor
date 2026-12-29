@@ -41,6 +41,10 @@ Der Trick funktioniert auch andersherum, mit einer gefälschten Rechnung im eige
 
 Er ist also ein aufmerksamer Pförtner und keine Versicherung.
 
+## Der große Bruder
+
+Der Wächter hier passt auf die Post auf, die hereinkommt. Für die eigenen Rechnungen und Mahnungen gibt es in Kontor den [Kontoschutz](https://github.com/jensklugele/kontor-frei/blob/main/docs/KONTOSCHUTZ.md). Beide sind am selben Morgen entstanden.
+
 ## Datenschutz
 
 Alles passiert auf dem eigenen Rechner, in der eigenen Datenbank. Keine Kontonummer wird irgendwo nachgefragt, und keine KI entscheidet mit.
