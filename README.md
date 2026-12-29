@@ -120,6 +120,10 @@ Neben den großen Sachen sind es oft die kleinen Dinge, die den Tag angenehmer m
 
 **Die Post liegt doppelt.** Einmal am Tag geht eine verschlüsselte Kopie auf den eigenen Server. Wie die Kiste dorthin kommt und warum der Lagerist nicht hineinschauen kann, steht in [Die Sicherung außer Haus](docs/SICHERUNG.md). Was noch fehlt, steht ehrlich in [dieser Liste](docs/WAS-NOCH-FEHLT.md).
 
+**Eine Mail wird nicht einfach verschickt.** Sie liegt als Brief auf dem Schreibtisch, bekommt ihr goldenes Siegel, faltet sich zu einem Papierkranich und fliegt davon. Losfliegen darf er erst, wenn die Mail wirklich raus ist. Klappt es nicht, faltet er sich wieder auf, und der Brief liegt zum Nachbessern da. Wer es eilig hat, klickt einmal.
+
+![Der Papierkranich mit dem goldenen Siegel](bilder/kranich.jpg)
+
 **Fürs Auge** gibt es oben eine Uhr wie in Kontor, das Wetter für Leipzig, eine bunte Zeitleiste bis zum nächsten Abholen, bei dem ein kleiner Düsenjet durchs Bild fliegt, und natürlich die Googol-Maschine.
 
 ## Wie es entstanden ist

@@ -546,11 +546,6 @@ function antworten(n, vorschlag = '') {
 }
 window.postkontorAntworten = async (id, vorschlag) => { const n = await api.nachricht(id); if (n) antworten(n, vorschlag); };
 
-function singularitaet() {
-  const s = $('#singularitaet'); s.hidden = false;
-  const neu = s.cloneNode(true); s.replaceWith(neu); neu.hidden = false;   // Animation neu starten
-  return new Promise(r => setTimeout(() => { neu.hidden = true; r(); }, 1900));
-}
 $('#sw-von').addEventListener('change', sigZeigen);
 $('#sw-form').an.addEventListener('input', senderKnopf);
 $('#sw-abbrechen').addEventListener('click', () => {
@@ -570,7 +565,8 @@ $('#sw-form').addEventListener('submit', async (ev) => {
   $('#sw-senden').disabled = true;
   $('#schreiben').close(); $('#stand').textContent = 'Wird gesendet …';
   if (window.postweg) window.postweg.melde('senden', true);
-  const [erg] = await Promise.allSettled([api.senden(entwurf), singularitaet()]);
+  const versand = api.senden(entwurf);
+  const [erg] = await Promise.allSettled([versand, window.kranich({ an: entwurf.an, betreff: entwurf.betreff, text: entwurf.text, senden: versand })]);
   if (window.postweg) window.postweg.melde('senden', false);
   $('#sw-senden').disabled = false;
   if (erg.status === 'fulfilled') {
